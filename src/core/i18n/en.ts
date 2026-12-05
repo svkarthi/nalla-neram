@@ -3,7 +3,7 @@ import type ta from './ta';
 type Translation = typeof ta;
 
 const en: Translation = {
-  appName: 'Palan Arivom',
+  appName: 'Nalla Neram',
   common: {
     cancel: 'Cancel',
     ok: 'OK',
@@ -12,7 +12,7 @@ const en: Translation = {
     degrees: '{{value}}°',
   },
   home: {
-    title: 'Palan Arivom',
+    title: 'Nalla Neram',
     subtitle: 'Everyday Tamil tools in one place',
     comingSoon: 'Coming soon',
     openSettings: 'Settings',

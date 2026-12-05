@@ -1,4 +1,4 @@
-# பலன் அறிவோம் (Palan Arivom)
+# நல்ல நேரம் (Nalla Neram)
 
 One Expo / React Native app (SDK 58, TypeScript, Redux Toolkit) that hosts several Tamil, tradition-based tools as feature modules. Tamil is the default language, English is available.
 
@@ -26,7 +26,7 @@ Build a release APK locally without installing the Android SDK on macOS (`Docker
    ```bash
    npm run build:android:docker
    ```
-3. The signed APK is written to `dist/palan-arivom-v<version>.apk`, ready to install on Android or attach to a [GitHub Release](https://github.com/svkarthi/palan-arivom/releases).
+3. The signed APK is written to `dist/nalla-neram-v<version>.apk`, ready to install on Android or attach to a [GitHub Release](https://github.com/svkarthi/nalla-neram/releases).
 
 ### GitHub Actions (automated APK release)
 `.github/workflows/android-apk.yml` runs typecheck + tests, builds the Android release APK, and publishes it to GitHub Releases whenever a `v*` tag is pushed (or when triggered manually from the Actions tab):

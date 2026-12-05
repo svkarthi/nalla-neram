@@ -34,5 +34,5 @@ sed -i "s|^distributionUrl=.*|distributionUrl=file\\://$GRADLE_ZIP|" gradle/wrap
 
 VERSION=$(node -p 'require("/work/package.json").version')
 mkdir -p /src/dist
-cp app/build/outputs/apk/release/app-release.apk "/src/dist/palan-arivom-v${VERSION}.apk"
-echo "Built dist/palan-arivom-v${VERSION}.apk"
+cp app/build/outputs/apk/release/app-release.apk "/src/dist/nalla-neram-v${VERSION}.apk"
+echo "Built dist/nalla-neram-v${VERSION}.apk"

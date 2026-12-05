@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "பலன் அறிவோம்",
-    "slug": "palan-arivom",
+    "name": "நல்ல நேரம்",
+    "slug": "nalla-neram",
     "version": "1.6.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -13,14 +13,14 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.svkarthi.palanarivom",
+      "bundleIdentifier": "com.svkarthi.nallaneram",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSPhotoLibraryUsageDescription": "வீட்டு வரைபடத்தைத் தேர்வு செய்ய புகைப்படங்கள் தேவை. / Needed to pick your floor plan image."
       }
     },
     "android": {
-      "package": "com.svkarthi.palanarivom",
+      "package": "com.svkarthi.nallaneram",
       "adaptiveIcon": {
         "backgroundColor": "#212244",
         "foregroundImage": "./assets/android-icon-foreground.png"

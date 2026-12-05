@@ -1,5 +1,5 @@
 const ta = {
-  appName: 'பலன் அறிவோம்',
+  appName: 'நல்ல நேரம்',
   common: {
     cancel: 'ரத்து',
     ok: 'சரி',
@@ -8,7 +8,7 @@ const ta = {
     degrees: '{{value}}°',
   },
   home: {
-    title: 'பலன் அறிவோம்',
+    title: 'நல்ல நேரம்',
     subtitle: 'தினசரி தமிழ் பயன்பாடுகள் ஒரே இடத்தில்',
     comingSoon: 'விரைவில்',
     openSettings: 'அமைப்புகள்',

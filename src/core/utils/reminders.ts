@@ -61,7 +61,7 @@ export async function syncReminders(
 
     await Notifications.scheduleNotificationAsync({
       content: {
-        title: lang === 'ta' ? 'பலன் அறிவோம் — இன்றைய நினைவூட்டல்' : 'Palan Arivom — Today',
+        title: lang === 'ta' ? 'நல்ல நேரம் — இன்றைய நினைவூட்டல்' : 'Nalla Neram — Today',
         body: parts.join(' · '),
       },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: triggerDate },
