@@ -35,7 +35,7 @@ const GRADE_COLOR: Record<Grade, string> = {
   poor: colors.bad,
 };
 
-type FilterMode = 'all' | 'good' | 'viratham';
+type FilterMode = 'all' | 'good' | 'muhurtham' | 'viratham';
 type ViewMode = 'list' | 'calendar';
 
 /** The Nalla Neram of one day, computed only when the day is opened. */
@@ -181,12 +181,22 @@ export default function NallaNaalScreen() {
     [data, monthKey, purposeId, birthNakshatra, birthRashi],
   );
 
+  const muhurthamDaySet = useMemo(() => {
+    if (!data || data.key !== monthKey) return new Set<number>();
+    const list =
+      purposeId === 'marriage' && verdicts
+        ? verdicts
+        : judgeMonthDays(data.days, PURPOSE_BY_ID.marriage, { birthNakshatra, birthRashi });
+    return new Set(list.filter((v) => v.score >= 70).map((v) => v.date.d));
+  }, [data, monthKey, purposeId, verdicts, birthNakshatra, birthRashi]);
+
   const visible = useMemo(() => {
     if (verdicts === null) return [];
     if (filter === 'good') return verdicts.filter((v) => v.score >= 60);
+    if (filter === 'muhurtham') return verdicts.filter((v) => muhurthamDaySet.has(v.date.d));
     if (filter === 'viratham') return verdicts.filter((v) => v.specials.some((s) => s.id !== 'karinaal'));
     return verdicts;
-  }, [verdicts, filter]);
+  }, [verdicts, filter, muhurthamDaySet]);
 
   const selectedVerdict = useMemo(
     () => (verdicts && expanded !== null ? verdicts.find((v) => v.date.d === expanded) ?? null : null),
@@ -445,6 +455,7 @@ export default function NallaNaalScreen() {
         options={[
           { value: 'all', label: t('filterAll') },
           { value: 'good', label: t('filterGood') },
+          { value: 'muhurtham', label: t('filterMuhurtham') },
           { value: 'viratham', label: t('filterViratham') },
         ]}
       />
@@ -563,6 +574,7 @@ export default function NallaNaalScreen() {
                 const matched =
                   filter === 'all' ||
                   (filter === 'good' && v.score >= 60) ||
+                  (filter === 'muhurtham' && muhurthamDaySet.has(v.date.d)) ||
                   (filter === 'viratham' && v.specials.some((s) => s.id !== 'karinaal'));
                 const gradeColor = GRADE_COLOR[v.grade];
                 const selected = expanded === v.date.d;
@@ -626,7 +638,11 @@ export default function NallaNaalScreen() {
         </>
       ) : visible.length === 0 ? (
         <AppText color={colors.muted} center>
-          {filter === 'viratham' ? t('noVirathamDays') : t('noGoodDays')}
+          {filter === 'viratham'
+            ? t('noVirathamDays')
+            : filter === 'muhurtham'
+              ? t('noMuhurthamDays')
+              : t('noGoodDays')}
         </AppText>
       ) : (
         visible.map((v) => renderCard(v))
