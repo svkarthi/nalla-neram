@@ -121,9 +121,9 @@ export const SPECIAL_DAYS: Record<string, Bilingual> = {
   ekadashi: pair('ஏகாதசி', 'Ekadashi'),
   pradosham: pair('பிரதோஷம்', 'Pradosham'),
   sankashti: pair('சங்கடஹர சதுர்த்தி', 'Sankashta Chaturthi'),
-  vinayakaChaturthi: pair('வளர்பிறை சதுர்த்தி (விநாயகர்)', 'Vinayaka Chaturthi'),
+  vinayakaChaturthi: pair('வளர்பிறை சதுர்த்தி', 'Vinayaka Chaturthi'),
   shashti: pair('சஷ்டி', 'Shashti'),
-  karthigai: pair('கார்த்திகை (முருகன்)', 'Karthigai (Murugan)'),
+  karthigai: pair('கார்த்திகை', 'Karthigai'),
   karthigaiDeepam: pair('கார்த்திகை தீபம்', 'Karthigai Deepam'),
   karinaal: pair('கரிநாள்', 'Karinaal (avoid)'),
 };
