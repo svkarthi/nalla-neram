@@ -640,12 +640,13 @@ export default function NallaNaalScreen() {
         visible={reminderSheetOpen}
         onClose={() => setReminderSheetOpen(false)}
         title={t('reminders.title')}
+        maxHeight="85%"
       >
-        <View style={styles.gap}>
+        <View style={styles.remSheetBody}>
           <AppText size={13} color={colors.muted}>
             {t('reminders.subtitle')}
           </AppText>
-          <View style={styles.remGrid}>
+          <ScrollView style={styles.remScroll} contentContainerStyle={styles.remGrid} showsVerticalScrollIndicator>
             {REMINDABLE_SPECIALS.map((id) => {
               const selected = draftReminders.includes(id);
               const c = OBSERVANCE_COLOR[id];
@@ -672,7 +673,7 @@ export default function NallaNaalScreen() {
                 </Pressable>
               );
             })}
-          </View>
+          </ScrollView>
           <View style={styles.remActions}>
             {draftReminders.length > 0 ? (
               <View style={styles.flex}>
@@ -732,15 +733,28 @@ const styles = StyleSheet.create({
     paddingVertical: 1,
     borderRadius: 999,
   },
+  remSheetBody: {
+    flexShrink: 1,
+    gap: spacing.sm,
+  },
+  remScroll: {
+    flexShrink: 1,
+  },
   remGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
+    paddingBottom: 4,
   },
   remItem: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    width: '48.5%',
+    flexGrow: 1,
+    minWidth: 155,
+    paddingHorizontal: 10,
+    paddingVertical: 9,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: colors.border,
