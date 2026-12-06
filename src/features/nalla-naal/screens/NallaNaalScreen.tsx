@@ -144,7 +144,7 @@ export default function NallaNaalScreen() {
     return { y: shifted.getUTCFullYear(), m: shifted.getUTCMonth() + 1, d: shifted.getUTCDate() };
   }, [now, place.utcOffsetMin]);
 
-  const [purposeId, setPurposeId] = useState<PurposeId>('marriage');
+  const [purposeId, setPurposeId] = useState<PurposeId>('general');
   const [cursor, setCursor] = useState<{ y: number; m: number } | null>(null);
   const [filter, setFilter] = useState<FilterMode>('all');
   const [viewMode, setViewMode] = useState<ViewMode>('list');

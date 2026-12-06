@@ -1,7 +1,7 @@
 import type { IconName } from '@core/components/ui';
 import type { Bilingual } from '@core/i18n';
 
-export type PurposeId = 'marriage' | 'griha' | 'business' | 'vehicle' | 'travel' | 'baby' | 'education';
+export type PurposeId = 'general' | 'marriage' | 'griha' | 'business' | 'vehicle' | 'travel' | 'baby' | 'education';
 
 export type Purpose = {
   id: PurposeId;
@@ -31,6 +31,17 @@ const MARGAZHI = 8;
 // 17 Jyeshtha 18 Mula 19 P.Ashadha 20 U.Ashadha 21 Shravana 22 Dhanishta 23 Shatabhisha 24 P.Bhadra
 // 25 U.Bhadra 26 Revati
 export const PURPOSES: Purpose[] = [
+  {
+    id: 'general',
+    icon: 'calendar-star',
+    name: { ta: 'பொது', en: 'General' },
+    goodTithis: [...TITHIS, 6, 12, 15],
+    goodNakshatras: [0, 3, 4, 6, 7, 11, 12, 13, 14, 16, 20, 21, 22, 23, 25, 26],
+    goodWeekdays: [1, 3, 4, 5],
+    badWeekdays: [2, 6],
+    avoidMonths: [],
+    cautionMonths: [],
+  },
   {
     id: 'marriage',
     icon: 'ring',
