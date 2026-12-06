@@ -8,12 +8,26 @@ const PRIORITY: SpecialId[] = [
   'pongal',
   'mattuPongal',
   'tamilNewYear',
+  'vaikuntaEkadashi',
+  'arudraDarisanam',
+  'soorasamharam',
+  'ramaNavami',
+  'krishnaJayanthi',
+  'hanumanJayanthi',
   'saraswatiPooja',
   'vijayadashami',
   'thaiPoosam',
   'mahaShivaratri',
   'panguniUthiram',
+  'vaikasiVisakam',
+  'chitraPournami',
+  'akshayaTritiya',
   'aadiPerukku',
+  'aadiPooram',
+  'maasiMagam',
+  'aadiAmavasai',
+  'thaiAmavasai',
+  'mahalayaAmavasai',
   'karthigaiDeepam',
   'navarathri',
   'pradosham',
@@ -48,6 +62,20 @@ export const OBSERVANCE_COLOR: Record<SpecialId, string> = {
   saraswatiPooja: '#8E24AA', // Saraswati / Ayudha Pooja
   vijayadashami: '#C68B00', // Victory
   deepavali: '#E65100', // Festival of Lights
+  vaikuntaEkadashi: '#1565C0', // Perumal / Sorgavaasal
+  arudraDarisanam: '#6A1B9A', // Natarajar / Shiva
+  soorasamharam: '#B4410B', // Murugan Vel
+  ramaNavami: '#C65102', // Sri Rama
+  chitraPournami: '#C68B00', // Full Moon
+  akshayaTritiya: '#B7791F', // Prosperity / Gold
+  vaikasiVisakam: '#B4410B', // Murugan
+  aadiPooram: '#AD1457', // Amman / Andal
+  krishnaJayanthi: '#1565C0', // Sri Krishna
+  maasiMagam: '#0277BD', // Sacred Bath / Sea
+  aadiAmavasai: '#37474F', // Sacred Amavasai
+  thaiAmavasai: '#37474F', // Sacred Amavasai
+  mahalayaAmavasai: '#37474F', // Sacred Amavasai
+  hanumanJayanthi: '#D84315', // Sri Anjaneyar
   pradosham: '#6A1B9A', // Shiva
   vinayakaChaturthi: '#D84315', // Ganesha
   sankashti: '#D84315', // Ganesha
@@ -89,6 +117,7 @@ export default function ObservanceIcon({ id, size = 18, onDark = false }: Props)
   switch (id) {
     case 'pradosham':
     case 'mahaShivaratri':
+    case 'arudraDarisanam':
       // Lord Shiva — Sivalingam with Tripundra & Avudaiyar pedestal (சிவலிங்கம்)
       return (
         <Svg width={size} height={size} viewBox="0 0 24 24">
@@ -142,6 +171,8 @@ export default function ObservanceIcon({ id, size = 18, onDark = false }: Props)
     case 'karthigai':
     case 'thaiPoosam':
     case 'panguniUthiram':
+    case 'soorasamharam':
+    case 'vaikasiVisakam':
       // Lord Murugan — Vel (வேல்)
       return (
         <Svg width={size} height={size} viewBox="0 0 24 24">
@@ -201,7 +232,8 @@ export default function ObservanceIcon({ id, size = 18, onDark = false }: Props)
       );
 
     case 'tamilNewYear':
-      // Purnakumbha / Kalasam with mango leaves & coconut (தமிழ் புத்தாண்டு)
+    case 'akshayaTritiya':
+      // Purnakumbha / Kalasam with mango leaves & coconut (தமிழ் புத்தாண்டு / அட்சய திருதியை)
       return (
         <Svg width={size} height={size} viewBox="0 0 24 24">
           {/* Mango leaves */}
@@ -217,7 +249,8 @@ export default function ObservanceIcon({ id, size = 18, onDark = false }: Props)
       );
 
     case 'aadiPerukku':
-      // Aadi Perukku — Sacred River Waves + Floating Lamp (ஆடிப்பெருக்கு)
+    case 'maasiMagam':
+      // Sacred River/Sea Waves + Floating Lamp (ஆடிப்பெருக்கு / மாசி மகம்)
       return (
         <Svg width={size} height={size} viewBox="0 0 24 24">
           <Path d="M12 2.8 C14 5.5 14.2 7.8 12 9.8 C9.8 7.8 10 5.5 12 2.8 Z" fill="#F59E0B" />
@@ -246,7 +279,8 @@ export default function ObservanceIcon({ id, size = 18, onDark = false }: Props)
 
     case 'navarathri':
     case 'vijayadashami':
-      // Devi Lotus (நவராத்திரி / விஜயதசமி)
+    case 'aadiPooram':
+      // Devi Lotus (நவராத்திரி / விஜயதசமி / ஆடிப்பூரம்)
       return (
         <Svg width={size} height={size} viewBox="0 0 24 24">
           <Path d="M12 3.2 C14.8 7.5 14.8 12 12 15.8 C9.2 12 9.2 7.5 12 3.2 Z" fill={accent} />
@@ -258,7 +292,20 @@ export default function ObservanceIcon({ id, size = 18, onDark = false }: Props)
         </Svg>
       );
 
+    case 'vaikuntaEkadashi':
+      // Sorgavaasal Thirappu — Sacred Temple Gopuram Archway (சொர்க்கவாசல்)
+      return (
+        <Svg width={size} height={size} viewBox="0 0 24 24">
+          <Polygon points="12,2.2 6.5,8.2 17.5,8.2" fill={accent} />
+          <Path d="M4.5 9.2 H19.5 V21 H15.2 V14.8 C15.2 12.8 13.8 11.6 12 11.6 C10.2 11.6 8.8 12.8 8.8 14.8 V21 H4.5 Z" fill={accent} />
+          <Line x1="12" y1="14.2" x2="12" y2="19.5" stroke={onDark ? '#FF8A80' : '#F59E0B'} strokeWidth="1.8" strokeLinecap="round" />
+        </Svg>
+      );
+
     case 'ekadashi':
+    case 'ramaNavami':
+    case 'krishnaJayanthi':
+    case 'hanumanJayanthi':
       // Lord Perumal — Thirunamam (திருநாமம்)
       return (
         <Svg width={size} height={size} viewBox="0 0 24 24">
@@ -276,6 +323,7 @@ export default function ObservanceIcon({ id, size = 18, onDark = false }: Props)
       );
 
     case 'pournami':
+    case 'chitraPournami':
       // Full Moon (பௌர்ணமி)
       return (
         <Svg width={size} height={size} viewBox="0 0 24 24">
@@ -285,6 +333,9 @@ export default function ObservanceIcon({ id, size = 18, onDark = false }: Props)
       );
 
     case 'amavasai':
+    case 'aadiAmavasai':
+    case 'thaiAmavasai':
+    case 'mahalayaAmavasai':
       // New Moon (அமாவாசை)
       return (
         <Svg width={size} height={size} viewBox="0 0 24 24">

@@ -15,6 +15,20 @@ export type SpecialId =
   | 'saraswatiPooja'
   | 'vijayadashami'
   | 'deepavali'
+  | 'vaikuntaEkadashi'
+  | 'arudraDarisanam'
+  | 'soorasamharam'
+  | 'ramaNavami'
+  | 'chitraPournami'
+  | 'akshayaTritiya'
+  | 'vaikasiVisakam'
+  | 'aadiPooram'
+  | 'krishnaJayanthi'
+  | 'maasiMagam'
+  | 'aadiAmavasai'
+  | 'thaiAmavasai'
+  | 'mahalayaAmavasai'
+  | 'hanumanJayanthi'
   | 'pournami'
   | 'amavasai'
   | 'ekadashi'
@@ -33,8 +47,13 @@ const HOUR = 60 * MIN;
 const PRADOSHAM_LENGTH_MIN = 144; // 2 h 24 min, three muhurtas after sunset
 const TRAYODASHI = [12, 27];
 const KRITTIKA = 2;
+const THIRUVATHIRAI = 5;
 const POOSAM = 7;
+const MAGAM = 9;
+const POORAM = 10;
 const UTHIRAM = 11;
+const VISAKAM = 15;
+const MOOLAM = 18;
 const KARTHIGAI_MONTH = 7;
 
 const at = (ms: number) => new Date(ms);
@@ -62,16 +81,18 @@ function trayodashiOverlap(sunset: number): number {
 }
 
 /**
- * True when a Shukla Paksha day (`tithi` 0..14) belongs to the Ashwin (Purattasi)
- * lunar month: the preceding New Moon occurred in Kanya (rashi 5) and the next
- * New Moon occurs in Thulam (rashi 6, handling Adhika Ashwin automatically).
+ * True when a Shukla Paksha day (`tithi` 0..14) belongs to the regular (non-Adhika)
+ * lunar month whose preceding New Moon has the Sun in `prevRashi` and next New Moon
+ * has the Sun in `(prevRashi + 1) % 12`.
  */
-function isAshwinShukla(noonMs: number, tithi: number): boolean {
+function isRegularLunarShukla(noonMs: number, tithi: number, prevRashi: number): boolean {
   if (tithi < 0 || tithi > 14) return false;
   const approxPrevAmavasaiJd = julianDay(at(noonMs - (tithi + 0.5) * 24 * HOUR));
   const approxNextAmavasaiJd = julianDay(at(noonMs + (29.5 - tithi) * 24 * HOUR));
-  return rashiAt(approxPrevAmavasaiJd) === 5 && rashiAt(approxNextAmavasaiJd) === 6;
+  return rashiAt(approxPrevAmavasaiJd) === prevRashi && rashiAt(approxNextAmavasaiJd) === (prevRashi + 1) % 12;
 }
+
+const isAshwinShukla = (noonMs: number, tithi: number) => isRegularLunarShukla(noonMs, tithi, 5);
 
 /**
  * Observance days and major annual Tamil festivals, found from the solar date
@@ -138,13 +159,121 @@ export function specialDays(p: DaySummary): SpecialDay[] {
   }
 
   // Deepavali (Tamil Nadu Naraka Chaturdashi): Krishna Chaturdashi (28) at Arunodaya
-  // (before sunrise) when the Sun at the upcoming New Moon is in Thulam (rashi 6 = Aippasi).
-  if (arunodayaTithi === 28) {
+  // (or sunrise/noon if Kshaya Chaturdashi) when the Sun at the upcoming New Moon is in Thulam (rashi 6 = Aippasi).
+  const nextArunodayaTithi = tithiIndexAt(at(arunodaya.getTime() + 24 * HOUR));
+  const deepavaliMatch = arunodayaTithi === 28 || (noonTithi === 28 && nextArunodayaTithi !== 28);
+  if (deepavaliMatch) {
     const upcomingNewMoonRashi = rashiAt(julianDay(at(sunrise + 36 * HOUR)));
     const prevDayArunodaya = tithiIndexAt(at(arunodaya.getTime() - 24 * HOUR));
     if (upcomingNewMoonRashi === 6 && prevDayArunodaya !== 28) {
       found.push({ id: 'deepavali' });
     }
+  }
+
+  // Rama Navami: Chaitra Shukla Navami (tithi 8 at midday, prev New Moon in Meena 11).
+  if (noonTithi === 8 && isRegularLunarShukla(noonMs, noonTithi, 11)) {
+    const prevNoonTithi = tithiIndexAt(at(noonMs - 24 * HOUR));
+    if (prevNoonTithi !== 8) found.push({ id: 'ramaNavami' });
+  }
+
+  // Akshaya Tritiya: Vaishakha Shukla Tritiya (tithi 2 at midday/sunrise, prev New Moon in Mesha 0).
+  const akshayaTithi = sunriseTithi === 2 ? sunriseTithi : noonTithi === 2 ? noonTithi : -1;
+  if (akshayaTithi === 2 && isRegularLunarShukla(noonMs, 2, 0)) {
+    const prevSunriseTithi = tithiIndexAt(at(sunrise - 24 * HOUR));
+    const prevNoonTithi = tithiIndexAt(at(noonMs - 24 * HOUR));
+    if (prevSunriseTithi !== 2 && prevNoonTithi !== 2) found.push({ id: 'akshayaTritiya' });
+  }
+
+  // Chitra Pournami: Pournami (aparahna tithi 14) in Chithirai (month 0).
+  if (p.tamil.month === 0 && aparahnaTithi === 14) {
+    found.push({ id: 'chitraPournami' });
+  }
+
+  // Vaikasi Visakam: Visakam nakshatra in Vaikasi (month 1) around Pournami (tithi 12..16).
+  if (
+    p.tamil.month === 1 &&
+    (nakshatraIndexAt(noon) === VISAKAM || nakshatraIndexAt(aparahna) === VISAKAM) &&
+    noonTithi >= 12 &&
+    noonTithi <= 16
+  ) {
+    const prevNoonStar = nakshatraIndexAt(at(noonMs - 24 * HOUR));
+    const prevAparahnaStar = nakshatraIndexAt(at(aparahna.getTime() - 24 * HOUR));
+    if (prevNoonStar !== VISAKAM && prevAparahnaStar !== VISAKAM) found.push({ id: 'vaikasiVisakam' });
+  }
+
+  // Aadi Pooram: Shravana Shukla Paksha Pooram nakshatra in Aadi (month 3).
+  if (
+    p.tamil.month === 3 &&
+    isRegularLunarShukla(noonMs, noonTithi, 3) &&
+    (nakshatraIndexAt(noon) === POORAM || nakshatraIndexAt(aparahna) === POORAM)
+  ) {
+    const prevNoonStar = nakshatraIndexAt(at(noonMs - 24 * HOUR));
+    const prevAparahnaStar = nakshatraIndexAt(at(aparahna.getTime() - 24 * HOUR));
+    if (prevNoonStar !== POORAM && prevAparahnaStar !== POORAM) found.push({ id: 'aadiPooram' });
+  }
+
+  // Krishna Jayanthi (Gokulashtami): Krishna Ashtami (22) at midnight (or aparahna if ending before midnight) in Aavani (month 4).
+  const nextMidnightTithi = tithiIndexAt(at(midnight.getTime() + 24 * HOUR));
+  if (p.tamil.month === 4 && (midnightTithi === 22 || (aparahnaTithi === 22 && nextMidnightTithi !== 22))) {
+    const prevMidnightTithi = tithiIndexAt(at(midnight.getTime() - 24 * HOUR));
+    const prevAparahnaTithi = tithiIndexAt(at(aparahna.getTime() - 24 * HOUR));
+    if (prevMidnightTithi !== 22 && prevAparahnaTithi !== 22) found.push({ id: 'krishnaJayanthi' });
+  }
+
+  // Soorasamharam (Kanda Shashti): Kartika Shukla Shashti (tithi 5 at aparahna, prev New Moon in Thulam 6).
+  if (aparahnaTithi === 5 && isRegularLunarShukla(noonMs, 5, 6)) {
+    const prevAparahnaTithi = tithiIndexAt(at(aparahna.getTime() - 24 * HOUR));
+    if (prevAparahnaTithi !== 5) found.push({ id: 'soorasamharam' });
+  }
+
+  // Vaikunta Ekadashi (Sorgavaasal Thirappu): Shukla Ekadashi (10) in Margazhi (month 8), including Kshaya Ekadashi.
+  const nextSunriseTithi = tithiIndexAt(at(sunrise + 24 * HOUR));
+  if (
+    p.tamil.month === 8 &&
+    (sunriseTithi === 10 || (noonTithi === 10 && nextSunriseTithi !== 10))
+  ) {
+    const prevSunriseTithi = tithiIndexAt(at(sunrise - 24 * HOUR));
+    if (prevSunriseTithi !== 10) found.push({ id: 'vaikuntaEkadashi' });
+  }
+
+  // Arudra Darisanam: Thiruvathirai nakshatra around Pournami in Margazhi (month 8).
+  if (
+    p.tamil.month === 8 &&
+    (nakshatraIndexAt(p.sunrise) === THIRUVATHIRAI || nakshatraIndexAt(noon) === THIRUVATHIRAI) &&
+    (noonTithi === 13 || noonTithi === 14 || noonTithi === 15)
+  ) {
+    const prevSunriseStar = nakshatraIndexAt(at(sunrise - 24 * HOUR));
+    const prevNoonStar = nakshatraIndexAt(at(noonMs - 24 * HOUR));
+    if (prevSunriseStar !== THIRUVATHIRAI && prevNoonStar !== THIRUVATHIRAI) found.push({ id: 'arudraDarisanam' });
+  }
+
+  // Hanuman Jayanthi (Tamil Margazhi Moolam): Moolam nakshatra around Amavasai in Margazhi (month 8).
+  if (
+    p.tamil.month === 8 &&
+    (nakshatraIndexAt(p.sunrise) === MOOLAM || nakshatraIndexAt(noon) === MOOLAM) &&
+    (noonTithi === 28 || noonTithi === 29 || noonTithi === 0)
+  ) {
+    const prevSunriseStar = nakshatraIndexAt(at(sunrise - 24 * HOUR));
+    const prevNoonStar = nakshatraIndexAt(at(noonMs - 24 * HOUR));
+    if (prevSunriseStar !== MOOLAM && prevNoonStar !== MOOLAM) found.push({ id: 'hanumanJayanthi' });
+  }
+
+  // Maasi Magam: Magam nakshatra around Pournami in Maasi (month 10).
+  if (
+    p.tamil.month === 10 &&
+    (nakshatraIndexAt(noon) === MAGAM || nakshatraIndexAt(aparahna) === MAGAM) &&
+    (noonTithi === 13 || noonTithi === 14 || noonTithi === 15)
+  ) {
+    const prevNoonStar = nakshatraIndexAt(at(noonMs - 24 * HOUR));
+    const prevAparahnaStar = nakshatraIndexAt(at(aparahna.getTime() - 24 * HOUR));
+    if (prevNoonStar !== MAGAM && prevAparahnaStar !== MAGAM) found.push({ id: 'maasiMagam' });
+  }
+
+  // Sacred Amavasai highlights: Aadi (3), Mahalaya / Purattasi (5), Thai (9).
+  if (aparahnaTithi === 29) {
+    if (p.tamil.month === 3) found.push({ id: 'aadiAmavasai' });
+    else if (p.tamil.month === 5) found.push({ id: 'mahalayaAmavasai' });
+    else if (p.tamil.month === 9) found.push({ id: 'thaiAmavasai' });
   }
 
   // --- Monthly Observance Days ---
@@ -178,7 +307,12 @@ export function specialDays(p: DaySummary): SpecialDay[] {
 
   const pradoshaEnd = sunset + PRADOSHAM_LENGTH_MIN * MIN;
   if (nakshatraIndexAt(p.sunset) === KRITTIKA || nakshatraIndexAt(at(pradoshaEnd)) === KRITTIKA) {
-    found.push({ id: p.tamil.month === KARTHIGAI_MONTH ? 'karthigaiDeepam' : 'karthigai' });
+    const prevPradoshaEnd = pradoshaEnd - 24 * HOUR;
+    const prevHadKrittika =
+      nakshatraIndexAt(at(sunset - 24 * HOUR)) === KRITTIKA || nakshatraIndexAt(at(prevPradoshaEnd)) === KRITTIKA;
+    if (!prevHadKrittika) {
+      found.push({ id: p.tamil.month === KARTHIGAI_MONTH ? 'karthigaiDeepam' : 'karthigai' });
+    }
   }
 
   if (isKarinaal(p.tamil.month, p.tamil.day)) found.push({ id: 'karinaal' });

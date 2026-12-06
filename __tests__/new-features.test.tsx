@@ -141,7 +141,10 @@ describe('new feature screens', () => {
     const ids: SpecialId[] = [
       'tamilNewYear', 'pongal', 'mattuPongal', 'thaiPoosam', 'mahaShivaratri',
       'panguniUthiram', 'aadiPerukku', 'navarathri', 'saraswatiPooja', 'vijayadashami',
-      'deepavali', 'pradosham', 'ekadashi', 'vinayakaChaturthi', 'sankashti',
+      'deepavali', 'vaikuntaEkadashi', 'arudraDarisanam', 'soorasamharam', 'ramaNavami',
+      'chitraPournami', 'akshayaTritiya', 'vaikasiVisakam', 'aadiPooram', 'krishnaJayanthi',
+      'maasiMagam', 'aadiAmavasai', 'thaiAmavasai', 'mahalayaAmavasai', 'hanumanJayanthi',
+      'pradosham', 'ekadashi', 'vinayakaChaturthi', 'sankashti',
       'shashti', 'karthigai', 'karthigaiDeepam', 'pournami', 'amavasai', 'karinaal',
     ];
     for (const id of ids) {

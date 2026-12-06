@@ -206,3 +206,79 @@ describe('Thirukanitha — Multi-timezone sanity (Singapore, London, New York)',
     }
   });
 });
+
+describe('10-year Tamil festival accuracy (2026–2035, Chennai)', () => {
+  // Scan 10 full years (2026-01-01 to 2035-12-31) once.
+  const tenYearFestivals: Partial<Record<SpecialId, string[]>> = {};
+  let cursor: CivilDate = { y: 2026, m: 1, d: 1 };
+  while (cursor.y <= 2035) {
+    const p = dayPanchang(cursor, chennai);
+    const key = iso(cursor);
+    for (const s of specialDays(p)) {
+      (tenYearFestivals[s.id] ??= []).push(key);
+    }
+    cursor = addDays(cursor, 1);
+  }
+
+  const ANNUAL_FESTIVALS: SpecialId[] = [
+    'tamilNewYear',
+    'pongal',
+    'mattuPongal',
+    'aadiPerukku',
+    'thaiPoosam',
+    'panguniUthiram',
+    'mahaShivaratri',
+    'deepavali',
+    'karthigaiDeepam',
+    'vaikuntaEkadashi',
+    'arudraDarisanam',
+    'soorasamharam',
+    'ramaNavami',
+    'chitraPournami',
+    'akshayaTritiya',
+    'vaikasiVisakam',
+    'aadiPooram',
+    'krishnaJayanthi',
+    'maasiMagam',
+    'aadiAmavasai',
+    'thaiAmavasai',
+    'mahalayaAmavasai',
+    'hanumanJayanthi',
+  ];
+
+  it('detects every major annual Tamil festival ~10 times across 2026–2035 with no duplicate adjacent days', () => {
+    for (const id of ANNUAL_FESTIVALS) {
+      const dates = tenYearFestivals[id] ?? [];
+      // Lunar/Margazhi festivals can shift across Dec/Jan boundaries so 9–11 in 10 Gregorian years is exact.
+      expect({ id, count: dates.length }).toEqual({
+        id,
+        count: expect.any(Number),
+      });
+      expect(dates.length).toBeGreaterThanOrEqual(9);
+      expect(dates.length).toBeLessThanOrEqual(11);
+
+      // No festival should ever fire on consecutive days.
+      for (let i = 1; i < dates.length; i++) {
+        const diffDays = (Date.parse(dates[i]) - Date.parse(dates[i - 1])) / 86_400_000;
+        expect(diffDays).toBeGreaterThanOrEqual(25);
+      }
+    }
+  });
+
+  it('matches exact 2026 dates for newly added Tamil festivals (Chennai)', () => {
+    const in2026 = (id: SpecialId) => (tenYearFestivals[id] ?? []).filter((d) => d.startsWith('2026-'));
+    expect(in2026('ramaNavami')).toEqual(['2026-03-26']);
+    expect(in2026('akshayaTritiya')).toEqual(['2026-04-19']);
+    expect(in2026('chitraPournami')).toEqual(['2026-05-01']);
+    expect(in2026('vaikasiVisakam')).toEqual(['2026-05-29']);
+    expect(in2026('aadiPooram')).toEqual(['2026-08-14']);
+    expect(in2026('aadiAmavasai')).toEqual(['2026-08-12']);
+    expect(in2026('krishnaJayanthi')).toEqual(['2026-09-04']);
+    expect(in2026('mahalayaAmavasai')).toEqual(['2026-10-10']);
+    expect(in2026('soorasamharam')).toEqual(['2026-11-15']);
+    expect(in2026('vaikuntaEkadashi')).toEqual(['2026-12-20']);
+    expect(in2026('arudraDarisanam')).toContain('2026-01-03');
+    expect(in2026('thaiAmavasai')).toEqual(['2026-01-18']);
+    expect(in2026('maasiMagam')).toEqual(['2026-03-02']);
+  });
+});
