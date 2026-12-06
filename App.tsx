@@ -55,7 +55,7 @@ export default function App() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: Platform.OS === 'web' ? '#EFE7D8' : colors.bg,
+    backgroundColor: Platform.OS === 'web' ? '#F3ECE1' : colors.bg,
   },
   fill: { flex: 1 },
   webShell: {

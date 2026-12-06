@@ -273,10 +273,7 @@ export default function NallaNaalScreen() {
               </AppText>
             </View>
             <View style={styles.badge}>
-              <Chip label={t(`grade.${v.grade}`)} color={color} style={styles.noMargin} />
-              <AppText size={12} color={color} bold>
-                {v.score}
-              </AppText>
+              <Chip label={`${t(`grade.${v.grade}`)} · ${v.score}`} color={color} style={styles.noMargin} />
             </View>
           </View>
           {isMuhurtham || v.specials.length > 0 ? (
@@ -354,10 +351,10 @@ export default function NallaNaalScreen() {
             </Animated.View>
           ) : (
             <View style={styles.tapRow}>
-              <AppText size={11} color={colors.muted}>
+              <AppText size={10} color={colors.muted} style={styles.tapHintText}>
                 {t('details.tapHint')}
               </AppText>
-              <MaterialCommunityIcons name="chevron-down" size={16} color={colors.muted} />
+              <MaterialCommunityIcons name="chevron-down" size={15} color={colors.muted} />
             </View>
           )}
         </Card>
@@ -838,7 +835,16 @@ const styles = StyleSheet.create({
   },
   purposeActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  tapRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  tapRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: 2,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+    paddingTop: 6,
+  },
+  tapHintText: { opacity: 0.72 },
   flex: { flex: 1 },
   gap: { gap: spacing.sm },
   gapXs: { gap: 4 },

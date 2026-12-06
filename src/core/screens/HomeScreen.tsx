@@ -6,10 +6,12 @@ import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 're
 import { useTranslation } from 'react-i18next';
 
 import { chandrashtamaRashi } from '../astro/dayExtras';
-import { RASHIS, SPECIAL_DAYS, TAMIL_MONTHS, TAMIL_YEARS, WEEKDAYS } from '../astro/names';
+import { NAKSHATRAS, PAKSHA, RASHIS, SPECIAL_DAYS, TAMIL_MONTHS, TAMIL_YEARS, WEEKDAYS, tithiName } from '../astro/names';
+import { pakshaOf } from '../astro/panchang';
 import { formatClock, sameDate, toLocal } from '../astro/time';
 import { FEATURES, type FeatureTile } from '../../features/registry';
 import { nallaNeramDay, statusAt } from '../../features/nalla-neram/logic';
+import { todayPadhigamRecommendation } from '../../features/padhigam/data';
 import ObservanceIcon from '../components/ObservanceIcon';
 import PlacePicker from '../components/PlacePicker';
 import { AppText, Card, Chip, IconBadge, useBottomInset } from '../components/ui';
@@ -62,6 +64,20 @@ export default function HomeScreen() {
 
   const nnMorning = day.calendarNallaNeram.morning ? range(day.calendarNallaNeram.morning) : '—';
   const nnEvening = day.calendarNallaNeram.evening ? range(day.calendarNallaNeram.evening) : '—';
+
+  const todayStar = tr(NAKSHATRAS[day.panchang.nakshatra[0].index]);
+  const todayTithi = tr(tithiName(day.panchang.tithi[0].index));
+  const todayPaksha = tr(PAKSHA[pakshaOf(day.panchang.tithi[0].index)]);
+  const todayPadhigam = useMemo(
+    () => todayPadhigamRecommendation(day, birthRashi),
+    [day, birthRashi],
+  );
+
+  const livePreview: Partial<Record<string, string>> = {
+    'nalla-neram': `${todayStar} · ${todayTithi}`,
+    'nalla-naal': todayPaksha,
+    padhigam: tr(todayPadhigam.padhigam.title),
+  };
 
   const hasTrailingSingle = FEATURES.length % 2 === 1;
   const gridTiles = hasTrailingSingle ? FEATURES.slice(0, -1) : FEATURES;
@@ -162,6 +178,7 @@ export default function HomeScreen() {
       <View style={styles.grid}>
         {gridTiles.map((f) => {
           const route = f.route;
+          const preview = livePreview[f.id];
           return (
             <Pressable
               key={f.id}
@@ -172,13 +189,23 @@ export default function HomeScreen() {
               style={({ pressed }) => [styles.cell, { width: tileWidth }, pressed && styles.pressed]}
             >
               <Card style={[styles.tile, route === null && styles.disabled]}>
-                <IconBadge icon={f.icon} color={f.tint} bg={f.tintBg} size={48} />
+                <View style={styles.tileHead}>
+                  <IconBadge icon={f.icon} color={f.tint} bg={f.tintBg} size={46} />
+                  {route ? <MaterialCommunityIcons name="chevron-right" size={18} color={colors.border} /> : null}
+                </View>
                 <AppText bold size={16} color={colors.primaryDark}>
                   {tr(f.title)}
                 </AppText>
-                <AppText size={12} color={colors.muted} numberOfLines={3}>
+                <AppText size={12} color={colors.muted} numberOfLines={3} style={styles.flex}>
                   {tr(f.description)}
                 </AppText>
+                {preview ? (
+                  <View style={[styles.tileBadge, { backgroundColor: f.tintBg }]}>
+                    <AppText size={11} bold color={f.tint} numberOfLines={1}>
+                      {preview}
+                    </AppText>
+                  </View>
+                ) : null}
                 {route === null ? <Chip label={t('home.comingSoon')} color={colors.neutral} /> : null}
               </Card>
             </Pressable>
@@ -264,7 +291,15 @@ const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -spacing.xs },
   cell: { width: '50%', padding: spacing.xs },
-  tile: { alignItems: 'flex-start', gap: 6, minHeight: 168, justifyContent: 'flex-start' },
+  tile: { alignItems: 'stretch', gap: 6, minHeight: 176, justifyContent: 'flex-start' },
+  tileHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  tileBadge: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+    marginTop: 2,
+  },
   bannerCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   disabled: { opacity: 0.6 },
 });

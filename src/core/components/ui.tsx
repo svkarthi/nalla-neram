@@ -12,6 +12,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
+import Svg, { Circle, G, Path } from 'react-native-svg';
 
 import { colors, fonts, shadows, spacing } from '../theme';
 import { hapticTap } from '../utils/haptics';
@@ -165,6 +166,22 @@ export function Card({ children, variant = 'default', style }: CardProps) {
         end={{ x: 1, y: 1 }}
         style={[styles.card, styles.cardHero, style]}
       >
+        <View pointerEvents="none" style={styles.heroWatermark}>
+          <Svg width={156} height={156} viewBox="0 0 120 120">
+            <G stroke="#F5C469" strokeWidth="1.2" fill="none" opacity={0.14}>
+              <Circle cx="60" cy="60" r="46" />
+              <Circle cx="60" cy="60" r="32" />
+              <Circle cx="60" cy="60" r="14" />
+              {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => (
+                <Path
+                  key={deg}
+                  d="M60 14 C68 30 68 46 60 60 C52 46 52 30 60 14 Z"
+                  transform={`rotate(${deg} 60 60)`}
+                />
+              ))}
+            </G>
+          </Svg>
+        </View>
         {children}
       </LinearGradient>
     );
@@ -332,7 +349,13 @@ const styles = StyleSheet.create({
   cardHero: {
     backgroundColor: colors.heroBg,
     borderColor: 'rgba(245, 196, 105, 0.35)',
+    overflow: 'hidden',
     ...shadows.hero,
+  },
+  heroWatermark: {
+    position: 'absolute',
+    top: -26,
+    right: -24,
   },
   cardTinted: {
     backgroundColor: colors.surface,
