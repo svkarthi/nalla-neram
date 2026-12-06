@@ -69,7 +69,7 @@ type Props = {
 
 /**
  * Traditional Tamil calendar devotional & festival SVG emblems:
- * - Pradosham / Maha Shivaratri (Shiva): Vibhuti (Tripundra — 3 sacred ash stripes + kumkum)
+ * - Pradosham / Maha Shivaratri (Shiva): Sivalingam with Tripundra & Avudaiyar (சிவலிங்கம்)
  * - Chaturthi / Sankashti (Ganesha): Pillaiyar emblem
  * - Shashti / Karthigai / Thai Poosam / Panguni Uthiram (Murugan): Vel
  * - Ekadashi (Perumal): Thirunamam
@@ -89,20 +89,26 @@ export default function ObservanceIcon({ id, size = 18, onDark = false }: Props)
   switch (id) {
     case 'pradosham':
     case 'mahaShivaratri':
-      // Lord Shiva — Vibhuti / Tripundra (திருநீறு + குங்குமப் பொட்டு)
+      // Lord Shiva — Sivalingam with Tripundra & Avudaiyar pedestal (சிவலிங்கம்)
       return (
         <Svg width={size} height={size} viewBox="0 0 24 24">
-          <Line x1="3.5" y1="6.5" x2="20.5" y2="6.5" stroke={accent} strokeWidth="2.8" strokeLinecap="round" />
-          <Line x1="3.5" y1="12" x2="20.5" y2="12" stroke={accent} strokeWidth="2.8" strokeLinecap="round" />
-          <Line x1="3.5" y1="17.5" x2="20.5" y2="17.5" stroke={accent} strokeWidth="2.8" strokeLinecap="round" />
-          <Circle
-            cx="12"
-            cy="12"
-            r="2.7"
-            fill={onDark ? '#FF8A80' : '#D32F2F'}
-            stroke={contrast}
-            strokeWidth="0.9"
+          {/* Lingam (Banam) */}
+          <Path
+            d="M8.2 15 V8.6 C8.2 5.4 9.8 3.2 12 3.2 C14.2 3.2 15.8 5.4 15.8 8.6 V15 Z"
+            fill={accent}
           />
+          {/* Tripundra (3 sacred ash lines) + kumkum dot on Lingam */}
+          <Line x1="9.7" y1="7.2" x2="14.3" y2="7.2" stroke={contrast} strokeWidth="0.95" strokeLinecap="round" />
+          <Line x1="9.5" y1="9.2" x2="14.5" y2="9.2" stroke={contrast} strokeWidth="0.95" strokeLinecap="round" />
+          <Line x1="9.7" y1="11.2" x2="14.3" y2="11.2" stroke={contrast} strokeWidth="0.95" strokeLinecap="round" />
+          <Circle cx="12" cy="9.2" r="1.15" fill={onDark ? '#FF8A80' : '#D32F2F'} />
+          {/* Avudaiyar / Peetham with right spout (Gomukha) */}
+          <Path
+            d="M4.2 14.8 H20.8 C21.3 14.8 21.5 15.6 21 16 L18.2 17.5 H5.8 L4.2 16 C3.7 15.6 3.7 14.8 4.2 14.8 Z"
+            fill={accent}
+          />
+          {/* Base pedestal */}
+          <Path d="M6.4 18 H17.6 L19 20.8 H5 Z" fill={accent} opacity={0.92} />
         </Svg>
       );
 

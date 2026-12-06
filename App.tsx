@@ -61,9 +61,9 @@ const styles = StyleSheet.create({
   webShell: {
     flex: 1,
     width: '100%',
-    maxWidth: 480,
+    maxWidth: 1120,
     alignSelf: 'center',
     backgroundColor: colors.bg,
-    boxShadow: '0 0 32px rgba(45, 22, 16, 0.14)',
+    boxShadow: '0 0 32px rgba(45, 22, 16, 0.12)',
   },
 });

@@ -2,7 +2,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { chandrashtamaRashi } from '../astro/dayExtras';
@@ -28,6 +28,8 @@ export default function HomeScreen() {
   const place = usePlace();
   const now = useNow();
   const bottomInset = useBottomInset();
+  const { width } = useWindowDimensions();
+  const tileWidth = width >= 960 ? '25%' : width >= 640 ? '33.333%' : '50%';
   const basis = useAppSelector((s) => s.profile.dayPartBasis) ?? 'sun';
   const birthRashi = useAppSelector((s) => s.profile.birthRashi);
 
@@ -166,7 +168,7 @@ export default function HomeScreen() {
               accessibilityState={{ disabled: route === null }}
               disabled={route === null}
               onPress={() => route && navigation.navigate(route)}
-              style={({ pressed }) => [styles.cell, pressed && styles.pressed]}
+              style={({ pressed }) => [styles.cell, { width: tileWidth }, pressed && styles.pressed]}
             >
               <Card style={[styles.tile, route === null && styles.disabled]}>
                 <IconBadge icon={f.icon} color={f.tint} bg={f.tintBg} size={48} />
