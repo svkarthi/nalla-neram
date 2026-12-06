@@ -844,7 +844,7 @@ const styles = StyleSheet.create({
   gapXs: { gap: 4 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap' },
   profileCard: { paddingVertical: 11, gap: spacing.sm },
-  dateBox: { width: 54, paddingVertical: 4, borderRadius: 12, alignItems: 'center' },
+  dateBox: { width: 66, paddingVertical: 4, paddingHorizontal: 4, borderRadius: 12, alignItems: 'center' },
   badge: { alignItems: 'flex-end' },
   noMargin: { marginRight: 0, marginBottom: 2 },
   chipOn: { backgroundColor: colors.primary },

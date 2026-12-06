@@ -397,21 +397,19 @@ export default function ObservanceIcon({ id, size = 20, onDark = false }: Props)
 
     case 'karinaal':
     default:
-      // Classic Tamil Calendar Karinaal radiant warning sun (கரிநாள்)
+      // Karinaal — crisp red warning triangle inside soft crimson medallion (கரிநாள் — தவிர்க்கவும்)
       return (
         <Svg width={size} height={size} viewBox="0 0 48 48">
           <Medallion onDark={onDark} ring="#DC2626" bg="#FEF2F2" />
-          <Circle cx="24" cy="24" r="9.5" fill="#F97316" stroke="#DC2626" strokeWidth="1.5" />
-          <G stroke="#EA580C" strokeWidth="2.4" strokeLinecap="round">
-            <Line x1="24" y1="7" x2="24" y2="11.5" />
-            <Line x1="24" y1="36.5" x2="24" y2="41" />
-            <Line x1="7" y1="24" x2="11.5" y2="24" />
-            <Line x1="36.5" y1="24" x2="41" y2="24" />
-            <Line x1="12" y1="12" x2="15.2" y2="15.2" />
-            <Line x1="32.8" y1="32.8" x2="36" y2="36" />
-            <Line x1="36" y1="12" x2="32.8" y2="15.2" />
-            <Line x1="15.2" y1="32.8" x2="12" y2="36" />
-          </G>
+          <Polygon
+            points="24,10 38.5,35.5 9.5,35.5"
+            fill="#DC2626"
+            stroke="#991B1B"
+            strokeWidth="1.4"
+            strokeLinejoin="round"
+          />
+          <Line x1="24" y1="18.5" x2="24" y2="27.2" stroke="#FFFFFF" strokeWidth="3.2" strokeLinecap="round" />
+          <Circle cx="24" cy="31.5" r="1.9" fill="#FFFFFF" />
         </Svg>
       );
   }

@@ -70,7 +70,6 @@ export default function HomeScreen() {
   return (
     <ScrollView contentContainerStyle={[styles.container, { paddingBottom: bottomInset }]}>
       <Pressable
-        accessibilityRole="button"
         onPress={() => navigation.navigate('NallaNeram')}
         style={({ pressed }) => pressed && styles.pressed}
       >
@@ -115,9 +114,11 @@ export default function HomeScreen() {
               <AppText bold size={12} color={colors.heroText}>
                 {nnMorning}
               </AppText>
-              <AppText size={12} color={colors.heroMuted}>
-                {nnEvening}
-              </AppText>
+              {day.calendarNallaNeram.evening ? (
+                <AppText size={12} color={colors.heroMuted}>
+                  {nnEvening}
+                </AppText>
+              ) : null}
             </View>
             <View style={styles.heroDivider} />
             <View style={styles.heroCol}>
