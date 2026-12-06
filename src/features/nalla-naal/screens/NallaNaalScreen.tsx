@@ -288,7 +288,7 @@ export default function NallaNaalScreen() {
                     { backgroundColor: MUHURTHAM_COLOR + '18', borderColor: MUHURTHAM_COLOR + '77' },
                   ]}
                 >
-                  <MuhurthamIcon size={14} />
+                  <MuhurthamIcon size={20} />
                   <AppText size={12} bold color={MUHURTHAM_COLOR}>
                     {t('muhurthamBadge')}
                   </AppText>
@@ -300,7 +300,7 @@ export default function NallaNaalScreen() {
                 const booked = activeReminderSet.has(s.id);
                 const chipBody = (
                   <>
-                    <ObservanceIcon id={s.id} size={14} />
+                    <ObservanceIcon id={s.id} size={20} />
                     <AppText size={12} bold color={c}>
                       {tr(SPECIAL_DAYS[s.id])}
                     </AppText>
@@ -618,11 +618,11 @@ export default function NallaNaalScreen() {
                     </AppText>
                     <View style={styles.calSub}>
                       {filter === 'muhurtham' && isMuhurtham ? (
-                        <MuhurthamIcon size={14} onDark={selected} />
+                        <MuhurthamIcon size={20} onDark={selected} />
                       ) : obs ? (
-                        <ObservanceIcon id={obs} size={14} onDark={selected} />
+                        <ObservanceIcon id={obs} size={20} onDark={selected} />
                       ) : isMuhurtham ? (
-                        <MuhurthamIcon size={14} onDark={selected} />
+                        <MuhurthamIcon size={20} onDark={selected} />
                       ) : (
                         <AppText size={9} color={selected ? '#fff' : colors.muted} center>
                           {v.tamil.day}
@@ -635,7 +635,7 @@ export default function NallaNaalScreen() {
             </View>
             <View style={styles.obsLegend}>
               <View style={styles.legendItem}>
-                <MuhurthamIcon size={13} />
+                <MuhurthamIcon size={18} />
                 <AppText size={10} color={colors.muted}>
                   {t('filterMuhurtham')}
                 </AppText>
@@ -651,7 +651,7 @@ export default function NallaNaalScreen() {
                 ] as const
               ).map((item) => (
                 <View key={item.id} style={styles.legendItem}>
-                  <ObservanceIcon id={item.id} size={13} />
+                  <ObservanceIcon id={item.id} size={18} />
                   <AppText size={10} color={colors.muted}>
                     {tr(item.label)}
                   </AppText>
@@ -702,7 +702,7 @@ export default function NallaNaalScreen() {
                     selected && { backgroundColor: c + '1A', borderColor: c },
                   ]}
                 >
-                  <ObservanceIcon id={id} size={16} />
+                  <ObservanceIcon id={id} size={22} />
                   <AppText size={12} bold={selected} color={selected ? c : colors.text} style={styles.flex} numberOfLines={1}>
                     {tr(SPECIAL_DAYS[id])}
                   </AppText>
@@ -862,7 +862,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     alignItems: 'center',
   },
-  calSub: { height: 15, alignItems: 'center', justifyContent: 'center' },
+  calSub: { height: 22, alignItems: 'center', justifyContent: 'center' },
   calDim: { opacity: 0.28 },
   obsChip: {
     flexDirection: 'row',

@@ -95,7 +95,7 @@ export default function DayTimes({ day, date, place, compact = false }: Props) {
           <Card variant="tinted" style={styles.gap}>
             {day.specials.map((s) => (
               <View key={s.id} style={styles.row}>
-                <ObservanceIcon id={s.id} size={20} />
+                <ObservanceIcon id={s.id} size={26} />
                 <AppText bold size={14} color={OBSERVANCE_COLOR[s.id]} style={styles.flex}>
                   {tr(SPECIAL_DAYS[s.id])}
                 </AppText>
