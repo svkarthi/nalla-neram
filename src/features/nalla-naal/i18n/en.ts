@@ -7,6 +7,7 @@ const en: typeof ta = {
   filterAll: 'All',
   filterGood: 'Good',
   filterMuhurtham: 'Muhurtham',
+  muhurthamBadge: 'Subha Muhurtham',
   filterViratham: 'Viratham',
   viewList: 'List',
   viewCalendar: 'Calendar',

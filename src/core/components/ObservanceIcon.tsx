@@ -310,3 +310,30 @@ export default function ObservanceIcon({ id, size = 18, onDark = false }: Props)
       );
   }
 }
+
+export const MUHURTHAM_COLOR = '#B45309';
+
+/** Traditional Tamil calendar Subha Muhurtham emblem — Mangala Kalasam with mango leaves & coconut. */
+export function MuhurthamIcon({ size = 18, onDark = false }: { size?: number; onDark?: boolean }) {
+  const gold = onDark ? colors.heroAccent : MUHURTHAM_COLOR;
+  const leaf = onDark ? '#86EFAC' : '#2E7D32';
+  const tilak = onDark ? '#FF8A80' : '#C62828';
+  const neck = onDark ? colors.heroBg : '#FFF8EC';
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      {/* Sacred mango leaves */}
+      <Path d="M10 10 C6 9 4 6.5 4.5 5.2 C6.2 5.4 8.5 7 10.2 9.4 Z" fill={leaf} />
+      <Path d="M14 10 C18 9 20 6.5 19.5 5.2 C17.8 5.4 15.5 7 13.8 9.4 Z" fill={leaf} />
+      {/* Coconut crown */}
+      <Ellipse cx="12" cy="7.2" rx="3.1" ry="3.6" fill={gold} opacity={0.92} />
+      {/* Kalasam rim */}
+      <Path d="M8 10.6 H16 L15 12.2 H9 Z" fill={gold} />
+      {/* Kalasam pot body */}
+      <Path d="M9 12.2 C6.2 13.4 5.8 17.6 8.2 20 H15.8 C18.2 17.6 17.8 13.4 15 12.2 Z" fill={gold} />
+      {/* Base stand */}
+      <Path d="M8.6 20 H15.4 L16.2 21.6 H7.8 Z" fill={gold} opacity={0.9} />
+      {/* Sacred kumkum tilak on pot */}
+      <Circle cx="12" cy="16.1" r="1.5" fill={tilak} stroke={neck} strokeWidth="0.6" />
+    </Svg>
+  );
+}

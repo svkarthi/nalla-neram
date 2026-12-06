@@ -5,6 +5,7 @@ const ta = {
   filterAll: 'அனைத்து',
   filterGood: 'நல்லவை',
   filterMuhurtham: 'முகூர்த்தம்',
+  muhurthamBadge: 'சுப முகூர்த்தம்',
   filterViratham: 'விரதம்',
   viewList: 'பட்டியல்',
   viewCalendar: 'காலண்டர்',

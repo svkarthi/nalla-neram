@@ -6,7 +6,7 @@ import type { SpecialId } from '@core/astro/specialDays';
 import type { Place } from '@core/astro/sunrise';
 import { addDays, formatClock } from '@core/astro/time';
 import BottomSheet from '@core/components/BottomSheet';
-import ObservanceIcon, { OBSERVANCE_COLOR, primaryObservance } from '@core/components/ObservanceIcon';
+import ObservanceIcon, { MUHURTHAM_COLOR, MuhurthamIcon, OBSERVANCE_COLOR, primaryObservance } from '@core/components/ObservanceIcon';
 import PlacePicker from '@core/components/PlacePicker';
 import { AppText, Button, Card, Chip, Segmented, Stepper, useBottomInset } from '@core/components/ui';
 import { useLang } from '@core/hooks/useLang';
@@ -215,6 +215,7 @@ export default function NallaNaalScreen() {
     const color = GRADE_COLOR[v.grade];
     const open = forceOpen || expanded === v.date.d;
     const isToday = v.date.y === todayLocal.y && v.date.m === todayLocal.m && v.date.d === todayLocal.d;
+    const isMuhurtham = muhurthamDaySet.has(v.date.d);
     return (
       <Animated.View key={v.date.d} layout={LinearTransition.springify().damping(18)}>
       <Pressable
@@ -278,8 +279,21 @@ export default function NallaNaalScreen() {
               </AppText>
             </View>
           </View>
-          {v.specials.length > 0 ? (
+          {isMuhurtham || v.specials.length > 0 ? (
             <View style={styles.wrap}>
+              {isMuhurtham ? (
+                <View
+                  style={[
+                    styles.obsChip,
+                    { backgroundColor: MUHURTHAM_COLOR + '18', borderColor: MUHURTHAM_COLOR + '77' },
+                  ]}
+                >
+                  <MuhurthamIcon size={14} />
+                  <AppText size={12} bold color={MUHURTHAM_COLOR}>
+                    {t('muhurthamBadge')}
+                  </AppText>
+                </View>
+              ) : null}
               {v.specials.map((s) => {
                 const c = OBSERVANCE_COLOR[s.id];
                 const remindable = REMINDABLE_SPECIALS.includes(s.id);
@@ -579,6 +593,7 @@ export default function NallaNaalScreen() {
                 const gradeColor = GRADE_COLOR[v.grade];
                 const selected = expanded === v.date.d;
                 const isToday = v.date.y === todayLocal.y && v.date.m === todayLocal.m && v.date.d === todayLocal.d;
+                const isMuhurtham = muhurthamDaySet.has(v.date.d);
                 const obs = primaryObservance(v.specials);
                 return (
                   <Pressable
@@ -602,8 +617,12 @@ export default function NallaNaalScreen() {
                       {v.date.d}
                     </AppText>
                     <View style={styles.calSub}>
-                      {obs ? (
+                      {filter === 'muhurtham' && isMuhurtham ? (
+                        <MuhurthamIcon size={14} onDark={selected} />
+                      ) : obs ? (
                         <ObservanceIcon id={obs} size={14} onDark={selected} />
+                      ) : isMuhurtham ? (
+                        <MuhurthamIcon size={14} onDark={selected} />
                       ) : (
                         <AppText size={9} color={selected ? '#fff' : colors.muted} center>
                           {v.tamil.day}
@@ -615,6 +634,12 @@ export default function NallaNaalScreen() {
               })}
             </View>
             <View style={styles.obsLegend}>
+              <View style={styles.legendItem}>
+                <MuhurthamIcon size={13} />
+                <AppText size={10} color={colors.muted}>
+                  {t('filterMuhurtham')}
+                </AppText>
+              </View>
               {(
                 [
                   { id: 'pradosham', label: SPECIAL_DAYS.pradosham },
