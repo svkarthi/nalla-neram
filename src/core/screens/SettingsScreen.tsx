@@ -1,31 +1,56 @@
 import Constants from 'expo-constants';
-import { Alert, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { SPECIAL_DAYS } from '../astro/names';
+import type { SpecialId } from '../astro/specialDays';
+import ObservanceIcon, { OBSERVANCE_COLOR } from '../components/ObservanceIcon';
 import { AppText, Button, Card, SectionHeader, Segmented, useBottomInset } from '../components/ui';
+import { useLang } from '../hooks/useLang';
 import { usePlace } from '../hooks/usePlace';
 import type { Lang } from '../i18n';
 import { resetAll } from '../store/actions';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
-import { setLanguage, setReminders, setVoice } from '../store/settingsSlice';
+import { setLanguage, setReminderDays, setReminders, setVoice } from '../store/settingsSlice';
 import { colors, spacing } from '../theme';
-import { syncReminders } from '../utils/reminders';
+import { hapticTap } from '../utils/haptics';
+import { REMINDABLE_SPECIALS, syncReminders } from '../utils/reminders';
 
 export default function SettingsScreen() {
   const { t } = useTranslation();
+  const { tr } = useLang();
   const dispatch = useAppDispatch();
   const place = usePlace();
-  const { language, voice, reminders } = useAppSelector((s) => s.settings);
+  const { language, voice, reminders, reminderDays: storedReminderDays } = useAppSelector((s) => s.settings);
+  const reminderDays = storedReminderDays ?? [];
   const birthRashi = useAppSelector((s) => s.profile.birthRashi);
   const bottomInset = useBottomInset();
 
   const toggleReminders = async (v: boolean) => {
     try {
-      const ok = await syncReminders(v, place, birthRashi, language);
-      if (ok) dispatch(setReminders(v));
-      else Alert.alert(t('settings.remindersDenied'));
+      const nextDays = v && reminderDays.length === 0 ? REMINDABLE_SPECIALS.slice(0, 8) : reminderDays;
+      const res = await syncReminders(v, place, birthRashi, language, nextDays);
+      if (res.ok) {
+        if (v && reminderDays.length === 0) dispatch(setReminderDays(nextDays));
+        dispatch(setReminders(v));
+      } else {
+        Alert.alert(t('settings.remindersDenied'));
+      }
     } catch {
       Alert.alert(t('settings.remindersDenied'));
+    }
+  };
+
+  const toggleDay = async (id: SpecialId) => {
+    hapticTap();
+    const nextDays = reminderDays.includes(id)
+      ? reminderDays.filter((x) => x !== id)
+      : [...reminderDays, id];
+    dispatch(setReminderDays(nextDays));
+    if (reminders) {
+      const enabled = nextDays.length > 0;
+      await syncReminders(enabled, place, birthRashi, language, nextDays).catch(() => {});
+      if (!enabled) dispatch(setReminders(false));
     }
   };
 
@@ -81,6 +106,31 @@ export default function SettingsScreen() {
         <AppText size={12} color={colors.muted}>
           {t('settings.remindersHint')}
         </AppText>
+        {reminders ? (
+          <View style={styles.wrap}>
+            {REMINDABLE_SPECIALS.map((id) => {
+              const selected = reminderDays.includes(id);
+              const c = OBSERVANCE_COLOR[id];
+              return (
+                <Pressable
+                  key={id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  onPress={() => void toggleDay(id)}
+                  style={[
+                    styles.dayChip,
+                    selected && { backgroundColor: c + '1A', borderColor: c },
+                  ]}
+                >
+                  <ObservanceIcon id={id} size={14} />
+                  <AppText size={12} bold={selected} color={selected ? c : colors.muted}>
+                    {tr(SPECIAL_DAYS[id])}
+                  </AppText>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
       </Card>
 
       <Card style={styles.gap}>
@@ -101,4 +151,16 @@ const styles = StyleSheet.create({
   gap: { gap: spacing.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   flex: { flex: 1 },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
+  dayChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
 });

@@ -4,42 +4,71 @@ import { Platform } from 'react-native';
 import { chandrashtamaRashi } from '../astro/dayExtras';
 import { RASHIS, SPECIAL_DAYS } from '../astro/names';
 import { daySummary, moonRashiAt } from '../astro/panchang';
-import { specialDays } from '../astro/specialDays';
+import { specialDays, type SpecialId } from '../astro/specialDays';
 import type { Place } from '../astro/sunrise';
 import { addDays, julianDay, toLocal } from '../astro/time';
 import type { Lang } from '../i18n';
 
-const REMIND_SPECIALS = new Set([
-  'tamilNewYear', 'pongal', 'thaiPoosam', 'mahaShivaratri', 'panguniUthiram',
-  'aadiPerukku', 'saraswatiPooja', 'vijayadashami', 'deepavali',
-  'pournami', 'amavasai', 'ekadashi', 'pradosham', 'shashti', 'karthigai', 'karthigaiDeepam',
-]);
+/** Observance days users can individually book reminders for. */
+export const REMINDABLE_SPECIALS: SpecialId[] = [
+  'pournami',
+  'amavasai',
+  'pradosham',
+  'ekadashi',
+  'shashti',
+  'sankashti',
+  'vinayakaChaturthi',
+  'karthigai',
+  'thaiPoosam',
+  'mahaShivaratri',
+  'panguniUthiram',
+  'karthigaiDeepam',
+];
+
+const DEFAULT_REMIND_SPECIALS: SpecialId[] = [
+  'pournami',
+  'amavasai',
+  'pradosham',
+  'ekadashi',
+  'shashti',
+  'sankashti',
+  'vinayakaChaturthi',
+  'karthigai',
+];
 
 /**
- * Schedules offline morning (7:00 AM local) notifications for upcoming Viratham /
- * observance days and (if birthRashi is set) personal Chandrashtamam days over
- * the next 30 days.
+ * Schedules offline morning notifications (45 min after local sunrise) for the
+ * user's selected Viratham / observance days and (if birthRashi is set) personal
+ * Chandrashtamam days over the next 60 days.
  */
 export async function syncReminders(
   enabled: boolean,
   place: Place,
   birthRashi: number | null,
   lang: Lang,
-): Promise<boolean> {
-  if (Platform.OS === 'web') return false;
+  selectedIds?: readonly SpecialId[],
+): Promise<{ ok: boolean; count: number; webOnly?: boolean }> {
+  if (Platform.OS === 'web') {
+    return { ok: true, count: 0, webOnly: true };
+  }
   await Notifications.cancelAllScheduledNotificationsAsync();
-  if (!enabled) return true;
+  if (!enabled) return { ok: true, count: 0 };
+
+  const activeSet = new Set<SpecialId>(
+    selectedIds && selectedIds.length > 0 ? selectedIds : DEFAULT_REMIND_SPECIALS,
+  );
 
   const perm = await Notifications.requestPermissionsAsync();
-  if (!perm.granted) return false;
+  if (!perm.granted) return { ok: false, count: 0 };
 
   const today = toLocal(new Date(), place.utcOffsetMin).date;
   const nowMs = Date.now();
+  let count = 0;
 
-  for (let offset = 1; offset <= 30; offset++) {
+  for (let offset = 1; offset <= 60; offset++) {
     const date = addDays(today, offset);
     const summary = daySummary(date, place);
-    const specials = specialDays(summary).filter((s) => REMIND_SPECIALS.has(s.id));
+    const specials = specialDays(summary).filter((s) => activeSet.has(s.id));
     const noonJd = julianDay(new Date((summary.sunrise.getTime() + summary.sunset.getTime()) / 2));
     const isChandrashtama = birthRashi !== null && chandrashtamaRashi(moonRashiAt(noonJd)) === birthRashi;
 
@@ -55,7 +84,6 @@ export async function syncReminders(
       );
     }
 
-    // 7:00 AM on that local date (or 1 hour after sunrise if earlier).
     const triggerDate = new Date(summary.sunrise.getTime() + 45 * 60_000);
     if (triggerDate.getTime() <= nowMs) continue;
 
@@ -66,6 +94,7 @@ export async function syncReminders(
       },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: triggerDate },
     });
+    count += 1;
   }
-  return true;
+  return { ok: true, count };
 }

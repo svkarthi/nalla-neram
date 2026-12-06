@@ -1,8 +1,11 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { GREGORIAN_MONTHS, NAKSHATRAS, RASHIS, SPECIAL_DAYS, TAMIL_MONTHS, WEEKDAYS, YOGAS, karanaName, tithiName } from '@core/astro/names';
+import { GREGORIAN_MONTHS, NAKSHATRAS, PAKSHA, RASHIS, SPECIAL_DAYS, TAMIL_MONTHS, WEEKDAYS, YOGAS, karanaName, tithiName } from '@core/astro/names';
 import { tithiSeverity } from '@core/astro/inauspicious';
+import { pakshaOf } from '@core/astro/panchang';
+import type { SpecialId } from '@core/astro/specialDays';
 import type { Place } from '@core/astro/sunrise';
 import { addDays, formatClock } from '@core/astro/time';
+import BottomSheet from '@core/components/BottomSheet';
 import ObservanceIcon, { OBSERVANCE_COLOR, primaryObservance } from '@core/components/ObservanceIcon';
 import PlacePicker from '@core/components/PlacePicker';
 import { AppText, Button, Card, Chip, Segmented, Stepper, useBottomInset } from '@core/components/ui';
@@ -11,10 +14,12 @@ import { useNow } from '@core/hooks/useNow';
 import { usePlace } from '@core/hooks/usePlace';
 import { useAppDispatch, useAppSelector } from '@core/store/hooks';
 import { setBirthNakshatra, setBirthRashi } from '@core/store/profileSlice';
+import { setReminderDays, setReminders } from '@core/store/settingsSlice';
 import { colors, spacing } from '@core/theme';
-import { hapticTap } from '@core/utils/haptics';
+import { hapticSuccess, hapticTap } from '@core/utils/haptics';
+import { REMINDABLE_SPECIALS, syncReminders } from '@core/utils/reminders';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, LinearTransition } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 
@@ -45,11 +50,12 @@ function DayDetail({ verdict, place, purposeName }: { verdict: DayVerdict; place
   const range = (i: { start: number; end: number }) => `${clock(i.start)} – ${clock(i.end)}`;
 
   const shareVerdict = () => {
+    const paksha = tr(PAKSHA[pakshaOf(verdict.tithi)]);
     const lines = [
       `📅 ${verdict.date.d} ${tr(GREGORIAN_MONTHS[verdict.date.m - 1])} ${verdict.date.y} (${tr(WEEKDAYS[verdict.weekday])})`,
-      `🗓 ${tr(TAMIL_MONTHS[verdict.tamil.month])} ${verdict.tamil.day} · ${tr(place.name)}`,
+      `🗓 ${tr(TAMIL_MONTHS[verdict.tamil.month])} ${verdict.tamil.day} · ${paksha} · ${tr(place.name)}`,
       `✨ ${purposeName}: ${t(`grade.${verdict.grade}`)} (${verdict.score}/100)`,
-      `📜 ${tr(tithiName(verdict.tithi))} · ${tr(NAKSHATRAS[verdict.nakshatra])}`,
+      `📜 ${tr(tithiName(verdict.tithi))} (${paksha}) · ${tr(NAKSHATRAS[verdict.nakshatra])}`,
       ...(verdict.specials.length > 0 ? [`🪔 ${verdict.specials.map((s) => tr(SPECIAL_DAYS[s.id])).join(', ')}`] : []),
       ...(day.muhurthaWindows.length > 0
         ? [`🪔 ${tn('good.muhurtham')}: ${day.muhurthaWindows.map(range).join(', ')}`]
@@ -83,6 +89,55 @@ export default function NallaNaalScreen() {
   const now = useNow(3_600_000);
   const bottomInset = useBottomInset();
   const { birthNakshatra, birthRashi } = useAppSelector((s) => s.profile);
+  const { reminders, reminderDays: storedReminderDays, language } = useAppSelector((s) => s.settings);
+  const reminderDays = storedReminderDays ?? [];
+  const activeReminderSet = useMemo(() => new Set<SpecialId>(reminders ? reminderDays : []), [reminders, reminderDays]);
+
+  const [reminderSheetOpen, setReminderSheetOpen] = useState(false);
+  const [draftReminders, setDraftReminders] = useState<SpecialId[]>([]);
+  const [savingReminders, setSavingReminders] = useState(false);
+
+  const openReminderSheet = (preselect?: SpecialId) => {
+    hapticTap();
+    const base = reminders ? [...reminderDays] : [];
+    if (preselect && REMINDABLE_SPECIALS.includes(preselect) && !base.includes(preselect)) {
+      base.push(preselect);
+    }
+    setDraftReminders(base);
+    setReminderSheetOpen(true);
+  };
+
+  const toggleDraftReminder = (id: SpecialId) => {
+    hapticTap();
+    setDraftReminders((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const saveReminders = async (nextList: SpecialId[]) => {
+    setSavingReminders(true);
+    try {
+      const enabled = nextList.length > 0;
+      const res = await syncReminders(enabled, place, birthRashi, language, nextList);
+      if (!res.ok) {
+        Alert.alert(t('reminders.denied'));
+        return;
+      }
+      dispatch(setReminderDays(nextList));
+      dispatch(setReminders(enabled));
+      hapticSuccess();
+      setReminderSheetOpen(false);
+      if (!enabled) {
+        Alert.alert(t('reminders.cleared'));
+      } else if (res.webOnly) {
+        Alert.alert(t('reminders.webNote'));
+      } else {
+        Alert.alert(t('reminders.savedCount', { count: res.count }));
+      }
+    } catch {
+      Alert.alert(t('reminders.denied'));
+    } finally {
+      setSavingReminders(false);
+    }
+  };
 
   const todayLocal = useMemo(() => {
     const shifted = new Date(now.getTime() + place.utcOffsetMin * 60_000);
@@ -171,9 +226,29 @@ export default function NallaNaalScreen() {
               </AppText>
             </View>
             <View style={styles.flex}>
-              <AppText size={14} bold color={colors.primaryDark}>
-                {t('tamilShort', { month: tr(TAMIL_MONTHS[v.tamil.month]), day: v.tamil.day })}
-              </AppText>
+              <View style={styles.dateTitleRow}>
+                <AppText size={14} bold color={colors.primaryDark}>
+                  {t('tamilShort', { month: tr(TAMIL_MONTHS[v.tamil.month]), day: v.tamil.day })}
+                </AppText>
+                {(() => {
+                  const paksha = pakshaOf(v.tithi);
+                  const waxing = paksha === 'shukla';
+                  const fg = waxing ? '#B45309' : '#475569';
+                  const bg = waxing ? '#FEF3C7' : '#F1F5F9';
+                  return (
+                    <View style={[styles.pakshaPill, { backgroundColor: bg }]}>
+                      <MaterialCommunityIcons
+                        name={waxing ? 'moon-waxing-crescent' : 'moon-waning-crescent'}
+                        size={11}
+                        color={fg}
+                      />
+                      <AppText size={10} bold color={fg}>
+                        {tr(PAKSHA[paksha])}
+                      </AppText>
+                    </View>
+                  );
+                })()}
+              </View>
               <AppText size={12} color={colors.muted}>
                 <AppText
                   size={12}
@@ -197,13 +272,36 @@ export default function NallaNaalScreen() {
             <View style={styles.wrap}>
               {v.specials.map((s) => {
                 const c = OBSERVANCE_COLOR[s.id];
-                return (
-                  <View key={s.id} style={[styles.obsChip, { backgroundColor: c + '16', borderColor: c + '66' }]}>
+                const remindable = REMINDABLE_SPECIALS.includes(s.id);
+                const booked = activeReminderSet.has(s.id);
+                const chipBody = (
+                  <>
                     <ObservanceIcon id={s.id} size={14} />
                     <AppText size={12} bold color={c}>
                       {tr(SPECIAL_DAYS[s.id])}
                     </AppText>
-                  </View>
+                    {booked ? <MaterialCommunityIcons name="bell-ring-outline" size={12} color={c} /> : null}
+                  </>
+                );
+                if (!remindable) {
+                  return (
+                    <View key={s.id} style={[styles.obsChip, { backgroundColor: c + '16', borderColor: c + '66' }]}>
+                      {chipBody}
+                    </View>
+                  );
+                }
+                return (
+                  <Pressable
+                    key={s.id}
+                    accessibilityRole="button"
+                    onPress={(e) => {
+                      e.stopPropagation?.();
+                      openReminderSheet(s.id);
+                    }}
+                    style={[styles.obsChip, { backgroundColor: c + '16', borderColor: c + '66' }]}
+                  >
+                    {chipBody}
+                  </Pressable>
                 );
               })}
             </View>
@@ -248,7 +346,28 @@ export default function NallaNaalScreen() {
     <ScrollView contentContainerStyle={[styles.container, { paddingBottom: bottomInset }]}>
       <View style={styles.topBar}>
         <PlacePicker />
-        <View style={styles.viewToggle}>
+        <View style={styles.topActions}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => openReminderSheet()}
+            style={({ pressed }) => [
+              styles.remindBtn,
+              activeReminderSet.size > 0 && styles.remindBtnActive,
+              pressed && { opacity: 0.8 },
+            ]}
+          >
+            <MaterialCommunityIcons
+              name={activeReminderSet.size > 0 ? 'bell-ring-outline' : 'bell-plus-outline'}
+              size={15}
+              color={activeReminderSet.size > 0 ? '#fff' : colors.primary}
+            />
+            <AppText size={12} bold color={activeReminderSet.size > 0 ? '#fff' : colors.primaryDark}>
+              {activeReminderSet.size > 0
+                ? `${t('reminders.button')} (${activeReminderSet.size})`
+                : t('reminders.button')}
+            </AppText>
+          </Pressable>
+          <View style={styles.viewToggle}>
           <Pressable
             accessibilityRole="button"
             accessibilityState={{ selected: viewMode === 'list' }}
@@ -279,6 +398,7 @@ export default function NallaNaalScreen() {
               {t('viewCalendar')}
             </AppText>
           </Pressable>
+        </View>
         </View>
       </View>
 
@@ -515,6 +635,66 @@ export default function NallaNaalScreen() {
       <AppText size={12} color={colors.muted}>
         {t('note')}
       </AppText>
+
+      <BottomSheet
+        visible={reminderSheetOpen}
+        onClose={() => setReminderSheetOpen(false)}
+        title={t('reminders.title')}
+      >
+        <View style={styles.gap}>
+          <AppText size={13} color={colors.muted}>
+            {t('reminders.subtitle')}
+          </AppText>
+          <View style={styles.remGrid}>
+            {REMINDABLE_SPECIALS.map((id) => {
+              const selected = draftReminders.includes(id);
+              const c = OBSERVANCE_COLOR[id];
+              return (
+                <Pressable
+                  key={id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  onPress={() => toggleDraftReminder(id)}
+                  style={[
+                    styles.remItem,
+                    selected && { backgroundColor: c + '1A', borderColor: c },
+                  ]}
+                >
+                  <ObservanceIcon id={id} size={16} />
+                  <AppText size={12} bold={selected} color={selected ? c : colors.text} style={styles.flex} numberOfLines={1}>
+                    {tr(SPECIAL_DAYS[id])}
+                  </AppText>
+                  <MaterialCommunityIcons
+                    name={selected ? 'bell-ring' : 'bell-outline'}
+                    size={15}
+                    color={selected ? c : colors.muted}
+                  />
+                </Pressable>
+              );
+            })}
+          </View>
+          <View style={styles.remActions}>
+            {draftReminders.length > 0 ? (
+              <View style={styles.flex}>
+                <Button
+                  title={t('reminders.clear')}
+                  variant="outline"
+                  disabled={savingReminders}
+                  onPress={() => void saveReminders([])}
+                />
+              </View>
+            ) : null}
+            <View style={styles.flex}>
+              <Button
+                title={t('reminders.save')}
+                icon="bell-check-outline"
+                disabled={savingReminders}
+                onPress={() => void saveReminders(draftReminders)}
+              />
+            </View>
+          </View>
+        </View>
+      </BottomSheet>
     </ScrollView>
   );
 }
@@ -522,6 +702,55 @@ export default function NallaNaalScreen() {
 const styles = StyleSheet.create({
   container: { padding: spacing.md, gap: spacing.sm + 4, backgroundColor: colors.bg },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: spacing.sm },
+  topActions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  remindBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
+  },
+  remindBtnActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  dateTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  pakshaPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    paddingHorizontal: 7,
+    paddingVertical: 1,
+    borderRadius: 999,
+  },
+  remGrid: {
+    gap: 8,
+  },
+  remItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  remActions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginTop: 4,
+  },
   viewToggle: {
     flexDirection: 'row',
     backgroundColor: colors.surface,

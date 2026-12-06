@@ -3,7 +3,7 @@ import { configureStore } from '@reduxjs/toolkit';
 import { resetAll } from '../src/core/store/actions';
 import compass, { lockReading, setDeclination } from '../src/features/vastu/store/compassSlice';
 import plan, { placeRoom, setMode, setRotation } from '../src/features/vastu/store/planSlice';
-import settings from '../src/core/store/settingsSlice';
+import settings, { setReminderDays, toggleReminderDay } from '../src/core/store/settingsSlice';
 
 const makeStore = () => configureStore({ reducer: { settings, plan, compass } });
 
@@ -53,5 +53,22 @@ describe('compass slice', () => {
     store.dispatch(resetAll());
     expect(store.getState().compass.declination).toBe(0);
     expect(store.getState().plan.placements).toEqual({});
+  });
+
+  it('toggles and resets per-observance reminder days', () => {
+    const store = makeStore();
+    store.dispatch(toggleReminderDay('pournami'));
+    store.dispatch(toggleReminderDay('shashti'));
+    store.dispatch(toggleReminderDay('pradosham'));
+    expect(store.getState().settings.reminderDays).toEqual(['pournami', 'shashti', 'pradosham']);
+
+    store.dispatch(toggleReminderDay('shashti'));
+    expect(store.getState().settings.reminderDays).toEqual(['pournami', 'pradosham']);
+
+    store.dispatch(setReminderDays(['ekadashi']));
+    expect(store.getState().settings.reminderDays).toEqual(['ekadashi']);
+
+    store.dispatch(resetAll());
+    expect(store.getState().settings.reminderDays).toEqual([]);
   });
 });

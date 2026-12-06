@@ -57,6 +57,17 @@ const en: typeof ta = {
     show: 'Personalise',
     hide: 'Hide',
   },
+  reminders: {
+    button: 'Remind',
+    title: 'Viratham Reminders',
+    subtitle: 'Get offline morning alerts on your chosen observance days (next 60 days).',
+    save: 'Save reminders',
+    clear: 'Clear all',
+    savedCount: '{{count}} upcoming reminders scheduled.',
+    cleared: 'Reminders turned off.',
+    webNote: 'Selection saved! Push reminders fire on the Android / iOS mobile app.',
+    denied: 'Notification permission is required for reminders.',
+  },
   note: 'A guide based on common traditional rules only; traditions and regional customs differ. For important events such as marriage or house-warming, confirm with an experienced astrologer or priest.',
 };
 

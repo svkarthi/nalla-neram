@@ -16,6 +16,7 @@ import compass from '../src/features/vastu/store/compassSlice';
 import plan from '../src/features/vastu/store/planSlice';
 import { computeBirthStar } from '../src/features/birth-star/logic';
 import BirthStarScreen from '../src/features/birth-star/screens/BirthStarScreen';
+import NallaNaalScreen from '../src/features/nalla-naal/screens/NallaNaalScreen';
 import NallaNeramScreen from '../src/features/nalla-neram/screens/NallaNeramScreen';
 import { evaluatePorutham } from '../src/features/porutham/logic';
 import PoruthamScreen from '../src/features/porutham/screens/PoruthamScreen';
@@ -118,6 +119,22 @@ describe('new feature screens', () => {
     );
     expect(screen.getByText('பகல் நேரக் காட்சி (உதயம் – அஸ்தமனம்)')).toBeTruthy();
     expect(screen.getByText('பிரம்ம முகூர்த்தம்')).toBeTruthy();
+  });
+
+  it('shows Valarpirai/Theipirai on NallaNaal cards and opens Viratham reminder sheet', async () => {
+    await render(
+      <Provider store={makeStore()}>
+        <NallaNaalScreen />
+      </Provider>,
+    );
+    // Wait for deferred month calculation (30ms timer)
+    expect((await screen.findAllByText(/வளர்பிறை|தேய்பிறை/)).length).toBeGreaterThan(0);
+
+    await fireEvent.press(screen.getByText('நினைவூட்டல்'));
+    expect(screen.getByText('விரத நினைவூட்டல்கள்')).toBeTruthy();
+    expect(screen.getAllByText('பௌர்ணமி').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('சஷ்டி').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('பிரதோஷம்').length).toBeGreaterThan(0);
   });
 
   it('renders custom devotional ObservanceIcon for every special day and prioritises correctly', async () => {
