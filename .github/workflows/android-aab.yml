@@ -51,27 +51,18 @@ jobs:
       - name: Decode upload keystore & configure release signing
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           echo "$KEYSTORE_B64" | base64 --decode > android/app/upload-keystore.jks
-          cat >> android/gradle.properties <<EOF
-          MYAPP_UPLOAD_STORE_FILE=upload-keystore.jks
-          MYAPP_UPLOAD_KEY_ALIAS=${KEY_ALIAS}
-          MYAPP_UPLOAD_STORE_PASSWORD=${KEYSTORE_PASS}
-          MYAPP_UPLOAD_KEY_PASSWORD=${KEY_PASS}
-          EOF
           node -e '
             const fs = require("fs");
             const p = "android/app/build.gradle";
             let g = fs.readFileSync(p, "utf8");
             const releaseConfig = [
               "        release {",
-              "            storeFile file(MYAPP_UPLOAD_STORE_FILE)",
-              "            storePassword MYAPP_UPLOAD_STORE_PASSWORD",
-              "            keyAlias MYAPP_UPLOAD_KEY_ALIAS",
-              "            keyPassword MYAPP_UPLOAD_KEY_PASSWORD",
+              "            storeFile file(\"upload-keystore.jks\")",
+              "            storePassword System.getenv(\"KEYSTORE_PASS\")",
+              "            keyAlias System.getenv(\"KEY_ALIAS\")",
+              "            keyPassword System.getenv(\"KEY_PASS\")",
               "        }",
             ].join("\n");
             g = g.replace(/signingConfigs\s*\{/, "signingConfigs {\n" + releaseConfig);
@@ -81,6 +72,10 @@ jobs:
 
       - name: Build signed Play Store AAB
         working-directory: android
+        env:
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew bundleRelease --no-daemon
 
       - name: Prepare AAB artifact
