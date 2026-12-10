@@ -66,8 +66,17 @@ jobs:
               "        }",
             ].join("\n");
             g = g.replace(/signingConfigs\s*\{/, "signingConfigs {\n" + releaseConfig);
-            g = g.replace(/(release\s*\{[\s\S]*?)signingConfig signingConfigs\.debug/, "$1signingConfig signingConfigs.release");
-            fs.writeFileSync(p, g);
+            const btIdx = g.indexOf("buildTypes");
+            if (btIdx === -1) throw new Error("buildTypes block not found in build.gradle");
+            const head = g.slice(0, btIdx);
+            const tail = g.slice(btIdx).replace(
+              /(release\s*\{[\s\S]*?signingConfig\s*=?\s*)signingConfigs\.debug/,
+              "$1signingConfigs.release"
+            );
+            if (!tail.includes("signingConfigs.release")) {
+              throw new Error("Failed to switch buildTypes.release to signingConfigs.release");
+            }
+            fs.writeFileSync(p, head + tail);
           '
 
       - name: Build signed Play Store AAB
@@ -78,11 +87,18 @@ jobs:
           KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew bundleRelease --no-daemon
 
-      - name: Prepare AAB artifact
+      - name: Verify release signature & prepare AAB artifact
         run: |
+          AAB="android/app/build/outputs/bundle/release/app-release.aab"
+          CERT=$(keytool -printcert -jarfile "$AAB")
+          echo "$CERT"
+          if echo "$CERT" | grep -q "CN=Android Debug"; then
+            echo "ERROR: AAB is still signed with Android Debug key!"
+            exit 1
+          fi
           mkdir -p release-output
           VERSION=$(node -p 'require("./package.json").version')
-          cp android/app/build/outputs/bundle/release/app-release.aab "release-output/nalla-neram-v${VERSION}.aab"
+          cp "$AAB" "release-output/nalla-neram-v${VERSION}.aab"
 
       - name: Upload Play Store AAB artifact
         uses: actions/upload-artifact@v4
