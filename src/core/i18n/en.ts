@@ -43,6 +43,7 @@ const en: Translation = {
     resetConfirm: 'All your data and settings will be erased. Continue?',
     about: 'About',
     aboutText: 'A collection of everyday tools rooted in Tamil tradition. Information is guidance only; regions and practitioners differ.',
+    privacyPolicy: 'Privacy Policy',
     version: 'Version {{value}}',
   },
 };

@@ -1,5 +1,5 @@
 import Constants from 'expo-constants';
-import { Alert, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { SPECIAL_DAYS } from '../astro/names';
@@ -136,6 +136,12 @@ export default function SettingsScreen() {
       <Card style={styles.gap}>
         <SectionHeader icon="information-outline" title={t('settings.about')} />
         <AppText size={14}>{t('settings.aboutText')}</AppText>
+        <Button
+          title={t('settings.privacyPolicy')}
+          icon="shield-check-outline"
+          variant="outline"
+          onPress={() => void Linking.openURL('https://svkarthi.github.io/nalla-neram/privacy.html')}
+        />
         <AppText size={12} color={colors.muted}>
           {t('settings.version', { value: Constants.expoConfig?.version ?? '1.0.0' })}
         </AppText>
