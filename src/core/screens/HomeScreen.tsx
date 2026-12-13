@@ -79,17 +79,17 @@ export default function HomeScreen() {
         style={({ pressed }) => pressed && styles.pressed}
       >
         <Card variant="hero" style={styles.heroCard}>
-          <View style={styles.heroTop}>
-            <View style={styles.flex}>
-              <AppText bold size={19} color={colors.heroText}>
-                {tr(TAMIL_MONTHS[tamil.month])} {tamil.day} · {tr(WEEKDAYS[day.weekday])}
-              </AppText>
+          <View style={styles.heroHeader}>
+            <AppText bold size={19} color={colors.heroText}>
+              {tr(TAMIL_MONTHS[tamil.month])} {tamil.day} · {tr(WEEKDAYS[day.weekday])}
+            </AppText>
+            <View style={styles.heroSubRow}>
               <PlacePicker variant="hero" prefixText={`${tr(TAMIL_YEARS[tamil.yearIndex])} · `} />
-            </View>
-            <View style={styles.ctaPill}>
-              <AppText size={11} bold color={colors.heroAccent}>
-                {t('home.viewDay')}
-              </AppText>
+              <View style={styles.ctaPill}>
+                <AppText size={11} bold color={colors.heroAccent}>
+                  {t('home.viewDay')}
+                </AppText>
+              </View>
             </View>
           </View>
 
@@ -222,7 +222,14 @@ const styles = StyleSheet.create({
   container: { padding: spacing.md, gap: spacing.md, backgroundColor: colors.bg, flexGrow: 1 },
   pressed: { opacity: 0.85, transform: [{ scale: 0.985 }] },
   heroCard: { gap: spacing.sm + 2 },
-  heroTop: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  heroHeader: { gap: 4 },
+  heroSubRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+  },
   ctaPill: {
     backgroundColor: colors.heroSurface,
     paddingHorizontal: 10,

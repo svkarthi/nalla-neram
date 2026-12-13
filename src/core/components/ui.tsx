@@ -36,6 +36,7 @@ type AppTextProps = TextProps & {
 export function AppText({ bold, size = 16, color = colors.text, center, style, ...rest }: AppTextProps) {
   return (
     <Text
+      maxFontSizeMultiplier={1.25}
       {...rest}
       style={[
         {

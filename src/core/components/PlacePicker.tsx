@@ -72,6 +72,8 @@ export default function PlacePicker({ variant = 'default', prefixText }: Props =
           size={isHero ? 12 : 13}
           color={isHero ? colors.heroMuted : colors.primaryDark}
           bold={!isHero}
+          numberOfLines={1}
+          style={styles.label}
         >
           {prefixText ? `${prefixText}${tr(place.name)}` : tr(place.name)}
         </AppText>
@@ -139,13 +141,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
     alignSelf: 'flex-start',
-    marginTop: 2,
-    paddingVertical: 2,
+    maxWidth: '100%',
+    paddingVertical: 3,
     paddingHorizontal: 8,
     marginLeft: -8,
     borderRadius: 999,
     backgroundColor: 'rgba(255, 248, 236, 0.08)',
   },
+  label: { flexShrink: 1 },
   list: { flexGrow: 0 },
   flex: { flex: 1 },
   option: {
