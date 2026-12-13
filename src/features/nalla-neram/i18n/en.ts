@@ -13,8 +13,8 @@ const en: typeof ta = {
   },
   now: {
     good: 'Good time now — until {{time}}',
-    rahu: 'Rahu Kalam now — avoid until {{time}}',
-    yama: 'Yamagandam now — avoid until {{time}}',
+    rahu: 'Rahu Kalam until {{time}} — avoid auspicious starts',
+    yama: 'Yamagandam until {{time}} — avoid auspicious starts',
     kuligai: 'Kuligai now — until {{time}}',
     neutral: 'An ordinary time right now',
   },
