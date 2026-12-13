@@ -10,7 +10,7 @@ import { NAKSHATRAS, PAKSHA, RASHIS, SPECIAL_DAYS, TAMIL_MONTHS, TAMIL_YEARS, WE
 import { pakshaOf } from '../astro/panchang';
 import { formatClock, sameDate, toLocal } from '../astro/time';
 import { FEATURES, type FeatureTile } from '../../features/registry';
-import { nallaNeramDay, statusAt } from '../../features/nalla-neram/logic';
+import { nallaNeramDay } from '../../features/nalla-neram/logic';
 import { todayPadhigamRecommendation } from '../../features/padhigam/data';
 import ObservanceIcon from '../components/ObservanceIcon';
 import PlacePicker from '../components/PlacePicker';
@@ -38,21 +38,10 @@ export default function HomeScreen() {
   const today = toLocal(now, place.utcOffsetMin).date;
   const { y, m, d } = today;
   const day = useMemo(() => nallaNeramDay({ y, m, d }, place, basis), [y, m, d, place, basis]);
-  const status = statusAt(day, now.getTime());
 
   const clock = (ms: number | Date) => formatClock(new Date(ms), place.utcOffsetMin);
   const range = (i: { start: number; end: number }) => `${clock(i.start)} – ${clock(i.end)}`;
   const { tamil } = day.panchang;
-
-  const statusTone =
-    !status
-      ? { fg: colors.heroMuted, bg: colors.heroSurface, dot: colors.heroAccent }
-      : status.kind === 'good'
-        ? { fg: '#D8F5DA', bg: '#1F5C27', dot: '#6EE77A' }
-        : status.kind === 'neutral'
-          ? { fg: colors.heroText, bg: colors.heroSurface, dot: colors.heroAccent }
-          : { fg: '#FFD8D8', bg: '#8C1D1D', dot: '#FF8A8A' };
-  const statusText = !status ? '' : tn(`now.${status.kind}`, { time: 'until' in status ? clock(status.until) : '' });
 
   const myChandrashtama =
     birthRashi !== null ? day.moonRashi.find((s) => chandrashtamaRashi(s.index) === birthRashi) : undefined;
@@ -103,15 +92,6 @@ export default function HomeScreen() {
               </AppText>
             </View>
           </View>
-
-          {status ? (
-            <View style={[styles.statusPill, { backgroundColor: statusTone.bg }]}>
-              <View style={[styles.statusDot, { backgroundColor: statusTone.dot }]} />
-              <AppText bold size={13} color={statusTone.fg} style={styles.flex}>
-                {statusText}
-              </AppText>
-            </View>
-          ) : null}
 
           {myChandrashtama && birthRashi !== null ? (
             <View style={styles.heroAlert}>
@@ -249,15 +229,6 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 999,
   },
-  statusPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    borderRadius: 12,
-    paddingVertical: 7,
-    paddingHorizontal: 12,
-  },
-  statusDot: { width: 8, height: 8, borderRadius: 4 },
   heroAlert: {
     flexDirection: 'row',
     alignItems: 'center',
