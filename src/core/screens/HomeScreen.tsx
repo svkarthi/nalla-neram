@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 're
 import { useTranslation } from 'react-i18next';
 
 import { chandrashtamaRashi } from '../astro/dayExtras';
+import { HOLIDAY_KIND_LABEL, holidaysOn } from '../astro/holidays';
 import { NAKSHATRAS, PAKSHA, RASHIS, SPECIAL_DAYS, TAMIL_MONTHS, TAMIL_YEARS, WEEKDAYS, tithiName } from '../astro/names';
 import { pakshaOf } from '../astro/panchang';
 import { formatClock, sameDate, toLocal } from '../astro/time';
@@ -38,6 +39,10 @@ export default function HomeScreen() {
   const today = toLocal(now, place.utcOffsetMin).date;
   const { y, m, d } = today;
   const day = useMemo(() => nallaNeramDay({ y, m, d }, place, basis), [y, m, d, place, basis]);
+  const todayHolidays = useMemo(
+    () => holidaysOn({ y, m, d }, day.specials.map((s) => s.id)),
+    [y, m, d, day.specials],
+  );
 
   const clock = (ms: number | Date) => formatClock(new Date(ms), place.utcOffsetMin);
   const range = (i: { start: number; end: number }) => `${clock(i.start)} – ${clock(i.end)}`;
@@ -68,6 +73,7 @@ export default function HomeScreen() {
     'nalla-neram': `${todayStar} · ${todayTithi}`,
     'nalla-naal': todayPaksha,
     'viratha-naatkal': todayViratham ? tr(SPECIAL_DAYS[todayViratham.id]) : todayTithi,
+    'rasi-palan': birthRashi !== null ? tr(RASHIS[birthRashi]) : tr(RASHIS[day.moonRashi[0].index]),
     padhigam: tr(todayPadhigam.padhigam.title),
   };
 
@@ -142,8 +148,26 @@ export default function HomeScreen() {
             </View>
           </View>
 
-          {day.specials.length > 0 ? (
+          {day.specials.length > 0 || todayHolidays.length > 0 ? (
             <View style={styles.wrap}>
+              {todayHolidays.map((h) => (
+                <View
+                  key={h.id}
+                  style={[
+                    styles.heroChip,
+                    { backgroundColor: h.kind === 'govt' ? '#1E3A8A' : '#115E59' },
+                  ]}
+                >
+                  <MaterialCommunityIcons
+                    name={h.kind === 'govt' ? 'bank-outline' : 'office-building-outline'}
+                    size={13}
+                    color={colors.heroAccent}
+                  />
+                  <AppText size={11} bold color={colors.heroText}>
+                    {tr(h.name)} · {tr(HOLIDAY_KIND_LABEL[h.kind])}
+                  </AppText>
+                </View>
+              ))}
               {day.specials.map((s) => (
                 <View
                   key={s.id}

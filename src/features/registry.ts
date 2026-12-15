@@ -50,6 +50,18 @@ export const FEATURES: FeatureTile[] = [
     params: { initialFilter: 'viratham' },
   },
   {
+    id: 'rasi-palan',
+    icon: 'zodiac-leo',
+    tint: '#6D28D9',
+    tintBg: '#F3E8FF',
+    title: { ta: 'இராசி பலன்', en: 'Rasi Palan' },
+    description: {
+      ta: '12 ராசிகளுக்கான இன்றைய சந்திர சஞ்சாரப் பலன்கள், அதிர்ஷ்ட நிறம் & எண்',
+      en: 'Daily Moon-transit horoscope for all 12 Rashis, lucky colour & number',
+    },
+    route: 'RasiPalan',
+  },
+  {
     id: 'vastu',
     icon: 'compass-rose',
     tint: colors.ok,

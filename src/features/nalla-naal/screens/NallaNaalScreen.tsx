@@ -1,5 +1,6 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { GREGORIAN_MONTHS, NAKSHATRAS, PAKSHA, RASHIS, SPECIAL_DAYS, TAMIL_MONTHS, WEEKDAYS, YOGAS, karanaName, tithiName } from '@core/astro/names';
+import { HOLIDAY_KIND_LABEL, holidaysOn } from '@core/astro/holidays';
 import { tithiSeverity } from '@core/astro/inauspicious';
 import { pakshaOf } from '@core/astro/panchang';
 import type { SpecialId } from '@core/astro/specialDays';
@@ -221,6 +222,7 @@ export default function NallaNaalScreen({ route }: Props = {}) {
     const open = forceOpen || expanded === v.date.d;
     const isToday = v.date.y === todayLocal.y && v.date.m === todayLocal.m && v.date.d === todayLocal.d;
     const isMuhurtham = muhurthamDaySet.has(v.date.d);
+    const dayHolidays = holidaysOn(v.date, v.specials.map((s) => s.id));
     return (
       <Animated.View key={v.date.d} layout={LinearTransition.springify().damping(18)}>
       <Pressable
@@ -281,8 +283,23 @@ export default function NallaNaalScreen({ route }: Props = {}) {
               <Chip label={`${t(`grade.${v.grade}`)} · ${v.score}`} color={color} style={styles.noMargin} />
             </View>
           </View>
-          {isMuhurtham || v.specials.length > 0 ? (
+          {isMuhurtham || v.specials.length > 0 || dayHolidays.length > 0 ? (
             <View style={styles.wrap}>
+              {dayHolidays.map((h) => {
+                const hc = h.kind === 'govt' ? '#1D4ED8' : '#0F766E';
+                return (
+                  <View key={h.id} style={[styles.obsChip, { backgroundColor: hc + '14', borderColor: hc + '66' }]}>
+                    <MaterialCommunityIcons
+                      name={h.kind === 'govt' ? 'bank-outline' : 'office-building-outline'}
+                      size={15}
+                      color={hc}
+                    />
+                    <AppText size={12} bold color={hc}>
+                      {tr(h.name)} · {tr(HOLIDAY_KIND_LABEL[h.kind])}
+                    </AppText>
+                  </View>
+                );
+              })}
               {isMuhurtham ? (
                 <View
                   style={[

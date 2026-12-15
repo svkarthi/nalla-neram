@@ -2,6 +2,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { NavigationContext } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { AYANA, chandrashtamaRashi, DAY_YOGA_NAMES, dayYoga, DIRECTION_NAMES, isDakshinayana, PARIHARAM, ritu, sakaYear } from '@core/astro/dayExtras';
+import { HOLIDAY_KIND_LABEL, holidaysOn } from '@core/astro/holidays';
 import { GREGORIAN_MONTHS, PLANETS, RASHIS, SPECIAL_DAYS, TAMIL_MONTHS, TAMIL_YEARS, WEEKDAYS } from '@core/astro/names';
 import { addDays, daysInMonth, formatClock, sameDate, toLocal, type CivilDate } from '@core/astro/time';
 import BottomSheet from '@core/components/BottomSheet';
@@ -47,6 +48,10 @@ export default function NallaNeramScreen() {
   const isToday = sameDate(date, today);
   const { y, m, d } = date;
   const day = useMemo(() => nallaNeramDay({ y, m, d }, place, basis), [y, m, d, place, basis]);
+  const dayHolidays = useMemo(
+    () => holidaysOn({ y, m, d }, day.specials.map((s) => s.id)),
+    [y, m, d, day.specials],
+  );
   const status = isToday ? statusAt(day, now.getTime()) : null;
   const localHour = isToday ? Math.floor(localNow.minutes / 60) : undefined;
   const padhigamRec = useMemo(
@@ -97,6 +102,9 @@ export default function NallaNeramScreen() {
     const lines = [
       `📅 ${heading} (${tr(place.name)})`,
       `🗓 ${tamilLine} · ${tr(DAY_YOGA_NAMES[dy])}`,
+      ...(dayHolidays.length > 0
+        ? [`🏛️ ${dayHolidays.map((h) => `${tr(h.name)} (${tr(HOLIDAY_KIND_LABEL[h.kind])})`).join(', ')}`]
+        : []),
       ...(day.specials.length > 0 ? [`🪔 ${day.specials.map((s) => tr(SPECIAL_DAYS[s.id])).join(', ')}`] : []),
       '',
       `🌅 ${t('good.brahmaMuhurtham')}: ${range(day.brahmaMuhurtham)}`,
@@ -187,6 +195,25 @@ export default function NallaNeramScreen() {
             </AppText>
           </View>
         </View>
+        {dayHolidays.length > 0 ? (
+          <View style={styles.sunRow}>
+            {dayHolidays.map((h) => (
+              <View
+                key={h.id}
+                style={[styles.sunPill, { backgroundColor: h.kind === 'govt' ? '#1E3A8A' : '#115E59' }]}
+              >
+                <MaterialCommunityIcons
+                  name={h.kind === 'govt' ? 'bank-outline' : 'office-building-outline'}
+                  size={14}
+                  color={colors.heroAccent}
+                />
+                <AppText size={12} bold color={colors.heroText}>
+                  {tr(h.name)} · {tr(HOLIDAY_KIND_LABEL[h.kind])}
+                </AppText>
+              </View>
+            ))}
+          </View>
+        ) : null}
       </Card>
 
       {status ? (

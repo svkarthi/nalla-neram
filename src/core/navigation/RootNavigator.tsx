@@ -9,6 +9,7 @@ import NallaNaalScreen from '../../features/nalla-naal/screens/NallaNaalScreen';
 import NallaNeramScreen from '../../features/nalla-neram/screens/NallaNeramScreen';
 import PadhigamNavigator from '../../features/padhigam/navigation/PadhigamNavigator';
 import PoruthamScreen from '../../features/porutham/screens/PoruthamScreen';
+import RasiPalanScreen from '../../features/rasi-palan/screens/RasiPalanScreen';
 import VastuNavigator from '../../features/vastu/navigation/VastuNavigator';
 import HomeScreen from '../screens/HomeScreen';
 import SettingsScreen from '../screens/SettingsScreen';
@@ -68,6 +69,7 @@ export default function RootNavigator() {
                 : t('title', { ns: 'nallaNaal' }),
           })}
         />
+        <Stack.Screen name="RasiPalan" component={RasiPalanScreen} options={{ title: t('title', { ns: 'rasiPalan' }) }} />
         <Stack.Screen name="Porutham" component={PoruthamScreen} options={{ title: t('title', { ns: 'porutham' }) }} />
         <Stack.Screen name="BirthStar" component={BirthStarScreen} options={{ title: t('title', { ns: 'birthStar' }) }} />
         <Stack.Screen name="Padhigam" component={PadhigamNavigator} options={{ headerShown: false }} />

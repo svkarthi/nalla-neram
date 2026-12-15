@@ -11,6 +11,8 @@ import padhigamEn from '../../features/padhigam/i18n/en';
 import padhigamTa from '../../features/padhigam/i18n/ta';
 import poruthamEn from '../../features/porutham/i18n/en';
 import poruthamTa from '../../features/porutham/i18n/ta';
+import rasiPalanEn from '../../features/rasi-palan/i18n/en';
+import rasiPalanTa from '../../features/rasi-palan/i18n/ta';
 import vastuEn from '../../features/vastu/i18n/en';
 import vastuTa from '../../features/vastu/i18n/ta';
 import en from './en';
@@ -28,8 +30,8 @@ export type Bilingual = Record<Lang, string>;
  */
 void i18n.use(initReactI18next).init({
   resources: {
-    ta: { translation: ta, vastu: vastuTa, nallaNeram: nallaNeramTa, nallaNaal: nallaNaalTa, porutham: poruthamTa, birthStar: birthStarTa, padhigam: padhigamTa },
-    en: { translation: en, vastu: vastuEn, nallaNeram: nallaNeramEn, nallaNaal: nallaNaalEn, porutham: poruthamEn, birthStar: birthStarEn, padhigam: padhigamEn },
+    ta: { translation: ta, vastu: vastuTa, nallaNeram: nallaNeramTa, nallaNaal: nallaNaalTa, porutham: poruthamTa, birthStar: birthStarTa, padhigam: padhigamTa, rasiPalan: rasiPalanTa },
+    en: { translation: en, vastu: vastuEn, nallaNeram: nallaNeramEn, nallaNaal: nallaNaalEn, porutham: poruthamEn, birthStar: birthStarEn, padhigam: padhigamEn, rasiPalan: rasiPalanEn },
   },
   lng: DEFAULT_LANG,
   fallbackLng: 'en',
