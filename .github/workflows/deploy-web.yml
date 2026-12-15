@@ -39,7 +39,7 @@ jobs:
           EXPO_BASE_URL: /${{ github.event.repository.name }}
         run: |
           npx expo export --platform web
-          cp public/privacy.html dist/privacy.html
+          cp -r public/. dist/
           touch dist/.nojekyll
           cp dist/index.html dist/404.html
 
