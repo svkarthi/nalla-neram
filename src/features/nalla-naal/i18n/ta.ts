@@ -20,7 +20,7 @@ const ta = {
     excellent: 'மிகச் சிறந்த நாள்',
     good: 'நல்ல நாள்',
     fair: 'சுமாரான நாள்',
-    poor: 'தவிர்க்கவும்',
+    poor: 'சுபகாரியங்களைத் தவிர்க்கவும்',
   },
   details: {
     tithi: 'திதி',
@@ -34,7 +34,7 @@ const ta = {
   reason: {
     goodTithi: 'திதி சாதகம்: {{name}}',
     badTithi: 'திதி பாதகம்: {{name}}',
-    amavasai: 'அமாவாசை — தவிர்க்கவும்',
+    amavasai: 'அமாவாசை — சுபகாரியங்களைத் தவிர்க்கவும்',
     goodNakshatra: 'நட்சத்திரம் சாதகம்: {{name}}',
     badNakshatra: 'நட்சத்திரம் பாதகம்: {{name}}',
     badYoga: 'யோகம் பாதகம்: {{name}}',
@@ -43,12 +43,12 @@ const ta = {
     badWeekday: 'கிழமை பாதகம்: {{name}}',
     avoidMonth: '{{name}} மாதம் இதற்கு உகந்ததல்ல',
     cautionMonth: '{{name}} மாதம் — எச்சரிக்கை',
-    karinaal: 'கரிநாள் — தவிர்க்கவும்',
+    karinaal: 'கரிநாள் — சுபகாரியங்களைத் தவிர்க்கவும்',
     taraGood: 'தாராபலம் சாதகம்',
     taraBad: 'தாராபலம் பாதகம்',
     chandraGood: 'சந்திரபலம் சாதகம் ({{name}})',
     chandraBad: 'சந்திரபலம் பாதகம் ({{name}})',
-    chandrashtama: 'சந்திராஷ்டமம் ({{name}}) — தவிர்க்கவும்',
+    chandrashtama: 'சந்திராஷ்டமம் ({{name}}) — சுபகாரியங்களைத் தவிர்க்கவும்',
   },
   profile: {
     title: 'உங்கள் ஜன்ம நட்சத்திரம் / ராசி (விருப்பம்)',
