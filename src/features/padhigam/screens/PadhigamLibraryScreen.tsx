@@ -125,17 +125,10 @@ export default function PadhigamLibraryScreen() {
             <AppText bold size={13} color={colors.primary}>
               {tr(p.title)}
             </AppText>
-            <AppText size={12} color={colors.muted} numberOfLines={1}>
-              {p.openingLineTa}…
-            </AppText>
           </View>
 
           <View style={styles.chipWrap}>
             <Chip label={tr(trdMeta.shortLabel)} color={trdMeta.color} />
-            {p.categories.map((catId) => {
-              const meta = CATEGORY_BY_ID[catId];
-              return <Chip key={catId} label={tr(meta.label)} color={meta.color} />;
-            })}
             {recitedToday ? <Chip label={t('list.recitedToday')} color={colors.good} /> : null}
           </View>
 
@@ -205,13 +198,6 @@ export default function PadhigamLibraryScreen() {
           <AppText size={13} bold color={colors.heroAccent}>
             {tr(recommendation.padhigam.title)} · {tr(recommendation.padhigam.author)}
           </AppText>
-
-          <View style={styles.heroReasonBox}>
-            <MaterialCommunityIcons name="star-four-points" size={14} color={colors.heroAccent} />
-            <AppText size={12} color={colors.heroMuted} style={styles.flex}>
-              {tr(recommendation.reason)}
-            </AppText>
-          </View>
         </Card>
       </Pressable>
 
@@ -368,10 +354,6 @@ export default function PadhigamLibraryScreen() {
       ) : (
         <View style={styles.listGap}>{filtered.map(renderPadhigamCard)}</View>
       )}
-
-      <AppText size={12} color={colors.muted} center style={styles.footerNote}>
-        {t('list.catalogueNote', { count: PADHIGAMS.length })}
-      </AppText>
     </ScrollView>
   );
 }

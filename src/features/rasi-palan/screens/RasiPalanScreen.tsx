@@ -34,6 +34,7 @@ export default function RasiPalanScreen() {
 
   const today = useMemo(() => toLocal(now, place.utcOffsetMin).date, [now, place.utcOffsetMin]);
   const [picked, setPicked] = useState<CivilDate | null>(null);
+  const [expandedRashi, setExpandedRashi] = useState<number | null>(birthRashi);
   const date = picked ?? today;
   const isToday = sameDate(date, today);
 
@@ -99,121 +100,135 @@ export default function RasiPalanScreen() {
 
       {orderedEntries.map((entry) => {
         const isMine = birthRashi === entry.rashi;
+        const isOpen = expandedRashi === entry.rashi;
         const toneColor = TONE_COLOR[entry.tone];
         return (
-          <Card
+          <Pressable
             key={entry.rashi}
-            style={[
-              styles.rashiCard,
-              isMine && styles.mineCard,
-              entry.isChandrashtama && !isMine && styles.cautionCard,
-            ]}
+            accessibilityRole="button"
+            onPress={() => {
+              hapticTap();
+              setExpandedRashi(isOpen ? null : entry.rashi);
+            }}
           >
-            <View style={styles.cardHeader}>
-              <IconBadge
-                icon={entry.icon}
-                color={toneColor}
-                bg={toneColor + '16'}
-                size={44}
-              />
-              <View style={styles.flex}>
-                <View style={styles.titleRow}>
-                  <AppText bold size={17} color={colors.primaryDark}>
-                    {tr(RASHIS[entry.rashi])}
+            <Card
+              style={[
+                styles.rashiCard,
+                isMine && styles.mineCard,
+                entry.isChandrashtama && !isMine && styles.cautionCard,
+              ]}
+            >
+              <View style={styles.cardHeader}>
+                <IconBadge
+                  icon={entry.icon}
+                  color={toneColor}
+                  bg={toneColor + '16'}
+                  size={40}
+                />
+                <View style={styles.flex}>
+                  <View style={styles.titleRow}>
+                    <AppText bold size={16} color={colors.primaryDark}>
+                      {tr(RASHIS[entry.rashi])}
+                    </AppText>
+                    {isMine ? (
+                      <View style={styles.mineBadge}>
+                        <MaterialCommunityIcons name="star" size={10} color="#fff" />
+                        <AppText size={10} bold color="#fff">
+                          {t('yourRashi')}
+                        </AppText>
+                      </View>
+                    ) : null}
+                  </View>
+                  <AppText size={12} bold color={toneColor} numberOfLines={1}>
+                    {tr(entry.headline)}
                   </AppText>
-                  {isMine ? (
-                    <View style={styles.mineBadge}>
-                      <MaterialCommunityIcons name="star" size={11} color="#fff" />
-                      <AppText size={10} bold color="#fff">
-                        {t('yourRashi')}
+                </View>
+                <Chip label={t(`tone.${entry.tone}`)} color={toneColor} style={styles.noMargin} />
+                <MaterialCommunityIcons
+                  name={isOpen ? 'chevron-up' : 'chevron-down'}
+                  size={18}
+                  color={colors.muted}
+                />
+              </View>
+
+              {isOpen ? (
+                <>
+                  <AppText size={14} color={colors.text}>
+                    {tr(entry.summary)}
+                  </AppText>
+
+                  <View style={styles.adviceBox}>
+                    <MaterialCommunityIcons name="lightbulb-outline" size={15} color={colors.primary} />
+                    <AppText size={12} color={colors.primaryDark} style={styles.flex}>
+                      {tr(entry.advice)}
+                    </AppText>
+                  </View>
+
+                  <View style={styles.luckyRow}>
+                    <View style={styles.luckyPill}>
+                      <AppText size={11} color={colors.muted}>
+                        {t('luckyColor')}:{' '}
+                        <AppText size={11} bold color={colors.primaryDark}>
+                          {tr(entry.luckyColor)}
+                        </AppText>
                       </AppText>
                     </View>
-                  ) : null}
-                </View>
-                <AppText size={13} bold color={toneColor}>
-                  {tr(entry.headline)}
-                </AppText>
-              </View>
-              <Chip label={t(`tone.${entry.tone}`)} color={toneColor} style={styles.noMargin} />
-            </View>
+                    <View style={styles.luckyPill}>
+                      <AppText size={11} color={colors.muted}>
+                        {t('luckyNumber')}:{' '}
+                        <AppText size={11} bold color={colors.primaryDark}>
+                          {entry.luckyNumber}
+                        </AppText>
+                      </AppText>
+                    </View>
+                    <View style={styles.luckyPill}>
+                      <AppText size={11} color={colors.muted}>
+                        {t('luckyDirection')}:{' '}
+                        <AppText size={11} bold color={colors.primaryDark}>
+                          {tr(entry.luckyDirection)}
+                        </AppText>
+                      </AppText>
+                    </View>
+                  </View>
 
-            <AppText size={14} color={colors.text}>
-              {tr(entry.summary)}
-            </AppText>
-
-            <View style={styles.adviceBox}>
-              <MaterialCommunityIcons name="lightbulb-outline" size={15} color={colors.primary} />
-              <AppText size={12} color={colors.primaryDark} style={styles.flex}>
-                {tr(entry.advice)}
-              </AppText>
-            </View>
-
-            <View style={styles.luckyRow}>
-              <View style={styles.luckyPill}>
-                <AppText size={11} color={colors.muted}>
-                  {t('luckyColor')}:{' '}
-                  <AppText size={11} bold color={colors.primaryDark}>
-                    {tr(entry.luckyColor)}
-                  </AppText>
-                </AppText>
-              </View>
-              <View style={styles.luckyPill}>
-                <AppText size={11} color={colors.muted}>
-                  {t('luckyNumber')}:{' '}
-                  <AppText size={11} bold color={colors.primaryDark}>
-                    {entry.luckyNumber}
-                  </AppText>
-                </AppText>
-              </View>
-              <View style={styles.luckyPill}>
-                <AppText size={11} color={colors.muted}>
-                  {t('luckyDirection')}:{' '}
-                  <AppText size={11} bold color={colors.primaryDark}>
-                    {tr(entry.luckyDirection)}
-                  </AppText>
-                </AppText>
-              </View>
-            </View>
-
-            <View style={styles.footerRow}>
-              {!isMine ? (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => {
-                    hapticTap();
-                    dispatch(setBirthRashi(entry.rashi));
-                  }}
-                  style={({ pressed }) => [styles.actionBtn, pressed && { opacity: 0.7 }]}
-                >
-                  <MaterialCommunityIcons name="star-outline" size={14} color={colors.primary} />
-                  <AppText size={12} bold color={colors.primary}>
-                    {t('setMine')}
-                  </AppText>
-                </Pressable>
-              ) : (
-                <View />
-              )}
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => {
-                  hapticTap();
-                  shareEntry(entry);
-                }}
-                style={({ pressed }) => [styles.actionBtn, pressed && { opacity: 0.7 }]}
-              >
-                <MaterialCommunityIcons name="share-variant-outline" size={14} color={colors.primary} />
-                <AppText size={12} bold color={colors.primary}>
-                  {t('common.share', { ns: 'translation' })}
-                </AppText>
-              </Pressable>
-            </View>
-          </Card>
+                  <View style={styles.footerRow}>
+                    {!isMine ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        onPress={() => {
+                          hapticTap();
+                          dispatch(setBirthRashi(entry.rashi));
+                        }}
+                        style={({ pressed }) => [styles.actionBtn, pressed && { opacity: 0.7 }]}
+                      >
+                        <MaterialCommunityIcons name="star-outline" size={14} color={colors.primary} />
+                        <AppText size={12} bold color={colors.primary}>
+                          {t('setMine')}
+                        </AppText>
+                      </Pressable>
+                    ) : (
+                      <View />
+                    )}
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => {
+                        hapticTap();
+                        shareEntry(entry);
+                      }}
+                      style={({ pressed }) => [styles.actionBtn, pressed && { opacity: 0.7 }]}
+                    >
+                      <MaterialCommunityIcons name="share-variant-outline" size={14} color={colors.primary} />
+                      <AppText size={12} bold color={colors.primary}>
+                        {t('common.share', { ns: 'translation' })}
+                      </AppText>
+                    </Pressable>
+                  </View>
+                </>
+              ) : null}
+            </Card>
+          </Pressable>
         );
       })}
-
-      <AppText size={11} color={colors.muted} center style={styles.disclaimer}>
-        {t('disclaimer')}
-      </AppText>
     </ScrollView>
   );
 }

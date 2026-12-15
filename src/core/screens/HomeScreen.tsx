@@ -187,10 +187,6 @@ export default function HomeScreen() {
         </Card>
       </Pressable>
 
-      <AppText size={13} bold color={colors.muted}>
-        {t('home.subtitle')}
-      </AppText>
-
       <View style={styles.grid}>
         {gridTiles.map((f) => {
           const route = f.route;
@@ -206,14 +202,11 @@ export default function HomeScreen() {
             >
               <Card style={[styles.tile, route === null && styles.disabled]}>
                 <View style={styles.tileHead}>
-                  <IconBadge icon={f.icon} color={f.tint} bg={f.tintBg} size={46} />
+                  <IconBadge icon={f.icon} color={f.tint} bg={f.tintBg} size={42} />
                   {route ? <MaterialCommunityIcons name="chevron-right" size={18} color={colors.border} /> : null}
                 </View>
-                <AppText bold size={16} color={colors.primaryDark}>
+                <AppText bold size={15} color={colors.primaryDark} numberOfLines={2}>
                   {tr(f.title)}
-                </AppText>
-                <AppText size={12} color={colors.muted} numberOfLines={2}>
-                  {tr(f.description)}
                 </AppText>
                 {preview ? (
                   <View style={[styles.tileBadge, { backgroundColor: f.tintBg }]}>
@@ -305,7 +298,7 @@ const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -spacing.xs },
   cell: { width: '50%', padding: spacing.xs },
-  tile: { alignItems: 'stretch', gap: 5, minHeight: 138, justifyContent: 'flex-start' },
+  tile: { alignItems: 'stretch', gap: 6, minHeight: 110, justifyContent: 'space-between', padding: spacing.sm + 4 },
   tileHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   tileBadge: {
     alignSelf: 'flex-start',
