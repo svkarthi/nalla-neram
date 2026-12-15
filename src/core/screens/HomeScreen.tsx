@@ -212,7 +212,7 @@ export default function HomeScreen() {
                 <AppText bold size={16} color={colors.primaryDark}>
                   {tr(f.title)}
                 </AppText>
-                <AppText size={12} color={colors.muted} numberOfLines={3} style={styles.flex}>
+                <AppText size={12} color={colors.muted} numberOfLines={2}>
                   {tr(f.description)}
                 </AppText>
                 {preview ? (
@@ -305,7 +305,7 @@ const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -spacing.xs },
   cell: { width: '50%', padding: spacing.xs },
-  tile: { alignItems: 'stretch', gap: 6, minHeight: 176, justifyContent: 'flex-start' },
+  tile: { alignItems: 'stretch', gap: 5, minHeight: 138, justifyContent: 'flex-start' },
   tileHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   tileBadge: {
     alignSelf: 'flex-start',

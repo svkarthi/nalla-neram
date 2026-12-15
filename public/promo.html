@@ -3,13 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>நல்ல நேரம் — Nalla Neram | Tamil Panchangam Promo Reel</title>
-  <meta name="description" content="தினசரி நல்ல நேரம், ராகு காலம், நல்ல நாள், விரத நாட்கள், வாஸ்து, 10 பொருத்தம், ஜன்ம நட்சத்திரம் & தமிழ் பதிகங்கள் — 100% Free & Offline." />
+  <title>நல்ல நேரம் — Nalla Neram</title>
+  <meta name="description" content="நல்ல நேரம், நல்ல நாள், விரத நாட்கள், இராசி பலன், வாஸ்து, 10 பொருத்தம் & பதிகங்கள் — Free & Offline." />
 
-  <!-- Open Graph / WhatsApp / Social Preview -->
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="நல்ல நேரம் — Nalla Neram | Daily Tamil Panchangam" />
-  <meta property="og:description" content="நல்ல நேரம், நல்ல நாள், விரத நாட்கள், வாஸ்து, 10 பொருத்தம் & தமிழ் பதிகங்கள் — 100% இலவசம் · விளம்பரமில்லை · ஆஃப்லைன்." />
+  <meta property="og:title" content="நல்ல நேரம் — Nalla Neram" />
+  <meta property="og:description" content="100% Free · No Ads · Works Offline" />
   <meta property="og:image" content="https://svkarthi.github.io/nalla-neram/promo-poster.jpg" />
   <meta property="og:url" content="https://svkarthi.github.io/nalla-neram/promo.html" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -24,13 +23,10 @@
     :root {
       --bg: #FCF8F2;
       --card: #FFFFFF;
-      --surface: #F7EFE4;
       --border: #E8D9C5;
       --primary: #7A1F1F;
       --primary-dark: #4A0F0F;
       --gold: #F5C469;
-      --gold-dark: #B57614;
-      --text: #2A1914;
       --muted: #6E5449;
     }
 
@@ -39,111 +35,68 @@
     body {
       font-family: 'Noto Sans Tamil', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       background: var(--bg);
-      color: var(--text);
-      line-height: 1.6;
+      color: #2A1914;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
       -webkit-font-smoothing: antialiased;
     }
 
-    .hero {
-      background: radial-gradient(circle at 50% 25%, #982A1E 0%, #7A1F1F 55%, #4A0F0F 100%);
+    header {
+      width: 100%;
+      background: linear-gradient(135deg, #982A1E 0%, #7A1F1F 60%, #4A0F0F 100%);
       color: #FFF9F0;
-      padding: 36px 20px 56px;
+      padding: 20px 16px;
       text-align: center;
-      border-bottom: 3px solid var(--gold);
+      border-bottom: 2px solid var(--gold);
     }
 
-    .hero-inner {
-      max-width: 860px;
-      margin: 0 auto;
-    }
-
-    .brand-row {
+    .brand {
       display: inline-flex;
       align-items: center;
-      gap: 14px;
-      margin-bottom: 14px;
+      gap: 12px;
     }
 
-    .app-icon {
-      width: 64px;
-      height: 64px;
-      border-radius: 16px;
-      border: 2px solid rgba(245, 196, 105, 0.8);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    .brand img {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(245, 196, 105, 0.8);
     }
 
-    .brand-title {
+    .brand h1 {
+      font-size: 1.35rem;
+      line-height: 1.2;
       text-align: left;
     }
 
-    .brand-title h1 {
-      font-size: clamp(1.6rem, 4vw, 2.2rem);
-      font-weight: 700;
-      line-height: 1.25;
-      color: #FFF9F0;
-    }
-
-    .brand-title p {
-      font-size: 0.95rem;
+    .brand p {
+      font-size: 0.82rem;
       color: var(--gold);
       font-weight: 600;
+      text-align: left;
     }
 
-    .tagline {
-      margin: 8px auto 0;
-      max-width: 620px;
-      font-size: 1rem;
-      color: #F4DEC8;
-    }
-
-    .badges {
+    main {
+      width: 100%;
+      max-width: 420px;
+      padding: 20px 16px 28px;
       display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 8px;
-      margin-top: 16px;
-    }
-
-    .badge {
-      display: inline-block;
-      padding: 5px 14px;
-      border-radius: 999px;
-      background: rgba(255, 248, 236, 0.12);
-      border: 1px solid rgba(245, 196, 105, 0.45);
-      color: #FCE0A6;
-      font-size: 0.85rem;
-      font-weight: 600;
-    }
-
-    .main {
-      max-width: 960px;
-      margin: -34px auto 48px;
-      padding: 0 16px;
-    }
-
-    .reel-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 24px;
-      padding: 24px;
-      box-shadow: 0 16px 40px rgba(74, 15, 15, 0.1);
-      display: grid;
-      grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
-      gap: 28px;
+      flex-direction: column;
       align-items: center;
+      gap: 16px;
     }
 
     .video-shell {
-      position: relative;
       width: 100%;
-      max-width: 360px;
-      margin: 0 auto;
+      max-width: 340px;
       aspect-ratio: 9 / 16;
-      border-radius: 22px;
+      border-radius: 20px;
       overflow: hidden;
       background: #2E0A0E;
-      border: 3px solid rgba(245, 196, 105, 0.65);
-      box-shadow: 0 18px 36px rgba(46, 10, 14, 0.28);
+      border: 2.5px solid rgba(245, 196, 105, 0.7);
+      box-shadow: 0 14px 32px rgba(46, 10, 14, 0.22);
     }
 
     .video-shell video {
@@ -153,58 +106,31 @@
       display: block;
     }
 
-    .info-col h2 {
-      font-size: 1.35rem;
-      color: var(--primary-dark);
-      margin-bottom: 6px;
-    }
-
-    .info-col .sub {
-      color: var(--muted);
-      font-size: 0.95rem;
-      margin-bottom: 18px;
-    }
-
-    .cta-stack {
+    .actions {
+      width: 100%;
       display: flex;
       flex-direction: column;
-      gap: 12px;
-      margin-bottom: 22px;
+      gap: 10px;
     }
 
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 10px;
-      padding: 13px 20px;
-      border-radius: 14px;
+      gap: 8px;
+      padding: 12px 18px;
+      border-radius: 12px;
       font-family: inherit;
-      font-size: 0.98rem;
+      font-size: 0.94rem;
       font-weight: 700;
       text-decoration: none;
       cursor: pointer;
       border: none;
-      transition: transform 0.12s ease, opacity 0.15s ease;
     }
-
-    .btn:active { transform: scale(0.985); }
 
     .btn-primary {
       background: linear-gradient(135deg, #982A1E, #7A1F1F);
       color: #FFF9F0;
-      box-shadow: 0 8px 20px rgba(122, 31, 31, 0.25);
-    }
-
-    .btn-gold {
-      background: var(--gold);
-      color: var(--primary-dark);
-    }
-
-    .btn-outline {
-      background: var(--surface);
-      color: var(--primary-dark);
-      border: 1.5px solid var(--border);
     }
 
     .btn-row {
@@ -213,59 +139,39 @@
       gap: 10px;
     }
 
-    .share-note {
-      font-size: 0.85rem;
-      color: var(--muted);
-      background: var(--surface);
-      border-radius: 12px;
-      padding: 12px 14px;
-      border: 1px solid var(--border);
-    }
-
-    .features-title {
-      text-align: center;
-      margin: 40px 0 18px;
+    .btn-gold {
+      background: var(--gold);
       color: var(--primary-dark);
-      font-size: 1.25rem;
     }
 
-    .features-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 14px;
+    .btn-outline {
+      background: var(--card);
+      color: var(--primary-dark);
+      border: 1.5px solid var(--border);
     }
 
-    .feat {
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .chips span {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--primary-dark);
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 16px;
-      box-shadow: 0 4px 14px rgba(74, 15, 15, 0.05);
-    }
-
-    .feat h3 {
-      font-size: 1rem;
-      color: var(--primary-dark);
-      margin-bottom: 2px;
-    }
-
-    .feat .en {
-      font-size: 0.8rem;
-      color: var(--gold-dark);
-      font-weight: 700;
-      margin-bottom: 6px;
-    }
-
-    .feat p {
-      font-size: 0.86rem;
-      color: var(--muted);
+      padding: 4px 10px;
+      border-radius: 999px;
     }
 
     footer {
-      text-align: center;
-      padding: 20px 16px 36px;
+      margin-top: auto;
+      padding: 12px 16px 24px;
+      font-size: 0.8rem;
       color: var(--muted);
-      font-size: 0.86rem;
     }
 
     footer a {
@@ -273,144 +179,59 @@
       font-weight: 600;
       text-decoration: none;
     }
-
-    footer a:hover { text-decoration: underline; }
-
-    @media (max-width: 780px) {
-      .reel-card {
-        grid-template-columns: 1fr;
-        padding: 18px;
-      }
-      .btn-row {
-        grid-template-columns: 1fr;
-      }
-    }
   </style>
 </head>
 <body>
-  <header class="hero">
-    <div class="hero-inner">
-      <div class="brand-row">
-        <img class="app-icon" src="promo-icon.png" alt="நல்ல நேரம் app icon" />
-        <div class="brand-title">
-          <h1>நல்ல நேரம்</h1>
-          <p>Nalla Neram · Tamil Panchangam</p>
-        </div>
-      </div>
-      <p class="tagline">தினசரி தமிழ் பஞ்சாங்கம், நல்ல நாள், விரத நாட்கள், வாஸ்து, 10 பொருத்தம் &amp; தமிழ் பதிகங்கள் — ஒரே செயலியில்.</p>
-      <div class="badges">
-        <span class="badge">100% இலவசம் · Free</span>
-        <span class="badge">விளம்பரமில்லை · No Ads</span>
-        <span class="badge">ஆஃப்லைன் · Offline</span>
+  <header>
+    <div class="brand">
+      <img src="promo-icon.png" alt="நல்ல நேரம்" />
+      <div>
+        <h1>நல்ல நேரம்</h1>
+        <p>Nalla Neram · Free &amp; Offline</p>
       </div>
     </div>
   </header>
 
-  <main class="main">
-    <section class="reel-card">
-      <div class="video-shell">
-        <video
-          id="promoVideo"
-          controls
-          playsinline
-          preload="metadata"
-          poster="promo-poster.jpg"
-        >
-          <source src="nalla-neram-promo-reel.mp4" type="video/mp4" />
-          Your browser does not support HTML5 video.
-        </video>
+  <main>
+    <div class="video-shell">
+      <video controls playsinline preload="metadata" poster="promo-poster.jpg">
+        <source src="nalla-neram-promo-reel.mp4" type="video/mp4" />
+      </video>
+    </div>
+
+    <div class="actions">
+      <a class="btn btn-primary" href="./">செயலியைத் திறக்கவும் · Open App →</a>
+      <div class="btn-row">
+        <a class="btn btn-gold" href="nalla-neram-promo-reel.mp4" download="nalla-neram-promo-reel.mp4">⬇ MP4</a>
+        <button class="btn btn-outline" id="shareBtn" type="button">🔗 Share</button>
       </div>
+    </div>
 
-      <div class="info-col">
-        <h2>அறிமுக வீடியோ · Promo Reel</h2>
-        <p class="sub">
-          24-second vertical reel (9:16) ready for WhatsApp Status, Instagram Reels &amp; YouTube Shorts.
-        </p>
-
-        <div class="cta-stack">
-          <a class="btn btn-primary" href="./">
-            இப்போதே செயலியைத் திறக்கவும் · Open Web App →
-          </a>
-          <div class="btn-row">
-            <a class="btn btn-gold" href="nalla-neram-promo-reel.mp4" download="nalla-neram-promo-reel.mp4">
-              ⬇ Download Reel (MP4)
-            </a>
-            <button class="btn btn-outline" id="shareBtn" type="button">
-              🔗 Share Promo Link
-            </button>
-          </div>
-        </div>
-
-        <div class="share-note" id="shareStatus">
-          💡 <strong>WhatsApp / Reels:</strong> Tap <strong>Download Reel (MP4)</strong> to post directly to WhatsApp Status, Instagram Reels, or YouTube Shorts — or tap <strong>Share Promo Link</strong> to send this page to friends &amp; family.
-        </div>
-      </div>
-    </section>
-
-    <h2 class="features-title">எல்லாம் ஒரே செயலியில் · Everything Inside</h2>
-    <section class="features-grid">
-      <article class="feat">
-        <h3>நல்ல நேரம்</h3>
-        <div class="en">Daily Nalla Neram</div>
-        <p>தினசரி நல்ல நேரம், கௌரி நல்ல நேரம், ராகு காலம், எமகண்டம், சூலம் &amp; பகல் நேரக் காட்சி.</p>
-      </article>
-      <article class="feat">
-        <h3>நல்ல நாள்</h3>
-        <div class="en">Nalla Naal &amp; Muhurtham</div>
-        <p>திருமணம், கிரகப்பிரவேசம் மற்றும் சுப காரியங்களுக்கான முகூர்த்த நாட்கள் &amp; வளர்பிறை / தேய்பிறை.</p>
-      </article>
-      <article class="feat">
-        <h3>விரத நாட்கள்</h3>
-        <div class="en">Viratha Naatkal &amp; Alerts</div>
-        <p>பௌர்ணமி, அமாவாசை, பிரதோஷம், ஏகாதசி, சஷ்டி, சதுர்த்தி, திருவிழாக்கள் &amp; நினைவூட்டல்.</p>
-      </article>
-      <article class="feat">
-        <h3>வாஸ்து</h3>
-        <div class="en">Vastu Compass &amp; Guide</div>
-        <p>திசைகாட்டி, அறை வழிகாட்டி, வீட்டு வரைபடம் மற்றும் வாஸ்து மதிப்பெண்.</p>
-      </article>
-      <article class="feat">
-        <h3>திருமணப் பொருத்தம்</h3>
-        <div class="en">10 Porutham</div>
-        <p>பெண், மாப்பிள்ளை நட்சத்திரம் மற்றும் ராசி கொண்டு 10 பொருத்தம் எளிதாகப் பார்க்க.</p>
-      </article>
-      <article class="feat">
-        <h3>ஜன்ம நட்சத்திரம்</h3>
-        <div class="en">Birth Star &amp; Lagna</div>
-        <p>பிறந்த தேதி, நேரத்திலிருந்து நட்சத்திரம், பாதம், ராசி மற்றும் லக்னம் அறிக.</p>
-      </article>
-      <article class="feat">
-        <h3>தமிழ் வேதத் திரட்டு</h3>
-        <div class="en">Padhigam Library</div>
-        <p>தேவாரம், திருவாசகம், விநாயகர், முருகன், அபிராமி அந்தாதி &amp; பெருமாள் பதிகங்கள் (இருமொழி தேடல்).</p>
-      </article>
-    </section>
+    <div class="chips">
+      <span>நல்ல நேரம்</span>
+      <span>நல்ல நாள்</span>
+      <span>விரத நாட்கள்</span>
+      <span>இராசி பலன்</span>
+      <span>வாஸ்து</span>
+      <span>10 பொருத்தம்</span>
+      <span>பதிகங்கள்</span>
+    </div>
   </main>
 
   <footer>
-    <a href="./">நல்ல நேரம் Web App</a> &nbsp;·&nbsp;
-    <a href="privacy.html">Privacy Policy</a>
+    <a href="./">Web App</a> · <a href="privacy.html">Privacy</a>
   </footer>
 
   <script>
-    const shareBtn = document.getElementById('shareBtn');
-    const shareStatus = document.getElementById('shareStatus');
-    shareBtn.addEventListener('click', async () => {
-      const shareData = {
-        title: 'நல்ல நேரம் — Nalla Neram',
-        text: 'தினசரி தமிழ் பஞ்சாங்கம், நல்ல நேரம், நல்ல நாள், விரத நாட்கள் & பதிகங்கள் — 100% Free & Offline:',
-        url: window.location.href,
-      };
+    const btn = document.getElementById('shareBtn');
+    btn.addEventListener('click', async () => {
+      const data = { title: 'நல்ல நேரம் — Nalla Neram', url: window.location.href };
       try {
-        if (navigator.share) {
-          await navigator.share(shareData);
-          return;
-        }
+        if (navigator.share) return await navigator.share(data);
         await navigator.clipboard.writeText(window.location.href);
-        shareStatus.innerHTML = '✅ <strong>Link copied!</strong> Paste it into WhatsApp or any chat to share.';
-      } catch {
-        // User dismissed share sheet
-      }
+        btn.textContent = '✓ Copied';
+        setTimeout(() => { btn.textContent = '🔗 Share'; }, 2000);
+      } catch {}
     });
   </script>
 </body>

@@ -24,7 +24,7 @@ export const FEATURES: FeatureTile[] = [
     tint: colors.primary,
     tintBg: colors.primaryBg,
     title: { ta: 'நல்ல நேரம்', en: 'Nalla Neram' },
-    description: { ta: 'தினசரி நல்ல நேரம், ராகு காலம், எமகண்டம், பஞ்சாங்கம்', en: 'Daily good times, Rahu Kalam, Yamagandam, panchangam' },
+    description: { ta: 'ராகு காலம் & பஞ்சாங்கம்', en: 'Rahu Kalam & Panchangam' },
     route: 'NallaNeram',
   },
   {
@@ -33,7 +33,7 @@ export const FEATURES: FeatureTile[] = [
     tint: colors.good,
     tintBg: colors.goodBg,
     title: { ta: 'நல்ல நாள்', en: 'Nalla Naal' },
-    description: { ta: 'திருமணம், கிரகப்பிரவேசம் போன்றவற்றுக்கான நல்ல நாட்கள்', en: 'Auspicious days for marriage, house-warming and more' },
+    description: { ta: 'முகூர்த்தம் & சுப நாட்கள்', en: 'Muhurtham & auspicious days' },
     route: 'NallaNaal',
   },
   {
@@ -42,10 +42,7 @@ export const FEATURES: FeatureTile[] = [
     tint: '#9C4221',
     tintBg: '#FEF3E2',
     title: { ta: 'விரத நாட்கள்', en: 'Viratha Naatkal' },
-    description: {
-      ta: 'பௌர்ணமி, அமாவாசை, பிரதோஷம், ஏகாதசி, சஷ்டி, சதுர்த்தி & நினைவூட்டல்',
-      en: 'Pournami, Amavasai, Pradosham, Ekadashi, Sashti, Chathurthi & reminders',
-    },
+    description: { ta: 'பௌர்ணமி, பிரதோஷம் & அலர்ட்', en: 'Pournami, Pradosham & alerts' },
     route: 'NallaNaal',
     params: { initialFilter: 'viratham' },
   },
@@ -55,10 +52,7 @@ export const FEATURES: FeatureTile[] = [
     tint: '#6D28D9',
     tintBg: '#F3E8FF',
     title: { ta: 'இராசி பலன்', en: 'Rasi Palan' },
-    description: {
-      ta: '12 ராசிகளுக்கான இன்றைய சந்திர சஞ்சாரப் பலன்கள், அதிர்ஷ்ட நிறம் & எண்',
-      en: 'Daily Moon-transit horoscope for all 12 Rashis, lucky colour & number',
-    },
+    description: { ta: 'இன்றைய 12 ராசி பலன்கள்', en: 'Daily 12-Rashi horoscope' },
     route: 'RasiPalan',
   },
   {
@@ -67,10 +61,7 @@ export const FEATURES: FeatureTile[] = [
     tint: colors.ok,
     tintBg: colors.okBg,
     title: { ta: 'வாஸ்து', en: 'Vastu' },
-    description: {
-      ta: 'திசைகாட்டி, அறை வழிகாட்டி, வீட்டு வரைபடம் மற்றும் மதிப்பெண்',
-      en: 'Compass, room guide, floor-plan overlay and score',
-    },
+    description: { ta: 'திசைகாட்டி & வீட்டு வரைபடம்', en: 'Compass & floor-plan score' },
     route: 'Vastu',
   },
   {
@@ -79,7 +70,7 @@ export const FEATURES: FeatureTile[] = [
     tint: '#AD1457',
     tintBg: '#FCE4EC',
     title: { ta: 'திருமணப் பொருத்தம்', en: '10 Porutham' },
-    description: { ta: 'பெண், மாப்பிள்ளை நட்சத்திரம் கொண்டு 10 பொருத்தம் பார்க்க', en: '10-point Tamil marriage compatibility by star & rashi' },
+    description: { ta: '10 நட்சத்திரப் பொருத்தம்', en: '10-point marriage match' },
     route: 'Porutham',
   },
   {
@@ -88,7 +79,7 @@ export const FEATURES: FeatureTile[] = [
     tint: colors.primaryDark,
     tintBg: colors.surface,
     title: { ta: 'ஜன்ம நட்சத்திரம்', en: 'Birth Star' },
-    description: { ta: 'பிறந்த தேதி, நேரத்திலிருந்து நட்சத்திரம், ராசி, லக்னம் அறிக', en: 'Find Janma Nakshatra, Pada, Rashi & Lagna from birth time' },
+    description: { ta: 'நட்சத்திரம், ராசி & லக்னம்', en: 'Star, Rashi & Lagna' },
     route: 'BirthStar',
   },
   {
@@ -97,10 +88,7 @@ export const FEATURES: FeatureTile[] = [
     tint: '#8D4B0A',
     tintBg: colors.primaryBg,
     title: { ta: 'பதிகங்கள்', en: 'Padhigams' },
-    description: {
-      ta: 'தேவாரம், திருவாசகம், விநாயகர், முருகன், அபிராமி அந்தாதி & பெருமாள் பதிகங்கள்',
-      en: 'Thevaram, Thiruvasagam, Vinayagar, Murugan, Abirami Andhadhi & Perumal hymns',
-    },
+    description: { ta: 'தமிழ் வேதத் திரட்டு', en: 'Tamil devotional hymns' },
     route: 'Padhigam',
   },
 ];
