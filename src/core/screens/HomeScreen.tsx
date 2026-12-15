@@ -62,10 +62,22 @@ export default function HomeScreen() {
     [day, birthRashi],
   );
 
+  const todayViratham = day.specials.find((s) => s.id !== 'karinaal');
+
   const livePreview: Partial<Record<string, string>> = {
     'nalla-neram': `${todayStar} · ${todayTithi}`,
     'nalla-naal': todayPaksha,
+    'viratha-naatkal': todayViratham ? tr(SPECIAL_DAYS[todayViratham.id]) : todayTithi,
     padhigam: tr(todayPadhigam.padhigam.title),
+  };
+
+  const openFeature = (f: FeatureTile) => {
+    if (!f.route) return;
+    if (f.route === 'NallaNaal') {
+      navigation.navigate('NallaNaal', f.params);
+    } else {
+      navigation.navigate(f.route);
+    }
   };
 
   const hasTrailingSingle = FEATURES.length % 2 === 1;
@@ -165,7 +177,7 @@ export default function HomeScreen() {
               accessibilityRole="button"
               accessibilityState={{ disabled: route === null }}
               disabled={route === null}
-              onPress={() => route && navigation.navigate(route)}
+              onPress={() => openFeature(f)}
               style={({ pressed }) => [styles.cell, { width: tileWidth }, pressed && styles.pressed]}
             >
               <Card style={[styles.tile, route === null && styles.disabled]}>
@@ -197,7 +209,7 @@ export default function HomeScreen() {
         <Pressable
           accessibilityRole="button"
           disabled={bannerTile.route === null}
-          onPress={() => bannerTile.route && navigation.navigate(bannerTile.route)}
+          onPress={() => openFeature(bannerTile)}
           style={({ pressed }) => pressed && styles.pressed}
         >
           <Card style={styles.bannerCard}>

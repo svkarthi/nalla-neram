@@ -81,7 +81,11 @@ function DayDetail({ verdict, place, purposeName }: { verdict: DayVerdict; place
   );
 }
 
-export default function NallaNaalScreen() {
+type Props = {
+  route?: { params?: { initialFilter?: FilterMode } };
+};
+
+export default function NallaNaalScreen({ route }: Props = {}) {
   const { t } = useTranslation('nallaNaal');
   const { tr } = useLang();
   const dispatch = useAppDispatch();
@@ -144,9 +148,10 @@ export default function NallaNaalScreen() {
     return { y: shifted.getUTCFullYear(), m: shifted.getUTCMonth() + 1, d: shifted.getUTCDate() };
   }, [now, place.utcOffsetMin]);
 
+  const initialFilter: FilterMode = route?.params?.initialFilter ?? 'all';
   const [purposeId, setPurposeId] = useState<PurposeId>('general');
   const [cursor, setCursor] = useState<{ y: number; m: number } | null>(null);
-  const [filter, setFilter] = useState<FilterMode>('all');
+  const [filter, setFilter] = useState<FilterMode>(initialFilter);
   const [viewMode, setViewMode] = useState<ViewMode>('list');
   const [expanded, setExpanded] = useState<number | null>(null);
   const [personalise, setPersonalise] = useState(false);
@@ -423,34 +428,36 @@ export default function NallaNaalScreen() {
         </View>
       </View>
 
-      <View style={styles.gapXs}>
-        <AppText bold size={13} color={colors.muted}>
-          {t('purpose')}
-        </AppText>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-          {PURPOSES.map((p) => {
-            const active = p.id === purposeId;
-            return (
-              <Pressable
-                key={p.id}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                onPress={() => {
-                  hapticTap();
-                  setPurposeId(p.id);
-                  setExpanded(null);
-                }}
-                style={({ pressed }) => [styles.purpose, active && styles.purposeActive, pressed && { opacity: 0.8 }]}
-              >
-                <MaterialCommunityIcons name={p.icon} size={15} color={active ? '#fff' : colors.primary} />
-                <AppText size={13} bold={active} color={active ? '#fff' : colors.primaryDark}>
-                  {tr(p.name)}
-                </AppText>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-      </View>
+      {filter !== 'viratham' ? (
+        <View style={styles.gapXs}>
+          <AppText bold size={13} color={colors.muted}>
+            {t('purpose')}
+          </AppText>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+            {PURPOSES.map((p) => {
+              const active = p.id === purposeId;
+              return (
+                <Pressable
+                  key={p.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  onPress={() => {
+                    hapticTap();
+                    setPurposeId(p.id);
+                    setExpanded(null);
+                  }}
+                  style={({ pressed }) => [styles.purpose, active && styles.purposeActive, pressed && { opacity: 0.8 }]}
+                >
+                  <MaterialCommunityIcons name={p.icon} size={15} color={active ? '#fff' : colors.primary} />
+                  <AppText size={13} bold={active} color={active ? '#fff' : colors.primaryDark}>
+                    {tr(p.name)}
+                  </AppText>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </View>
+      ) : null}
 
       <Stepper
         label={`${tr(GREGORIAN_MONTHS[month.m - 1])} ${month.y}`}
@@ -471,83 +478,85 @@ export default function NallaNaalScreen() {
         ]}
       />
 
-      <Card style={styles.profileCard}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => setPersonalise((v) => !v)}
-          style={styles.row}
-        >
-          <MaterialCommunityIcons name="star-four-points-outline" size={18} color={colors.primary} />
-          <AppText bold size={13} color={colors.primaryDark} style={styles.flex} numberOfLines={1}>
-            {profileSummary ? profileSummary : t('profile.title')}
-          </AppText>
-          <AppText size={12} bold color={colors.primary}>
-            {personalise ? t('profile.hide') : t('profile.show')}
-          </AppText>
-          <MaterialCommunityIcons
-            name={personalise ? 'chevron-up' : 'chevron-down'}
-            size={18}
-            color={colors.primary}
-          />
-        </Pressable>
-        {personalise ? (
-          <View style={styles.gap}>
-            <AppText size={12} color={colors.muted}>
-              {t('profile.hint')}
+      {filter !== 'viratham' ? (
+        <Card style={styles.profileCard}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setPersonalise((v) => !v)}
+            style={styles.row}
+          >
+            <MaterialCommunityIcons name="star-four-points-outline" size={18} color={colors.primary} />
+            <AppText bold size={13} color={colors.primaryDark} style={styles.flex} numberOfLines={1}>
+              {profileSummary ? profileSummary : t('profile.title')}
             </AppText>
-            <AppText bold size={13}>
-              {t('profile.nakshatra')}
+            <AppText size={12} bold color={colors.primary}>
+              {personalise ? t('profile.hide') : t('profile.show')}
             </AppText>
-            <View style={styles.wrap}>
-              {NAKSHATRAS.map((n, i) => (
-                <Pressable
-                  key={i}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: birthNakshatra === i }}
-                  onPress={() => dispatch(setBirthNakshatra(birthNakshatra === i ? null : i))}
-                >
-                  <Chip
-                    label={tr(n)}
-                    color={birthNakshatra === i ? colors.primary : colors.neutral}
-                    style={birthNakshatra === i ? styles.chipOn : undefined}
-                    textStyle={birthNakshatra === i ? styles.chipOnText : undefined}
-                  />
-                </Pressable>
-              ))}
+            <MaterialCommunityIcons
+              name={personalise ? 'chevron-up' : 'chevron-down'}
+              size={18}
+              color={colors.primary}
+            />
+          </Pressable>
+          {personalise ? (
+            <View style={styles.gap}>
+              <AppText size={12} color={colors.muted}>
+                {t('profile.hint')}
+              </AppText>
+              <AppText bold size={13}>
+                {t('profile.nakshatra')}
+              </AppText>
+              <View style={styles.wrap}>
+                {NAKSHATRAS.map((n, i) => (
+                  <Pressable
+                    key={i}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: birthNakshatra === i }}
+                    onPress={() => dispatch(setBirthNakshatra(birthNakshatra === i ? null : i))}
+                  >
+                    <Chip
+                      label={tr(n)}
+                      color={birthNakshatra === i ? colors.primary : colors.neutral}
+                      style={birthNakshatra === i ? styles.chipOn : undefined}
+                      textStyle={birthNakshatra === i ? styles.chipOnText : undefined}
+                    />
+                  </Pressable>
+                ))}
+              </View>
+              <AppText bold size={13}>
+                {t('profile.rashi')}
+              </AppText>
+              <View style={styles.wrap}>
+                {RASHIS.map((r, i) => (
+                  <Pressable
+                    key={i}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: birthRashi === i }}
+                    onPress={() => dispatch(setBirthRashi(birthRashi === i ? null : i))}
+                  >
+                    <Chip
+                      label={tr(r)}
+                      color={birthRashi === i ? colors.primary : colors.neutral}
+                      style={birthRashi === i ? styles.chipOn : undefined}
+                      textStyle={birthRashi === i ? styles.chipOnText : undefined}
+                    />
+                  </Pressable>
+                ))}
+              </View>
+              {birthNakshatra !== null || birthRashi !== null ? (
+                <Button
+                  title={t('profile.clear')}
+                  variant="outline"
+                  onPress={() => {
+                    dispatch(setBirthNakshatra(null));
+                    dispatch(setBirthRashi(null));
+                  }}
+                />
+              ) : null}
             </View>
-            <AppText bold size={13}>
-              {t('profile.rashi')}
-            </AppText>
-            <View style={styles.wrap}>
-              {RASHIS.map((r, i) => (
-                <Pressable
-                  key={i}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: birthRashi === i }}
-                  onPress={() => dispatch(setBirthRashi(birthRashi === i ? null : i))}
-                >
-                  <Chip
-                    label={tr(r)}
-                    color={birthRashi === i ? colors.primary : colors.neutral}
-                    style={birthRashi === i ? styles.chipOn : undefined}
-                    textStyle={birthRashi === i ? styles.chipOnText : undefined}
-                  />
-                </Pressable>
-              ))}
-            </View>
-            {birthNakshatra !== null || birthRashi !== null ? (
-              <Button
-                title={t('profile.clear')}
-                variant="outline"
-                onPress={() => {
-                  dispatch(setBirthNakshatra(null));
-                  dispatch(setBirthRashi(null));
-                }}
-              />
-            ) : null}
-          </View>
-        ) : null}
-      </Card>
+          ) : null}
+        </Card>
+      ) : null}
 
       {verdicts === null ? (
         <ActivityIndicator color={colors.primary} size="large" />

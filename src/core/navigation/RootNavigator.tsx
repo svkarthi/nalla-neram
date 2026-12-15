@@ -58,7 +58,16 @@ export default function RootNavigator() {
         <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: t('settings.title') }} />
         <Stack.Screen name="Vastu" component={VastuNavigator} options={{ headerShown: false }} />
         <Stack.Screen name="NallaNeram" component={NallaNeramScreen} options={{ title: t('title', { ns: 'nallaNeram' }) }} />
-        <Stack.Screen name="NallaNaal" component={NallaNaalScreen} options={{ title: t('title', { ns: 'nallaNaal' }) }} />
+        <Stack.Screen
+          name="NallaNaal"
+          component={NallaNaalScreen}
+          options={({ route }) => ({
+            title:
+              route.params?.initialFilter === 'viratham'
+                ? t('virathamTitle', { ns: 'nallaNaal' })
+                : t('title', { ns: 'nallaNaal' }),
+          })}
+        />
         <Stack.Screen name="Porutham" component={PoruthamScreen} options={{ title: t('title', { ns: 'porutham' }) }} />
         <Stack.Screen name="BirthStar" component={BirthStarScreen} options={{ title: t('title', { ns: 'birthStar' }) }} />
         <Stack.Screen name="Padhigam" component={PadhigamNavigator} options={{ headerShown: false }} />

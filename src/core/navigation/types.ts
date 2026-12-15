@@ -7,7 +7,7 @@ export type RootStackParamList = {
   Settings: undefined;
   Vastu: undefined;
   NallaNeram: undefined;
-  NallaNaal: undefined;
+  NallaNaal: { initialFilter?: 'all' | 'good' | 'muhurtham' | 'viratham' } | undefined;
   Porutham: undefined;
   BirthStar: undefined;
   Padhigam: NavigatorScreenParams<PadhigamStackParamList> | undefined;

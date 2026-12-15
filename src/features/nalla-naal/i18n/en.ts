@@ -2,6 +2,7 @@ import type ta from './ta';
 
 const en: typeof ta = {
   title: 'Nalla Naal',
+  virathamTitle: 'Viratha Naatkal',
   purpose: 'What is the day for?',
   onlyGood: 'Good days only',
   filterAll: 'All',

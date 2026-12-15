@@ -12,6 +12,8 @@ export type FeatureTile = {
   description: Bilingual;
   /** Root route to open, or `null` while the feature is not built yet. */
   route: Exclude<keyof RootStackParamList, 'Home' | 'Settings'> | null;
+  /** Optional route params when opening `route` (e.g. pre-filtering NallaNaal to Viratham). */
+  params?: RootStackParamList['NallaNaal'];
 };
 
 /** Everything shown on the home screen, in display order. */
@@ -33,6 +35,19 @@ export const FEATURES: FeatureTile[] = [
     title: { ta: 'நல்ல நாள்', en: 'Nalla Naal' },
     description: { ta: 'திருமணம், கிரகப்பிரவேசம் போன்றவற்றுக்கான நல்ல நாட்கள்', en: 'Auspicious days for marriage, house-warming and more' },
     route: 'NallaNaal',
+  },
+  {
+    id: 'viratha-naatkal',
+    icon: 'candle',
+    tint: '#9C4221',
+    tintBg: '#FEF3E2',
+    title: { ta: 'விரத நாட்கள்', en: 'Viratha Naatkal' },
+    description: {
+      ta: 'பௌர்ணமி, அமாவாசை, பிரதோஷம், ஏகாதசி, சஷ்டி, சதுர்த்தி & நினைவூட்டல்',
+      en: 'Pournami, Amavasai, Pradosham, Ekadashi, Sashti, Chathurthi & reminders',
+    },
+    route: 'NallaNaal',
+    params: { initialFilter: 'viratham' },
   },
   {
     id: 'vastu',

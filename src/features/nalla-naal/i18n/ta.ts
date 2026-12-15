@@ -1,5 +1,6 @@
 const ta = {
   title: 'நல்ல நாள்',
+  virathamTitle: 'விரத நாட்கள்',
   purpose: 'எதற்காக நாள் பார்க்கிறீர்கள்?',
   onlyGood: 'நல்ல நாட்கள் மட்டும்',
   filterAll: 'அனைத்து',
