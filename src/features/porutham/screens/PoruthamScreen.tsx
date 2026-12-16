@@ -203,9 +203,6 @@ export default function PoruthamScreen() {
 
       <Card style={[styles.center, { borderColor: verdictColor, borderWidth: 1.5, backgroundColor: verdictColor + '0D' }]}>
         <ScoreRing score={result.score} max={10} size={126} color={verdictColor} label={`${result.score}/10`} />
-        <AppText bold size={16} color={verdictColor} center>
-          {t('score', { score: result.score })}
-        </AppText>
         <View style={styles.segmentBar}>
           {result.items.map((item) => (
             <View

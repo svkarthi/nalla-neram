@@ -6,7 +6,7 @@ import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import ScoreRing from '@core/components/ScoreRing';
-import { AppText, Button, Card, Chip, IconBadge, useBottomInset } from '@core/components/ui';
+import { AppText, Button, Card, Chip, EmptyState, IconBadge, useBottomInset } from '@core/components/ui';
 import { ROOM_BY_ID } from '../data/rooms';
 import { ZONE_BY_ID } from '../data/zones';
 import { useLang } from '@core/hooks/useLang';
@@ -51,21 +51,12 @@ export default function ReportScreen() {
   if (analysis.score === null) {
     return (
       <View style={[styles.container, styles.empty]}>
-        <Card style={styles.emptyCard}>
-          <IconBadge icon="floor-plan" color={colors.primary} bg={colors.primaryBg} size={64} />
-          <AppText bold size={17} color={colors.primaryDark} center>
-            {t('tabs.report')}
-          </AppText>
-          <AppText size={14} center color={colors.muted}>
-            {t('report.noData')}
-          </AppText>
-          <Button
-            title={t('report.goToPlan')}
-            icon="floor-plan"
-            onPress={() => navigation.navigate('Plan' as never)}
-            style={styles.fullBtn}
-          />
-        </Card>
+        <EmptyState
+          icon="floor-plan"
+          message={t('report.noData')}
+          actionLabel={t('report.goToPlan')}
+          onAction={() => navigation.navigate('Plan' as never)}
+        />
       </View>
     );
   }
@@ -130,8 +121,6 @@ export default function ReportScreen() {
 const styles = StyleSheet.create({
   container: { padding: spacing.md, gap: spacing.md, backgroundColor: colors.bg, flexGrow: 1 },
   empty: { justifyContent: 'center', alignItems: 'stretch' },
-  emptyCard: { alignItems: 'center', gap: spacing.sm + 2, paddingVertical: spacing.lg },
-  fullBtn: { alignSelf: 'stretch', marginTop: spacing.xs },
   scoreCard: { alignItems: 'center', gap: spacing.sm },
   finding: { gap: spacing.sm },
   findingHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },

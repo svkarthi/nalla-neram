@@ -1,7 +1,8 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { toLocal } from '@core/astro/time';
+import BottomSheet from '@core/components/BottomSheet';
 import ObservanceIcon from '@core/components/ObservanceIcon';
-import { AppText, Button, Card, Chip, SectionHeader, useBottomInset } from '@core/components/ui';
+import { AppText, Button, Card, Chip, EmptyState, PillButton, SectionHeader, useBottomInset } from '@core/components/ui';
 import { useLang } from '@core/hooks/useLang';
 import { useNow } from '@core/hooks/useNow';
 import { usePlace } from '@core/hooks/usePlace';
@@ -48,6 +49,7 @@ export default function PadhigamLibraryScreen() {
   const [category, setCategory] = useState<FilterCategory>('all');
   const [deity, setDeity] = useState<FilterDeity>('all');
   const [saint, setSaint] = useState<FilterSaint>('all');
+  const [filterOpen, setFilterOpen] = useState(false);
 
   const localNow = useMemo(() => toLocal(now, place.utcOffsetMin), [now, place.utcOffsetMin]);
   const { y, m, d } = localNow.date;
@@ -106,7 +108,8 @@ export default function PadhigamLibraryScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={isFav ? t('reader.bookmarkRemove') : t('reader.bookmarkAdd')}
-              onPress={() => {
+              onPress={(e) => {
+                e.stopPropagation?.();
                 hapticTap();
                 dispatch(toggleFavorite(p.id));
               }}
@@ -116,7 +119,7 @@ export default function PadhigamLibraryScreen() {
               <MaterialCommunityIcons
                 name={isFav ? 'heart' : 'heart-outline'}
                 size={20}
-                color={isFav ? '#AD1457' : colors.muted}
+                color={isFav ? colors.rose : colors.muted}
               />
             </Pressable>
           </View>
@@ -225,20 +228,40 @@ export default function PadhigamLibraryScreen() {
         ) : null}
       </View>
 
+      <View style={styles.filterActionRow}>
+        <PillButton
+          icon="filter-variant"
+          label={
+            category === 'all'
+              ? t('filter.button')
+              : `${t('filter.button')} · ${
+                  category === 'favorites'
+                    ? t('filter.favorites')
+                    : tr(CATEGORY_BY_ID[category].label)
+                }`
+          }
+          active={category !== 'all'}
+          onPress={() => {
+            hapticTap();
+            setFilterOpen(true);
+          }}
+        />
+      </View>
+
       {/* Deity Filter */}
       <View style={styles.filterBlock}>
         <AppText size={12} bold color={colors.muted}>
           {t('filter.byTradition')}
         </AppText>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
-          <FilterPill
+          <PillButton
             label={t('filter.allTraditions')}
             icon="view-grid-outline"
             active={deity === 'all'}
             onPress={() => selectDeity('all')}
           />
           {deities.map((dItem) => (
-            <FilterPill
+            <PillButton
               key={dItem.id}
               label={tr(dItem.shortLabel)}
               iconNode={<ObservanceIcon id={dItem.observanceId} size={15} onDark={deity === dItem.id} />}
@@ -256,7 +279,7 @@ export default function PadhigamLibraryScreen() {
             {t('filter.bySaint')}
           </AppText>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
-            <FilterPill
+            <PillButton
               label={t('filter.allSaints')}
               active={saint === 'all'}
               compact
@@ -266,7 +289,7 @@ export default function PadhigamLibraryScreen() {
               }}
             />
             {SAINTS.map((s) => (
-              <FilterPill
+              <PillButton
                 key={s.id}
                 label={tr(s.shortLabel)}
                 active={saint === s.id}
@@ -281,57 +304,14 @@ export default function PadhigamLibraryScreen() {
         </View>
       ) : null}
 
-      {/* Relief / Blessing Category Filter */}
-      <View style={styles.filterBlock}>
-        <AppText size={12} bold color={colors.muted}>
-          {t('filter.byRelief')}
-        </AppText>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
-          <FilterPill
-            label={t('filter.all')}
-            icon="apps"
-            active={category === 'all'}
-            compact
-            onPress={() => {
-              hapticTap();
-              setCategory('all');
-            }}
-          />
-          <FilterPill
-            label={favorites.length > 0 ? `${t('filter.favorites')} (${favorites.length})` : t('filter.favorites')}
-            icon="heart-outline"
-            active={category === 'favorites'}
-            compact
-            onPress={() => {
-              hapticTap();
-              setCategory('favorites');
-            }}
-          />
-          {RELIEF_CATEGORIES.map((c) => (
-            <FilterPill
-              key={c.id}
-              label={tr(c.label)}
-              icon={c.icon}
-              active={category === c.id}
-              compact
-              onPress={() => {
-                hapticTap();
-                setCategory(c.id);
-              }}
-            />
-          ))}
-        </ScrollView>
-      </View>
-
       {/* Filtered or Grouped Padhigam List */}
       {filtered.length === 0 ? (
-        <Card style={styles.emptyCard}>
-          <MaterialCommunityIcons name="book-open-page-variant-outline" size={34} color={colors.muted} />
-          <AppText size={14} color={colors.muted} center>
-            {category === 'favorites' && query.trim() === '' ? t('list.emptyFavorites') : t('list.empty')}
-          </AppText>
-          <Button title={t('list.resetFilters')} variant="outline" onPress={resetFilters} />
-        </Card>
+        <EmptyState
+          icon="book-open-page-variant-outline"
+          message={category === 'favorites' && query.trim() === '' ? t('list.emptyFavorites') : t('list.empty')}
+          actionLabel={t('list.resetFilters')}
+          onAction={resetFilters}
+        />
       ) : groupedSections ? (
         <View style={styles.sectionsGap}>
           {groupedSections.map((sec) => (
@@ -354,44 +334,48 @@ export default function PadhigamLibraryScreen() {
       ) : (
         <View style={styles.listGap}>{filtered.map(renderPadhigamCard)}</View>
       )}
-    </ScrollView>
-  );
-}
 
-type FilterPillProps = {
-  label: string;
-  icon?: React.ComponentProps<typeof MaterialCommunityIcons>['name'];
-  iconNode?: React.ReactNode;
-  active: boolean;
-  compact?: boolean;
-  onPress: () => void;
-};
-
-function FilterPill({ label, icon, iconNode, active, compact, onPress }: FilterPillProps) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected: active }}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.pill,
-        compact && styles.pillCompact,
-        active && styles.pillActive,
-        pressed && !active && { opacity: 0.72 },
-      ]}
-    >
-      {iconNode ??
-        (icon ? (
-          <MaterialCommunityIcons
-            name={icon}
-            size={15}
-            color={active ? colors.heroText : colors.primaryDark}
+      <BottomSheet
+        visible={filterOpen}
+        title={t('filter.byRelief')}
+        onClose={() => setFilterOpen(false)}
+        maxHeight="75%"
+      >
+        <View style={styles.sheetChips}>
+          <PillButton
+            label={t('filter.all')}
+            icon="apps"
+            active={category === 'all'}
+            onPress={() => {
+              hapticTap();
+              setCategory('all');
+            }}
           />
-        ) : null)}
-      <AppText size={12} bold={active} color={active ? colors.heroText : colors.primaryDark}>
-        {label}
-      </AppText>
-    </Pressable>
+          <PillButton
+            label={favorites.length > 0 ? `${t('filter.favorites')} (${favorites.length})` : t('filter.favorites')}
+            icon="heart-outline"
+            active={category === 'favorites'}
+            onPress={() => {
+              hapticTap();
+              setCategory('favorites');
+            }}
+          />
+          {RELIEF_CATEGORIES.map((c) => (
+            <PillButton
+              key={c.id}
+              label={tr(c.label)}
+              icon={c.icon}
+              active={category === c.id}
+              onPress={() => {
+                hapticTap();
+                setCategory(c.id);
+              }}
+            />
+          ))}
+        </View>
+        <Button title={t('filter.done')} onPress={() => setFilterOpen(false)} />
+      </BottomSheet>
+    </ScrollView>
   );
 }
 
@@ -444,20 +428,9 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   filterBlock: { gap: 6 },
+  filterActionRow: { flexDirection: 'row' },
+  sheetChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chipRow: { gap: 8, paddingRight: spacing.sm },
-  pill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 999,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  pillCompact: { paddingVertical: 5, paddingHorizontal: 11 },
-  pillActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   sectionsGap: { gap: spacing.lg },
   listGap: { gap: spacing.sm + 2 },
   itemCard: { gap: spacing.sm },
@@ -473,6 +446,5 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.surface,
   },
-  emptyCard: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.lg },
   footerNote: { paddingHorizontal: spacing.sm, marginTop: spacing.xs },
 });

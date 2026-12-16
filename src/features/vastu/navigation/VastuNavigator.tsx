@@ -45,7 +45,7 @@ function Tabs() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t('home.back')}
-            onPress={() => root.navigate('Home')}
+            onPress={() => (root.canGoBack() ? root.goBack() : root.navigate('Home'))}
             hitSlop={12}
             style={({ pressed }) => ({ paddingHorizontal: 12, opacity: pressed ? 0.65 : 1 })}
           >

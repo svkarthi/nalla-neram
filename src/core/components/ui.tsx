@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import Svg, { Circle, G, Path } from 'react-native-svg';
+import { useTranslation } from 'react-i18next';
 
 import { colors, fonts, shadows, spacing } from '../theme';
 import { hapticTap } from '../utils/haptics';
@@ -200,15 +201,99 @@ export function Card({ children, variant = 'default', style }: CardProps) {
   );
 }
 
-type ChipProps = { label: string; color: string; style?: StyleProp<ViewStyle>; textStyle?: StyleProp<TextStyle> };
+type ChipProps = {
+  label: string;
+  color: string;
+  variant?: 'soft' | 'solid';
+  style?: StyleProp<ViewStyle>;
+  textStyle?: StyleProp<TextStyle>;
+};
 
-export function Chip({ label, color, style, textStyle }: ChipProps) {
+export function Chip({ label, color, variant = 'soft', style, textStyle }: ChipProps) {
+  const solid = variant === 'solid';
   return (
-    <View style={[styles.chip, { backgroundColor: color + '1A', borderColor: color + '66' }, style]}>
-      <AppText size={12} bold color={color} style={textStyle}>
+    <View
+      style={[
+        styles.chip,
+        solid ? { backgroundColor: color, borderColor: color } : { backgroundColor: color + '1A', borderColor: color + '66' },
+        style,
+      ]}
+    >
+      <AppText size={12} bold color={solid ? '#fff' : color} style={textStyle}>
         {label}
       </AppText>
     </View>
+  );
+}
+
+type PillButtonProps = {
+  label: string;
+  icon?: IconName;
+  iconNode?: ReactNode;
+  active?: boolean;
+  compact?: boolean;
+  onPress: () => void;
+  accessibilityLabel?: string;
+  style?: StyleProp<ViewStyle>;
+};
+
+/** Shared pill-shaped filter / action button with consistent touch target. */
+export function PillButton({
+  label,
+  icon,
+  iconNode,
+  active = false,
+  compact = false,
+  onPress,
+  accessibilityLabel,
+  style,
+}: PillButtonProps) {
+  const fg = active ? colors.heroText : colors.primaryDark;
+  const iconColor = active ? colors.heroText : colors.primary;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityState={{ selected: active }}
+      hitSlop={8}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.pillBtn,
+        compact && styles.pillBtnCompact,
+        active && styles.pillBtnActive,
+        pressed && !active && { opacity: 0.72 },
+        style,
+      ]}
+    >
+      {iconNode ??
+        (icon ? <MaterialCommunityIcons name={icon} size={15} color={iconColor} /> : null)}
+      <AppText size={12} bold={active} color={fg}>
+        {label}
+      </AppText>
+    </Pressable>
+  );
+}
+
+type EmptyStateProps = {
+  icon: IconName;
+  message: string;
+  actionLabel?: string;
+  onAction?: () => void;
+  style?: StyleProp<ViewStyle>;
+};
+
+/** Shared empty-state card with optional reset action. */
+export function EmptyState({ icon, message, actionLabel, onAction, style }: EmptyStateProps) {
+  return (
+    <Card style={[styles.emptyState, style]}>
+      <IconBadge icon={icon} color={colors.muted} bg={colors.surface} size={48} />
+      <AppText size={14} color={colors.muted} center>
+        {message}
+      </AppText>
+      {actionLabel && onAction ? (
+        <Button title={actionLabel} variant="outline" onPress={onAction} style={styles.emptyAction} />
+      ) : null}
+    </Card>
   );
 }
 
@@ -260,11 +345,12 @@ type StepperProps = { label: string; onPrev: () => void; onNext: () => void; onR
 
 /** ‹ label › control for stepping through days or months. */
 export function Stepper({ label, onPrev, onNext, onReset, resetLabel }: StepperProps) {
+  const { t } = useTranslation();
   return (
     <View style={styles.stepper}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="previous"
+        accessibilityLabel={t('common.previous')}
         onPress={() => {
           hapticTap();
           onPrev();
@@ -275,7 +361,7 @@ export function Stepper({ label, onPrev, onNext, onReset, resetLabel }: StepperP
         <MaterialCommunityIcons name="chevron-left" size={26} color={colors.primary} />
       </Pressable>
       <Pressable
-        accessibilityRole="button"
+        accessibilityRole={onReset ? 'button' : undefined}
         disabled={!onReset}
         onPress={() => {
           if (onReset) {
@@ -296,7 +382,7 @@ export function Stepper({ label, onPrev, onNext, onReset, resetLabel }: StepperP
       </Pressable>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="next"
+        accessibilityLabel={t('common.next')}
         onPress={() => {
           hapticTap();
           onNext();
@@ -332,6 +418,7 @@ const styles = StyleSheet.create({
   stepButton: { paddingHorizontal: spacing.sm + 2, paddingVertical: spacing.sm },
   stepLabel: { flex: 1, alignItems: 'center', paddingVertical: 4 },
   button: {
+    minHeight: 44,
     paddingVertical: 11,
     paddingHorizontal: spacing.md,
     borderRadius: 12,
@@ -379,6 +466,23 @@ const styles = StyleSheet.create({
     padding: 3,
     gap: 3,
   },
-  segment: { flex: 1, paddingVertical: 7, paddingHorizontal: 6, borderRadius: 9 },
+  segment: { flex: 1, paddingVertical: 9, paddingHorizontal: 6, borderRadius: 9 },
   segmentActive: { backgroundColor: colors.primary },
+  pillBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    minHeight: 34,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
+  },
+  pillBtnCompact: { paddingHorizontal: 10, paddingVertical: 5 },
+  pillBtnActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  emptyState: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.lg },
+  emptyAction: { alignSelf: 'stretch', marginTop: spacing.xs },
 });

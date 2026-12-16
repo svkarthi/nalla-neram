@@ -6,7 +6,8 @@ import { useTranslation } from 'react-i18next';
 
 import ZoneMap from '../components/ZoneMap';
 import BottomSheet from '@core/components/BottomSheet';
-import { AppText, Button, IconBadge, Segmented, useBottomInset } from '@core/components/ui';
+import InfoNote from '@core/components/InfoNote';
+import { AppText, Button, IconBadge, PillButton, Segmented, useBottomInset } from '@core/components/ui';
 import { hapticImpact, hapticSuccess } from '@core/utils/haptics';
 import { ROOMS, ROOM_BY_ID } from '../data/rooms';
 import { ZONE_BY_ID, type ZoneId } from '../data/zones';
@@ -135,22 +136,23 @@ export default function PlanScreen() {
 
       {mode === '16' ? (
         <View style={styles.rotation}>
-          <AppText bold>{t('plan.rotation', { deg: rotation })}</AppText>
           <View style={styles.row}>
+            <AppText bold style={styles.flex}>
+              {t('plan.rotation', { deg: rotation })}
+            </AppText>
+            <InfoNote title={t('plan.rotation')} text={t('plan.rotationHint')} />
+          </View>
+          <View style={styles.rotateRow}>
             {[-15, -1, 1, 15].map((d) => (
-              <Button
+              <PillButton
                 key={d}
-                title={d > 0 ? `+${d}°` : `${d}°`}
-                variant="outline"
+                label={d > 0 ? `+${d}°` : `${d}°`}
                 onPress={() => nudge(d)}
                 style={styles.flex}
               />
             ))}
+            <PillButton label={t('plan.resetRotation')} onPress={() => dispatch(setRotation(0))} />
           </View>
-          <Button title={t('plan.resetRotation')} variant="outline" onPress={() => dispatch(setRotation(0))} />
-          <AppText size={12} color={colors.muted}>
-            {t('plan.rotationHint')}
-          </AppText>
         </View>
       ) : (
         <AppText size={12} color={colors.muted}>
@@ -226,6 +228,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: spacing.sm },
   flex: { flex: 1 },
   rotation: { gap: spacing.sm },
+  rotateRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   list: { flexGrow: 0 },
   option: {
     flexDirection: 'row',

@@ -5,7 +5,8 @@ import { useTranslation } from 'react-i18next';
 
 import CompassDial from '../components/CompassDial';
 import BottomSheet from '@core/components/BottomSheet';
-import { AppText, Button, Card, IconBadge, SectionHeader, useBottomInset } from '@core/components/ui';
+import ExpandableSection from '@core/components/ExpandableSection';
+import { AppText, Button, Card, IconBadge, PillButton, SectionHeader, useBottomInset } from '@core/components/ui';
 import { ROOMS } from '../data/rooms';
 import { ZONE_BY_ID } from '../data/zones';
 import { useHeading } from '../hooks/useHeading';
@@ -121,67 +122,73 @@ export default function CompassScreen() {
               {message}
             </AppText>
           ) : null}
-          {source === 'magnetometer' && declination !== 0 ? (
-            <AppText size={12} color={colors.muted}>
-              {t('compass.declinationApplied', { deg: declination })}
-            </AppText>
-          ) : null}
-
-          {source === 'magnetometer' ? (
-            <AppText size={13} color={colors.ok}>
-              {t('compass.fallback')}
-            </AppText>
-          ) : null}
           {accuracy !== null && accuracy <= 1 ? (
             <AppText size={13} color={colors.bad}>
               {t('compass.lowAccuracy')}
             </AppText>
           ) : null}
-          <AppText size={13} color={colors.muted}>
-            {t('compass.calibrate')}
-          </AppText>
         </>
       )}
 
       {source === 'magnetometer' ? (
-        <Card style={styles.declination}>
-          <AppText bold>{t('compass.declination')}</AppText>
-          <View style={styles.row}>
-            <Button title="−0.5" variant="outline" onPress={() => stepDeclination(-0.5)} style={styles.flex} />
-            <AppText bold size={20} center style={styles.declinationValue}>
-              {declination}°
-            </AppText>
-            <Button title="+0.5" variant="outline" onPress={() => stepDeclination(0.5)} style={styles.flex} />
-          </View>
-          <AppText size={12} color={colors.muted}>
-            {t('compass.declinationHint')}
-          </AppText>
-        </Card>
-      ) : null}
-
-      <View style={styles.historyHeader}>
-        <AppText bold size={17}>
-          {t('compass.history')}
-        </AppText>
-        {history.length > 0 ? (
-          <Button title={t('compass.clearHistory')} variant="outline" onPress={() => dispatch(clearReadings())} />
-        ) : null}
-      </View>
-      {history.length === 0 ? (
-        <AppText color={colors.muted}>{t('compass.noHistory')}</AppText>
-      ) : (
-        history.map((h) => (
-          <Card key={h.id} style={styles.historyItem}>
-            <AppText bold style={styles.flex}>
-              {tr(ZONE_BY_ID[h.zone].name)}
-            </AppText>
-            <AppText color={colors.primary}>{t('common.degrees', { value: h.heading })}</AppText>
+        <ExpandableSection
+          title={t('compass.advanced')}
+          icon="tune-variant"
+          color={colors.muted}
+          bg={colors.surface}
+          defaultOpen={false}
+        >
+          <Card style={styles.declination}>
+            {declination !== 0 ? (
+              <AppText size={12} color={colors.muted}>
+                {t('compass.declinationApplied', { deg: declination })}
+              </AppText>
+            ) : null}
+            <AppText bold>{t('compass.declination')}</AppText>
+            <View style={styles.row}>
+              <PillButton label="−0.5" onPress={() => stepDeclination(-0.5)} style={styles.flex} />
+              <AppText bold size={20} center style={styles.declinationValue}>
+                {declination}°
+              </AppText>
+              <PillButton label="+0.5" onPress={() => stepDeclination(0.5)} style={styles.flex} />
+            </View>
             <AppText size={12} color={colors.muted}>
-              {new Date(h.at).toLocaleTimeString(lang === 'ta' ? 'ta-IN' : 'en-IN')}
+              {t('compass.declinationHint')}
+            </AppText>
+            <AppText size={13} color={colors.ok}>
+              {t('compass.fallback')}
+            </AppText>
+            <AppText size={13} color={colors.muted}>
+              {t('compass.calibrate')}
             </AppText>
           </Card>
-        ))
-      )}
+        </ExpandableSection>
+      ) : null}
+
+      {history.length > 0 ? (
+        <ExpandableSection
+          title={t('compass.history')}
+          icon="history"
+          color={colors.muted}
+          bg={colors.surface}
+          defaultOpen={false}
+        >
+          <View style={styles.historyList}>
+            {history.map((h) => (
+              <Card key={h.id} style={styles.historyItem}>
+                <AppText bold style={styles.flex}>
+                  {tr(ZONE_BY_ID[h.zone].name)}
+                </AppText>
+                <AppText color={colors.primary}>{t('common.degrees', { value: h.heading })}</AppText>
+                <AppText size={12} color={colors.muted}>
+                  {new Date(h.at).toLocaleTimeString(lang === 'ta' ? 'ta-IN' : 'en-IN')}
+                </AppText>
+              </Card>
+            ))}
+            <Button title={t('compass.clearHistory')} variant="outline" onPress={() => dispatch(clearReadings())} />
+          </View>
+        </ExpandableSection>
+      ) : null}
 
       <BottomSheet
         visible={assignOpen && zone !== null}
@@ -228,7 +235,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   declination: { gap: spacing.sm },
   declinationValue: { minWidth: 70 },
-  historyHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  historyList: { gap: spacing.sm },
   historyItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm },
   list: { flexGrow: 0 },
   option: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm, paddingHorizontal: spacing.sm },

@@ -15,7 +15,7 @@ import { nallaNeramDay } from '../../features/nalla-neram/logic';
 import { todayPadhigamRecommendation } from '../../features/padhigam/data';
 import ObservanceIcon from '../components/ObservanceIcon';
 import PlacePicker from '../components/PlacePicker';
-import { AppText, Card, Chip, IconBadge, useBottomInset } from '../components/ui';
+import { AppText, Card, Chip, IconBadge, SectionHeader, useBottomInset } from '../components/ui';
 import { useLang } from '../hooks/useLang';
 import { useNow } from '../hooks/useNow';
 import { usePlace } from '../hooks/usePlace';
@@ -72,7 +72,7 @@ export default function HomeScreen() {
   const livePreview: Partial<Record<string, string>> = {
     'nalla-neram': `${todayStar} · ${todayTithi}`,
     'nalla-naal': todayPaksha,
-    'viratha-naatkal': todayViratham ? tr(SPECIAL_DAYS[todayViratham.id]) : todayTithi,
+    'viratha-naatkal': todayViratham ? tr(SPECIAL_DAYS[todayViratham.id]) : undefined,
     'rasi-palan': birthRashi !== null ? tr(RASHIS[birthRashi]) : tr(RASHIS[day.moonRashi[0].index]),
     padhigam: tr(todayPadhigam.padhigam.title),
   };
@@ -80,29 +80,32 @@ export default function HomeScreen() {
   const openFeature = (f: FeatureTile) => {
     if (!f.route) return;
     if (f.route === 'NallaNaal') {
-      navigation.navigate('NallaNaal', f.params);
+      navigation.navigate('NallaNaal', f.params ?? { initialFilter: 'all' });
     } else {
       navigation.navigate(f.route);
     }
   };
 
-  const hasTrailingSingle = FEATURES.length % 2 === 1;
-  const gridTiles = hasTrailingSingle ? FEATURES.slice(0, -1) : FEATURES;
-  const bannerTile: FeatureTile | null = hasTrailingSingle ? FEATURES[FEATURES.length - 1] : null;
+  const dailyFeatures = FEATURES.filter((f) => f.group === 'daily');
+  const toolFeatures = FEATURES.filter((f) => f.group === 'tools');
+  const gridTiles = dailyFeatures.filter((f) => f.id !== 'padhigam');
+  const bannerTile: FeatureTile | null = dailyFeatures.find((f) => f.id === 'padhigam') ?? null;
 
   return (
     <ScrollView contentContainerStyle={[styles.container, { paddingBottom: bottomInset }]}>
       <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('home.viewDay')}
         onPress={() => navigation.navigate('NallaNeram')}
         style={({ pressed }) => pressed && styles.pressed}
       >
         <Card variant="hero" style={styles.heroCard}>
           <View style={styles.heroHeader}>
             <AppText bold size={19} color={colors.heroText}>
-              {tr(TAMIL_MONTHS[tamil.month])} {tamil.day} · {tr(WEEKDAYS[day.weekday])}
+              {tr(TAMIL_YEARS[tamil.yearIndex])} · {tr(TAMIL_MONTHS[tamil.month])} {tamil.day} · {tr(WEEKDAYS[day.weekday])}
             </AppText>
             <View style={styles.heroSubRow}>
-              <PlacePicker variant="hero" prefixText={`${tr(TAMIL_YEARS[tamil.yearIndex])} · `} />
+              <PlacePicker variant="hero" />
               <View style={styles.ctaPill}>
                 <AppText size={11} bold color={colors.heroAccent}>
                   {t('home.viewDay')}
@@ -142,9 +145,6 @@ export default function HomeScreen() {
               <AppText bold size={13} color={colors.heroText}>
                 {range(day.rahu)}
               </AppText>
-              <AppText size={11} color={colors.heroMuted}>
-                {tn('date.sunrise')} {clock(day.panchang.sunrise)}
-              </AppText>
             </View>
           </View>
 
@@ -155,7 +155,7 @@ export default function HomeScreen() {
                   key={h.id}
                   style={[
                     styles.heroChip,
-                    { backgroundColor: h.kind === 'govt' ? '#1E3A8A' : '#115E59' },
+                    { backgroundColor: h.kind === 'govt' ? colors.holidayGovt : colors.holidayOffice },
                   ]}
                 >
                   <MaterialCommunityIcons
@@ -210,7 +210,7 @@ export default function HomeScreen() {
                 </AppText>
                 {preview ? (
                   <View style={[styles.tileBadge, { backgroundColor: f.tintBg }]}>
-                    <AppText size={11} bold color={f.tint} numberOfLines={1}>
+                    <AppText size={11} bold color={colors.primaryDark} numberOfLines={1}>
                       {preview}
                     </AppText>
                   </View>
@@ -242,6 +242,31 @@ export default function HomeScreen() {
             <MaterialCommunityIcons name="chevron-right" size={24} color={colors.primary} />
           </Card>
         </Pressable>
+      ) : null}
+
+      {toolFeatures.length > 0 ? (
+        <>
+          <SectionHeader icon="view-grid-outline" title={t('home.toolsTitle')} />
+          <View style={styles.toolsGrid}>
+            {toolFeatures.map((f) => (
+              <Pressable
+                key={f.id}
+                accessibilityRole="button"
+                accessibilityState={{ disabled: f.route === null }}
+                disabled={f.route === null}
+                onPress={() => openFeature(f)}
+                style={({ pressed }) => [styles.toolCell, pressed && styles.pressed]}
+              >
+                <Card style={[styles.toolTile, f.route === null && styles.disabled]}>
+                  <IconBadge icon={f.icon} color={f.tint} bg={f.tintBg} size={38} />
+                  <AppText bold size={12} color={colors.primaryDark} center numberOfLines={2}>
+                    {tr(f.title)}
+                  </AppText>
+                </Card>
+              </Pressable>
+            ))}
+          </View>
+        </>
       ) : null}
     </ScrollView>
   );
@@ -308,5 +333,8 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   bannerCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  toolsGrid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -spacing.xs },
+  toolCell: { width: '33.333%', padding: spacing.xs },
+  toolTile: { alignItems: 'center', gap: 6, paddingVertical: spacing.sm + 2, paddingHorizontal: spacing.xs },
   disabled: { opacity: 0.6 },
 });

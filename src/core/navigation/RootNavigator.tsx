@@ -12,6 +12,7 @@ import PoruthamScreen from '../../features/porutham/screens/PoruthamScreen';
 import RasiPalanScreen from '../../features/rasi-palan/screens/RasiPalanScreen';
 import VastuNavigator from '../../features/vastu/navigation/VastuNavigator';
 import HomeScreen from '../screens/HomeScreen';
+import ProfileScreen from '../screens/ProfileScreen';
 import SettingsScreen from '../screens/SettingsScreen';
 import { colors } from '../theme';
 import { headerStyle } from './headerStyle';
@@ -57,6 +58,7 @@ export default function RootNavigator() {
           })}
         />
         <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: t('settings.title') }} />
+        <Stack.Screen name="Profile" component={ProfileScreen} options={{ title: t('profile.title') }} />
         <Stack.Screen name="Vastu" component={VastuNavigator} options={{ headerShown: false }} />
         <Stack.Screen name="NallaNeram" component={NallaNeramScreen} options={{ title: t('title', { ns: 'nallaNeram' }) }} />
         <Stack.Screen

@@ -23,6 +23,15 @@ export const colors = {
   badBg: '#FDECEC',
   neutral: '#8D7B68',
   neutralBg: '#F4EFE8',
+  heroAlertBg: '#5C1111',
+  heroDivider: '#913838',
+  holidayGovt: '#1E3A8A',
+  holidayOffice: '#115E59',
+  timelineYama: '#E07A5F',
+  timelineKuligai: '#D96B52',
+  rose: '#AD1457',
+  saffron: '#8D4B0A',
+  indigo: '#6D28D9',
 };
 
 export const fonts = {

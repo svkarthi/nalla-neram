@@ -177,12 +177,12 @@ export default function BirthStarScreen() {
           </AppText>
         </View>
 
-        <Button title={t('saveProfile')} icon="content-save-outline" onPress={saveToProfile} />
-        {savedMsg ? (
-          <AppText size={13} bold color="#A5F3AC">
-            ✓ {t('saved')}
-          </AppText>
-        ) : null}
+        <Button
+          title={savedMsg ? t('saved') : t('saveProfile')}
+          icon={savedMsg ? 'check-circle-outline' : 'content-save-outline'}
+          disabled={savedMsg}
+          onPress={saveToProfile}
+        />
       </Card>
 
       <AppText size={12} color={colors.muted}>

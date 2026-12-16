@@ -22,6 +22,8 @@ const en: Translation = {
     allTraditions: 'All Deities',
     bySaint: 'By Saint (Naalvar)',
     allSaints: 'All Saints',
+    button: 'Filters',
+    done: 'Done',
   },
   list: {
     versesCount: '{{count}} verses',
@@ -57,6 +59,7 @@ const en: Translation = {
     recitedHint: 'Tap again to undo',
     closingInvocation: 'Thiruchitrambalam',
     notFound: 'Padhigam not found.',
+    more: 'More',
   },
 };
 

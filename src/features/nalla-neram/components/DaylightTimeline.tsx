@@ -49,8 +49,8 @@ export default function DaylightTimeline({ day, place, nowMs }: Props) {
   ];
   const avoidIntervals: { key: string; interval: Interval; color: string }[] = [
     { key: 'rahu', interval: day.rahu, color: colors.bad },
-    { key: 'yama', interval: day.yama, color: colors.bad },
-    { key: 'kuligai', interval: day.kuligai, color: '#D96B52' },
+    { key: 'yama', interval: day.yama, color: colors.timelineYama },
+    { key: 'kuligai', interval: day.kuligai, color: colors.timelineKuligai },
   ];
 
   const goodSegments: Segment[] = goodIntervals
@@ -101,7 +101,7 @@ export default function DaylightTimeline({ day, place, nowMs }: Props) {
         </View>
       </View>
 
-      <View style={styles.trackWrap}>
+      <View style={styles.trackWrap} accessible accessibilityLabel={t('timeline.title')}>
         <View style={styles.track}>
           {goodSegments.map((seg) => (
             <View

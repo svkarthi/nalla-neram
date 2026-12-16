@@ -1,14 +1,18 @@
 import Constants from 'expo-constants';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { SPECIAL_DAYS } from '../astro/names';
+import { NAKSHATRAS, RASHIS, SPECIAL_DAYS } from '../astro/names';
 import type { SpecialId } from '../astro/specialDays';
 import ObservanceIcon, { OBSERVANCE_COLOR } from '../components/ObservanceIcon';
 import { AppText, Button, Card, SectionHeader, Segmented, useBottomInset } from '../components/ui';
 import { useLang } from '../hooks/useLang';
 import { usePlace } from '../hooks/usePlace';
 import type { Lang } from '../i18n';
+import type { RootStackParamList } from '../navigation/types';
 import { resetAll } from '../store/actions';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { setLanguage, setReminderDays, setReminders, setVoice } from '../store/settingsSlice';
@@ -23,7 +27,15 @@ export default function SettingsScreen() {
   const place = usePlace();
   const { language, voice, reminders, reminderDays: storedReminderDays } = useAppSelector((s) => s.settings);
   const reminderDays = storedReminderDays ?? [];
+  const birthNakshatra = useAppSelector((s) => s.profile.birthNakshatra);
   const birthRashi = useAppSelector((s) => s.profile.birthRashi);
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const profileSummary = [
+    birthNakshatra !== null ? tr(NAKSHATRAS[birthNakshatra]) : null,
+    birthRashi !== null ? tr(RASHIS[birthRashi]) : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
   const bottomInset = useBottomInset();
 
   const toggleReminders = async (v: boolean) => {
@@ -62,6 +74,29 @@ export default function SettingsScreen() {
 
   return (
     <ScrollView contentContainerStyle={[styles.container, { paddingBottom: bottomInset }]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('profile.title')}
+        onPress={() => {
+          hapticTap();
+          navigation.navigate('Profile');
+        }}
+        style={({ pressed }) => pressed && { opacity: 0.85 }}
+      >
+        <Card style={styles.profileCard}>
+          <MaterialCommunityIcons name="star-four-points-outline" size={22} color={colors.primary} />
+          <View style={styles.flex}>
+            <AppText bold size={14} color={colors.primaryDark}>
+              {t('profile.title')}
+            </AppText>
+            <AppText size={12} color={colors.muted} numberOfLines={1}>
+              {profileSummary || t('profile.hint')}
+            </AppText>
+          </View>
+          <MaterialCommunityIcons name="chevron-right" size={22} color={colors.primary} />
+        </Card>
+      </Pressable>
+
       <Card style={styles.gap}>
         <SectionHeader icon="translate" title={t('settings.language')} />
         <Segmented<Lang>
@@ -156,6 +191,7 @@ const styles = StyleSheet.create({
   container: { padding: spacing.md, gap: spacing.md, backgroundColor: colors.bg },
   gap: { gap: spacing.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  profileCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: 12 },
   flex: { flex: 1 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
   dayChip: {

@@ -10,6 +10,12 @@ const en: Translation = {
     delete: 'Delete',
     share: 'Share',
     degrees: '{{value}}°',
+    previous: 'Previous',
+    next: 'Next',
+    info: 'Info',
+    close: 'Close',
+    show: 'Show',
+    hide: 'Hide',
   },
   home: {
     title: 'Nalla Neram',
@@ -18,6 +24,7 @@ const en: Translation = {
     openSettings: 'Settings',
     back: 'Home',
     viewDay: 'View full day ›',
+    toolsTitle: 'More tools',
   },
   place: {
     choose: 'Choose a city',
@@ -28,6 +35,14 @@ const en: Translation = {
   datetime: {
     nextDay: 'next day',
     today: 'Today',
+  },
+  profile: {
+    title: 'Birth details',
+    hint: 'Choose them to include Tarabalam and Chandrabalam.',
+    nakshatra: 'Birth nakshatra',
+    rashi: 'Birth rashi',
+    clear: 'Clear selection',
+    edit: 'Edit',
   },
   settings: {
     title: 'Settings',

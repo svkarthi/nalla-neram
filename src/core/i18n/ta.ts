@@ -6,6 +6,12 @@ const ta = {
     delete: 'நீக்கு',
     share: 'பகிர்',
     degrees: '{{value}}°',
+    previous: 'முந்தையது',
+    next: 'அடுத்தது',
+    info: 'தகவல்',
+    close: 'மூடு',
+    show: 'காட்டு',
+    hide: 'மறை',
   },
   home: {
     title: 'நல்ல நேரம்',
@@ -14,6 +20,7 @@ const ta = {
     openSettings: 'அமைப்புகள்',
     back: 'முகப்பு',
     viewDay: 'முழு விவரம் பார்க்க ›',
+    toolsTitle: 'மேலும் கருவிகள்',
   },
   place: {
     choose: 'நகரத்தைத் தேர்வு செய்க',
@@ -24,6 +31,14 @@ const ta = {
   datetime: {
     nextDay: 'மறுநாள்',
     today: 'இன்று',
+  },
+  profile: {
+    title: 'ஜன்ம விவரம்',
+    hint: 'தேர்வு செய்தால் தாராபலம், சந்திரபலம் கணக்கில் சேர்க்கப்படும்.',
+    nakshatra: 'ஜன்ம நட்சத்திரம்',
+    rashi: 'ஜன்ம ராசி',
+    clear: 'தேர்வை நீக்கு',
+    edit: 'திருத்து',
   },
   settings: {
     title: 'அமைப்புகள்',

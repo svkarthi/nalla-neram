@@ -37,6 +37,7 @@ const en: typeof ta = {
     declinationApplied: 'Declination of {{deg}}° applied.',
     speakFacing: 'You are facing {{zone}}.',
     declination: 'Magnetic declination (°)',
+    advanced: 'Advanced calibration',
     declinationHint: 'Difference between magnetic and true north. Roughly 0° to 2° in Tamil Nadu. Leave at 0 if unsure.',
   },
   guide: {

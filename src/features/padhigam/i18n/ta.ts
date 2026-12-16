@@ -18,6 +18,8 @@ const ta = {
     allTraditions: 'அனைத்து தெய்வங்கள்',
     bySaint: 'அருளியவர் (நால்வர்)',
     allSaints: 'அனைவர்',
+    button: 'வடிகட்டி',
+    done: 'முடிந்தது',
   },
   list: {
     versesCount: '{{count}} பாடல்கள்',
@@ -53,6 +55,7 @@ const ta = {
     recitedHint: 'மீண்டும் தொட அழிக்கலாம்',
     closingInvocation: 'திருச்சிற்றம்பலம்',
     notFound: 'பதிகம் கிடைக்கவில்லை.',
+    more: 'மேலும்',
   },
 };
 

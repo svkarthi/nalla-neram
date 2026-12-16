@@ -6,26 +6,30 @@ import { pakshaOf } from '@core/astro/panchang';
 import type { SpecialId } from '@core/astro/specialDays';
 import type { Place } from '@core/astro/sunrise';
 import { addDays, formatClock } from '@core/astro/time';
+import { NavigationContext } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import BottomSheet from '@core/components/BottomSheet';
+import ExpandableSection from '@core/components/ExpandableSection';
 import ObservanceIcon, { MUHURTHAM_COLOR, MuhurthamIcon, OBSERVANCE_COLOR, primaryObservance } from '@core/components/ObservanceIcon';
 import PlacePicker from '@core/components/PlacePicker';
-import { AppText, Button, Card, Chip, Segmented, Stepper, useBottomInset } from '@core/components/ui';
+import { AppText, Button, Card, Chip, EmptyState, PillButton, Segmented, Stepper, useBottomInset } from '@core/components/ui';
 import { useLang } from '@core/hooks/useLang';
 import { useNow } from '@core/hooks/useNow';
 import { usePlace } from '@core/hooks/usePlace';
+import type { RootStackParamList } from '@core/navigation/types';
 import { useAppDispatch, useAppSelector } from '@core/store/hooks';
-import { setBirthNakshatra, setBirthRashi } from '@core/store/profileSlice';
 import { setReminderDays, setReminders } from '@core/store/settingsSlice';
 import { colors, spacing } from '@core/theme';
 import { hapticSuccess, hapticTap } from '@core/utils/haptics';
 import { REMINDABLE_SPECIALS, syncReminders } from '@core/utils/reminders';
-import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { useContext, useEffect, useMemo, useState } from 'react';
+import { Alert, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, LinearTransition } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 
 import DayTimes from '../../nalla-neram/components/DayTimes';
 import { nallaNeramDay } from '../../nalla-neram/logic';
+import DayCardSkeleton from '../components/DayCardSkeleton';
 import { PURPOSES, PURPOSE_BY_ID, type PurposeId } from '../data/purposes';
 import { judgeMonthDays, monthDays, type DayVerdict, type Grade, type MonthDay } from '../logic';
 
@@ -36,7 +40,7 @@ const GRADE_COLOR: Record<Grade, string> = {
   poor: colors.bad,
 };
 
-type FilterMode = 'all' | 'good' | 'muhurtham' | 'viratham';
+type FilterMode = 'all' | 'muhurtham' | 'viratham';
 type ViewMode = 'list' | 'calendar';
 
 /** The Nalla Neram of one day, computed only when the day is opened. */
@@ -86,13 +90,14 @@ type Props = {
   route?: { params?: { initialFilter?: FilterMode } };
 };
 
-export default function NallaNaalScreen({ route }: Props = {}) {
+function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
   const { t } = useTranslation('nallaNaal');
   const { tr } = useLang();
   const dispatch = useAppDispatch();
   const place = usePlace();
   const now = useNow(3_600_000);
   const bottomInset = useBottomInset();
+  const navigation = useContext(NavigationContext) as NativeStackNavigationProp<RootStackParamList> | undefined;
   const { birthNakshatra, birthRashi } = useAppSelector((s) => s.profile);
   const { reminders, reminderDays: storedReminderDays, language } = useAppSelector((s) => s.settings);
   const reminderDays = storedReminderDays ?? [];
@@ -149,13 +154,11 @@ export default function NallaNaalScreen({ route }: Props = {}) {
     return { y: shifted.getUTCFullYear(), m: shifted.getUTCMonth() + 1, d: shifted.getUTCDate() };
   }, [now, place.utcOffsetMin]);
 
-  const initialFilter: FilterMode = route?.params?.initialFilter ?? 'all';
   const [purposeId, setPurposeId] = useState<PurposeId>('general');
   const [cursor, setCursor] = useState<{ y: number; m: number } | null>(null);
   const [filter, setFilter] = useState<FilterMode>(initialFilter);
   const [viewMode, setViewMode] = useState<ViewMode>('list');
   const [expanded, setExpanded] = useState<number | null>(null);
-  const [personalise, setPersonalise] = useState(false);
 
   const month = cursor ?? { y: todayLocal.y, m: todayLocal.m };
   const shiftMonth = (delta: number) => {
@@ -198,7 +201,6 @@ export default function NallaNaalScreen({ route }: Props = {}) {
 
   const visible = useMemo(() => {
     if (verdicts === null) return [];
-    if (filter === 'good') return verdicts.filter((v) => v.score >= 60);
     if (filter === 'muhurtham') return verdicts.filter((v) => muhurthamDaySet.has(v.date.d));
     if (filter === 'viratham') return verdicts.filter((v) => v.specials.some((s) => s.id !== 'karinaal'));
     return verdicts;
@@ -390,58 +392,46 @@ export default function NallaNaalScreen({ route }: Props = {}) {
       <View style={styles.topBar}>
         <PlacePicker />
         <View style={styles.topActions}>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => openReminderSheet()}
-            style={({ pressed }) => [
-              styles.remindBtn,
-              activeReminderSet.size > 0 && styles.remindBtnActive,
-              pressed && { opacity: 0.8 },
-            ]}
-          >
-            <MaterialCommunityIcons
-              name={activeReminderSet.size > 0 ? 'bell-ring-outline' : 'bell-plus-outline'}
-              size={15}
-              color={activeReminderSet.size > 0 ? '#fff' : colors.primary}
-            />
-            <AppText size={12} bold color={activeReminderSet.size > 0 ? '#fff' : colors.primaryDark}>
-              {activeReminderSet.size > 0
+          <PillButton
+            icon={activeReminderSet.size > 0 ? 'bell-ring-outline' : 'bell-plus-outline'}
+            active={activeReminderSet.size > 0}
+            label={
+              activeReminderSet.size > 0
                 ? `${t('reminders.button')} (${activeReminderSet.size})`
-                : t('reminders.button')}
-            </AppText>
-          </Pressable>
+                : t('reminders.button')
+            }
+            onPress={() => openReminderSheet()}
+          />
           <View style={styles.viewToggle}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ selected: viewMode === 'list' }}
-            onPress={() => setViewMode('list')}
-            style={[styles.viewBtn, viewMode === 'list' && styles.viewBtnActive]}
-          >
-            <MaterialCommunityIcons
-              name="format-list-bulleted"
-              size={16}
-              color={viewMode === 'list' ? '#fff' : colors.primaryDark}
-            />
-            <AppText size={12} bold={viewMode === 'list'} color={viewMode === 'list' ? '#fff' : colors.primaryDark}>
-              {t('viewList')}
-            </AppText>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ selected: viewMode === 'calendar' }}
-            onPress={() => setViewMode('calendar')}
-            style={[styles.viewBtn, viewMode === 'calendar' && styles.viewBtnActive]}
-          >
-            <MaterialCommunityIcons
-              name="calendar-month-outline"
-              size={16}
-              color={viewMode === 'calendar' ? '#fff' : colors.primaryDark}
-            />
-            <AppText size={12} bold={viewMode === 'calendar'} color={viewMode === 'calendar' ? '#fff' : colors.primaryDark}>
-              {t('viewCalendar')}
-            </AppText>
-          </Pressable>
-        </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('viewList')}
+              accessibilityState={{ selected: viewMode === 'list' }}
+              hitSlop={8}
+              onPress={() => setViewMode('list')}
+              style={[styles.viewBtn, viewMode === 'list' && styles.viewBtnActive]}
+            >
+              <MaterialCommunityIcons
+                name="format-list-bulleted"
+                size={17}
+                color={viewMode === 'list' ? '#fff' : colors.primaryDark}
+              />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('viewCalendar')}
+              accessibilityState={{ selected: viewMode === 'calendar' }}
+              hitSlop={8}
+              onPress={() => setViewMode('calendar')}
+              style={[styles.viewBtn, viewMode === 'calendar' && styles.viewBtnActive]}
+            >
+              <MaterialCommunityIcons
+                name="calendar-month-outline"
+                size={17}
+                color={viewMode === 'calendar' ? '#fff' : colors.primaryDark}
+              />
+            </Pressable>
+          </View>
         </View>
       </View>
 
@@ -489,94 +479,38 @@ export default function NallaNaalScreen({ route }: Props = {}) {
         onChange={setFilter}
         options={[
           { value: 'all', label: t('filterAll') },
-          { value: 'good', label: t('filterGood') },
           { value: 'muhurtham', label: t('filterMuhurtham') },
           { value: 'viratham', label: t('filterViratham') },
         ]}
       />
 
       {filter !== 'viratham' ? (
-        <Card style={styles.profileCard}>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => setPersonalise((v) => !v)}
-            style={styles.row}
-          >
-            <MaterialCommunityIcons name="star-four-points-outline" size={18} color={colors.primary} />
-            <AppText bold size={13} color={colors.primaryDark} style={styles.flex} numberOfLines={1}>
-              {profileSummary ? profileSummary : t('profile.title')}
-            </AppText>
-            <AppText size={12} bold color={colors.primary}>
-              {personalise ? t('profile.hide') : t('profile.show')}
-            </AppText>
-            <MaterialCommunityIcons
-              name={personalise ? 'chevron-up' : 'chevron-down'}
-              size={18}
-              color={colors.primary}
-            />
-          </Pressable>
-          {personalise ? (
-            <View style={styles.gap}>
-              <AppText size={12} color={colors.muted}>
-                {t('profile.hint')}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${t('profile.title')} — ${t('profile.edit')}`}
+          onPress={() => {
+            hapticTap();
+            navigation?.navigate('Profile');
+          }}
+          style={({ pressed }) => pressed && { opacity: 0.85 }}
+        >
+          <Card style={styles.profileCard}>
+            <View style={styles.row}>
+              <MaterialCommunityIcons name="star-four-points-outline" size={18} color={colors.primary} />
+              <AppText bold size={13} color={colors.primaryDark} style={styles.flex} numberOfLines={1}>
+                {profileSummary ? profileSummary : t('profile.title')}
               </AppText>
-              <AppText bold size={13}>
-                {t('profile.nakshatra')}
+              <AppText size={12} bold color={colors.primary}>
+                {t('profile.edit')}
               </AppText>
-              <View style={styles.wrap}>
-                {NAKSHATRAS.map((n, i) => (
-                  <Pressable
-                    key={i}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: birthNakshatra === i }}
-                    onPress={() => dispatch(setBirthNakshatra(birthNakshatra === i ? null : i))}
-                  >
-                    <Chip
-                      label={tr(n)}
-                      color={birthNakshatra === i ? colors.primary : colors.neutral}
-                      style={birthNakshatra === i ? styles.chipOn : undefined}
-                      textStyle={birthNakshatra === i ? styles.chipOnText : undefined}
-                    />
-                  </Pressable>
-                ))}
-              </View>
-              <AppText bold size={13}>
-                {t('profile.rashi')}
-              </AppText>
-              <View style={styles.wrap}>
-                {RASHIS.map((r, i) => (
-                  <Pressable
-                    key={i}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: birthRashi === i }}
-                    onPress={() => dispatch(setBirthRashi(birthRashi === i ? null : i))}
-                  >
-                    <Chip
-                      label={tr(r)}
-                      color={birthRashi === i ? colors.primary : colors.neutral}
-                      style={birthRashi === i ? styles.chipOn : undefined}
-                      textStyle={birthRashi === i ? styles.chipOnText : undefined}
-                    />
-                  </Pressable>
-                ))}
-              </View>
-              {birthNakshatra !== null || birthRashi !== null ? (
-                <Button
-                  title={t('profile.clear')}
-                  variant="outline"
-                  onPress={() => {
-                    dispatch(setBirthNakshatra(null));
-                    dispatch(setBirthRashi(null));
-                  }}
-                />
-              ) : null}
+              <MaterialCommunityIcons name="chevron-right" size={18} color={colors.primary} />
             </View>
-          ) : null}
-        </Card>
+          </Card>
+        </Pressable>
       ) : null}
 
       {verdicts === null ? (
-        <ActivityIndicator color={colors.primary} size="large" />
+        <DayCardSkeleton />
       ) : viewMode === 'calendar' ? (
         <>
           <Card style={styles.gap}>
@@ -610,7 +544,6 @@ export default function NallaNaalScreen({ route }: Props = {}) {
               {verdicts.map((v) => {
                 const matched =
                   filter === 'all' ||
-                  (filter === 'good' && v.score >= 60) ||
                   (filter === 'muhurtham' && muhurthamDaySet.has(v.date.d)) ||
                   (filter === 'viratham' && v.specials.some((s) => s.id !== 'karinaal'));
                 const gradeColor = GRADE_COLOR[v.grade];
@@ -656,42 +589,55 @@ export default function NallaNaalScreen({ route }: Props = {}) {
                 );
               })}
             </View>
-            <View style={styles.obsLegend}>
-              <View style={styles.legendItem}>
-                <MuhurthamIcon size={18} />
-                <AppText size={10} color={colors.muted}>
-                  {t('filterMuhurtham')}
-                </AppText>
-              </View>
-              {(
-                [
-                  { id: 'pradosham', label: SPECIAL_DAYS.pradosham },
-                  { id: 'ekadashi', label: SPECIAL_DAYS.ekadashi },
-                  { id: 'vinayakaChaturthi', label: { ta: 'சதுர்த்தி', en: 'Chaturthi' } },
-                  { id: 'shashti', label: SPECIAL_DAYS.shashti },
-                  { id: 'pournami', label: SPECIAL_DAYS.pournami },
-                  { id: 'amavasai', label: SPECIAL_DAYS.amavasai },
-                ] as const
-              ).map((item) => (
-                <View key={item.id} style={styles.legendItem}>
-                  <ObservanceIcon id={item.id} size={18} />
+            <ExpandableSection
+              title={t('calendarLegend')}
+              icon="shape-outline"
+              defaultOpen={false}
+              color={colors.muted}
+              bg={colors.surface}
+            >
+              <View style={styles.obsLegend}>
+                <View style={styles.legendItem}>
+                  <MuhurthamIcon size={18} />
                   <AppText size={10} color={colors.muted}>
-                    {tr(item.label)}
+                    {t('filterMuhurtham')}
                   </AppText>
                 </View>
-              ))}
-            </View>
+                {(
+                  [
+                    { id: 'pradosham', label: SPECIAL_DAYS.pradosham },
+                    { id: 'ekadashi', label: SPECIAL_DAYS.ekadashi },
+                    { id: 'vinayakaChaturthi', label: { ta: 'சதுர்த்தி', en: 'Chaturthi' } },
+                    { id: 'shashti', label: SPECIAL_DAYS.shashti },
+                    { id: 'pournami', label: SPECIAL_DAYS.pournami },
+                    { id: 'amavasai', label: SPECIAL_DAYS.amavasai },
+                  ] as const
+                ).map((item) => (
+                  <View key={item.id} style={styles.legendItem}>
+                    <ObservanceIcon id={item.id} size={18} />
+                    <AppText size={10} color={colors.muted}>
+                      {tr(item.label)}
+                    </AppText>
+                  </View>
+                ))}
+              </View>
+            </ExpandableSection>
           </Card>
           {selectedVerdict ? renderCard(selectedVerdict, true) : null}
         </>
       ) : visible.length === 0 ? (
-        <AppText color={colors.muted} center>
-          {filter === 'viratham'
-            ? t('noVirathamDays')
-            : filter === 'muhurtham'
-              ? t('noMuhurthamDays')
-              : t('noGoodDays')}
-        </AppText>
+        <EmptyState
+          icon="calendar-remove-outline"
+          message={
+            filter === 'viratham'
+              ? t('noVirathamDays')
+              : filter === 'muhurtham'
+                ? t('noMuhurthamDays')
+                : t('noGoodDays')
+          }
+          actionLabel={filter === 'all' ? undefined : t('filterAll')}
+          onAction={filter === 'all' ? undefined : () => setFilter('all')}
+        />
       ) : (
         visible.map((v) => renderCard(v))
       )}
@@ -764,25 +710,17 @@ export default function NallaNaalScreen({ route }: Props = {}) {
   );
 }
 
+
+/** Keyed by route param so changing the requested initial filter resets screen state. */
+export default function NallaNaalScreen({ route }: Props = {}) {
+  const initialFilter: FilterMode = route?.params?.initialFilter ?? 'all';
+  return <NallaNaalContent key={initialFilter} initialFilter={initialFilter} />;
+}
+
 const styles = StyleSheet.create({
   container: { padding: spacing.md, gap: spacing.sm + 4, backgroundColor: colors.bg },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: spacing.sm },
   topActions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  remindBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.card,
-  },
-  remindBtnActive: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-  },
   dateTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -839,11 +777,10 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   viewBtn: {
-    flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    justifyContent: 'center',
+    width: 32,
+    height: 32,
     borderRadius: 999,
   },
   viewBtnActive: { backgroundColor: colors.primary },
@@ -879,8 +816,6 @@ const styles = StyleSheet.create({
   dateBox: { width: 66, paddingVertical: 4, paddingHorizontal: 4, borderRadius: 12, alignItems: 'center' },
   badge: { alignItems: 'flex-end', maxWidth: '44%' },
   noMargin: { marginRight: 0, marginBottom: 2 },
-  chipOn: { backgroundColor: colors.primary },
-  chipOnText: { color: '#fff' },
   legendRow: { flexDirection: 'row', justifyContent: 'center', gap: spacing.md },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   dot: { width: 8, height: 8, borderRadius: 4 },

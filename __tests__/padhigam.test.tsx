@@ -358,6 +358,7 @@ describe('Padhigam screens render & interact', () => {
     expect(store.getState().padhigam.fontSize).toBe(beforeSize + 1);
 
     expect(store.getState().padhigam.nightMode).toBe(false);
+    await fireEvent.press(screen.getByLabelText('மேலும்'));
     await fireEvent.press(screen.getByLabelText('இரவு வாசிப்பு'));
     expect(store.getState().padhigam.nightMode).toBe(true);
 

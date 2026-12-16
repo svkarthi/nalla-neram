@@ -29,7 +29,7 @@ export default function PadhigamNavigator() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t('home.back', { ns: 'translation' })}
-              onPress={() => root.navigate('Home')}
+              onPress={() => (root.canGoBack() ? root.goBack() : root.navigate('Home'))}
               hitSlop={12}
               style={({ pressed }) => ({ paddingRight: 12, opacity: pressed ? 0.65 : 1 })}
             >

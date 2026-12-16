@@ -14,6 +14,8 @@ export type FeatureTile = {
   route: Exclude<keyof RootStackParamList, 'Home' | 'Settings'> | null;
   /** Optional route params when opening `route` (e.g. pre-filtering NallaNaal to Viratham). */
   params?: RootStackParamList['NallaNaal'];
+  /** Daily essentials are shown first; occasional tools live in a secondary group. */
+  group: 'daily' | 'tools';
 };
 
 /** Everything shown on the home screen, in display order. */
@@ -26,6 +28,7 @@ export const FEATURES: FeatureTile[] = [
     title: { ta: 'நல்ல நேரம்', en: 'Nalla Neram' },
     description: { ta: 'ராகு காலம் & பஞ்சாங்கம்', en: 'Rahu Kalam & Panchangam' },
     route: 'NallaNeram',
+    group: 'daily',
   },
   {
     id: 'nalla-naal',
@@ -35,6 +38,7 @@ export const FEATURES: FeatureTile[] = [
     title: { ta: 'நல்ல நாள்', en: 'Nalla Naal' },
     description: { ta: 'முகூர்த்தம் & சுப நாட்கள்', en: 'Muhurtham & auspicious days' },
     route: 'NallaNaal',
+    group: 'daily',
   },
   {
     id: 'viratha-naatkal',
@@ -45,6 +49,7 @@ export const FEATURES: FeatureTile[] = [
     description: { ta: 'பௌர்ணமி, பிரதோஷம் & அலர்ட்', en: 'Pournami, Pradosham & alerts' },
     route: 'NallaNaal',
     params: { initialFilter: 'viratham' },
+    group: 'daily',
   },
   {
     id: 'rasi-palan',
@@ -54,6 +59,7 @@ export const FEATURES: FeatureTile[] = [
     title: { ta: 'இராசி பலன்', en: 'Rasi Palan' },
     description: { ta: 'இன்றைய 12 ராசி பலன்கள்', en: 'Daily 12-Rashi horoscope' },
     route: 'RasiPalan',
+    group: 'daily',
   },
   {
     id: 'vastu',
@@ -63,6 +69,7 @@ export const FEATURES: FeatureTile[] = [
     title: { ta: 'வாஸ்து', en: 'Vastu' },
     description: { ta: 'திசைகாட்டி & வீட்டு வரைபடம்', en: 'Compass & floor-plan score' },
     route: 'Vastu',
+    group: 'tools',
   },
   {
     id: 'porutham',
@@ -72,6 +79,7 @@ export const FEATURES: FeatureTile[] = [
     title: { ta: 'திருமணப் பொருத்தம்', en: '10 Porutham' },
     description: { ta: '10 நட்சத்திரப் பொருத்தம்', en: '10-point marriage match' },
     route: 'Porutham',
+    group: 'tools',
   },
   {
     id: 'birth-star',
@@ -81,6 +89,7 @@ export const FEATURES: FeatureTile[] = [
     title: { ta: 'ஜன்ம நட்சத்திரம்', en: 'Birth Star' },
     description: { ta: 'நட்சத்திரம், ராசி & லக்னம்', en: 'Star, Rashi & Lagna' },
     route: 'BirthStar',
+    group: 'tools',
   },
   {
     id: 'padhigam',
@@ -90,5 +99,6 @@ export const FEATURES: FeatureTile[] = [
     title: { ta: 'பதிகங்கள்', en: 'Padhigams' },
     description: { ta: 'தமிழ் வேதத் திரட்டு', en: 'Tamil devotional hymns' },
     route: 'Padhigam',
+    group: 'daily',
   },
 ];

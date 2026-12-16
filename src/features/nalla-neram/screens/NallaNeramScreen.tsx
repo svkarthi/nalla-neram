@@ -6,14 +6,14 @@ import { HOLIDAY_KIND_LABEL, holidaysOn } from '@core/astro/holidays';
 import { GREGORIAN_MONTHS, PLANETS, RASHIS, SPECIAL_DAYS, TAMIL_MONTHS, TAMIL_YEARS, WEEKDAYS } from '@core/astro/names';
 import { addDays, daysInMonth, formatClock, sameDate, toLocal, type CivilDate } from '@core/astro/time';
 import BottomSheet from '@core/components/BottomSheet';
+import ExpandableSection from '@core/components/ExpandableSection';
 import PlacePicker from '@core/components/PlacePicker';
-import { AppText, Button, Card, Chip, IconBadge, SectionHeader, Segmented, Stepper, useBottomInset } from '@core/components/ui';
+import { AppText, Button, Card, Chip, IconBadge, PillButton, Stepper, useBottomInset } from '@core/components/ui';
 import { useLang } from '@core/hooks/useLang';
 import { useNow } from '@core/hooks/useNow';
 import { usePlace } from '@core/hooks/usePlace';
 import type { RootStackParamList } from '@core/navigation/types';
-import { useAppDispatch, useAppSelector } from '@core/store/hooks';
-import { setDayPartBasis } from '@core/store/profileSlice';
+import { useAppSelector } from '@core/store/hooks';
 import { colors, spacing } from '@core/theme';
 import { hapticTap } from '@core/utils/haptics';
 import { useContext, useMemo, useState } from 'react';
@@ -31,7 +31,6 @@ export default function NallaNeramScreen() {
   const { t } = useTranslation('nallaNeram');
   const { tr } = useLang();
   const place = usePlace();
-  const dispatch = useAppDispatch();
   const basis = useAppSelector((s) => s.profile.dayPartBasis) ?? 'sun';
   const birthRashi = useAppSelector((s) => s.profile.birthRashi);
   const now = useNow();
@@ -40,7 +39,6 @@ export default function NallaNeramScreen() {
   const localNow = useMemo(() => toLocal(now, place.utcOffsetMin), [now, place.utcOffsetMin]);
   const today = localNow.date;
   const [picked, setPicked] = useState<CivilDate | null>(null);
-  const [showHoras, setShowHoras] = useState(false);
   const [jumpOpen, setJumpOpen] = useState(false);
   const [draft, setDraft] = useState<CivilDate>(today);
 
@@ -134,26 +132,12 @@ export default function NallaNeramScreen() {
       <View style={styles.topBar}>
         <PlacePicker />
         <View style={styles.topActions}>
-          <Pressable
-            accessibilityRole="button"
-            onPress={openJump}
-            style={({ pressed }) => [styles.pillBtn, pressed && { opacity: 0.7 }]}
-          >
-            <MaterialCommunityIcons name="calendar-search" size={15} color={colors.primary} />
-            <AppText size={12} color={colors.primaryDark} bold>
-              {t('date.pickDate')}
-            </AppText>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
+          <PillButton icon="calendar-search" label={t('date.pickDate')} onPress={openJump} />
+          <PillButton
+            icon="share-variant-outline"
+            label={t('common.share', { ns: 'translation' })}
             onPress={shareDay}
-            style={({ pressed }) => [styles.pillBtn, pressed && { opacity: 0.7 }]}
-          >
-            <MaterialCommunityIcons name="share-variant-outline" size={15} color={colors.primary} />
-            <AppText size={12} color={colors.primaryDark} bold>
-              {t('common.share', { ns: 'translation' })}
-            </AppText>
-          </Pressable>
+          />
         </View>
       </View>
 
@@ -200,7 +184,7 @@ export default function NallaNeramScreen() {
             {dayHolidays.map((h) => (
               <View
                 key={h.id}
-                style={[styles.sunPill, { backgroundColor: h.kind === 'govt' ? '#1E3A8A' : '#115E59' }]}
+                style={[styles.sunPill, { backgroundColor: h.kind === 'govt' ? colors.holidayGovt : colors.holidayOffice }]}
               >
                 <MaterialCommunityIcons
                   name={h.kind === 'govt' ? 'bank-outline' : 'office-building-outline'}
@@ -216,22 +200,30 @@ export default function NallaNeramScreen() {
         ) : null}
       </Card>
 
-      {status ? (
-        <Card style={[styles.statusCard, { borderColor: statusTone.border, backgroundColor: statusTone.bg }]}>
-          <AppText bold size={14} color={statusTone.fg} center>
-            {statusText}
-          </AppText>
-        </Card>
-      ) : null}
-
-      {myChandrashtama && birthRashi !== null ? (
-        <Card style={styles.alertCard}>
-          <View style={styles.row}>
-            <MaterialCommunityIcons name="alert-circle" size={18} color={colors.bad} />
-            <AppText bold size={13} color={colors.bad} style={styles.flex}>
-              {t('chandrashtama.personalAlert', { rashi: tr(RASHIS[birthRashi]), until: myChandrashtamaUntil })}
+      {status || (myChandrashtama && birthRashi !== null) ? (
+        <Card
+          style={[
+            styles.statusCard,
+            {
+              borderColor: myChandrashtama && birthRashi !== null ? colors.bad : statusTone.border,
+              backgroundColor: myChandrashtama && birthRashi !== null ? colors.badBg : statusTone.bg,
+            },
+          ]}
+        >
+          {status ? (
+            <AppText bold size={14} color={statusTone.fg} center>
+              {statusText}
             </AppText>
-          </View>
+          ) : null}
+          {status && myChandrashtama && birthRashi !== null ? <View style={styles.statusDivider} /> : null}
+          {myChandrashtama && birthRashi !== null ? (
+            <View style={styles.row}>
+              <MaterialCommunityIcons name="alert-circle" size={18} color={colors.bad} />
+              <AppText bold size={13} color={colors.bad} style={styles.flex}>
+                {t('chandrashtama.personalAlert', { rashi: tr(RASHIS[birthRashi]), until: myChandrashtamaUntil })}
+              </AppText>
+            </View>
+          ) : null}
         </Card>
       ) : null}
 
@@ -252,7 +244,7 @@ export default function NallaNeramScreen() {
       >
         <Card variant="tinted" style={styles.padhigamCard}>
           <View style={styles.row}>
-            <IconBadge icon="book-open-page-variant-outline" color="#8D4B0A" bg={colors.primaryBg} size={40} />
+            <IconBadge icon="book-open-page-variant-outline" color={colors.saffron} bg={colors.primaryBg} size={40} />
             <View style={styles.flex}>
               <View style={styles.padhigamTopRow}>
                 <AppText size={11} bold color={colors.primary}>
@@ -271,41 +263,15 @@ export default function NallaNeramScreen() {
         </Card>
       </Pressable>
 
-      <Card style={styles.gap}>
-        <AppText bold size={13} color={colors.primaryDark}>
-          {t('basis.label')}
-        </AppText>
-        <Segmented
-          value={basis}
-          onChange={(v) => dispatch(setDayPartBasis(v))}
-          options={[
-            { value: 'sun', label: t('basis.sun') },
-            { value: 'fixed', label: t('basis.fixed') },
-          ]}
-        />
-        <AppText size={12} color={colors.muted}>
-          {t('basis.hint')}
-        </AppText>
-      </Card>
-
-      <SectionHeader
-        icon="orbit"
+      <ExpandableSection
         title={t('hora.title')}
+        icon="orbit"
         color={colors.primaryDark}
         bg={colors.surface}
-        right={
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => setShowHoras((v) => !v)}
-            style={({ pressed }) => [styles.togglePill, pressed && { opacity: 0.7 }]}
-          >
-            <AppText size={12} bold color={colors.primary}>
-              {showHoras ? t('hora.hide') : t('hora.show')}
-            </AppText>
-          </Pressable>
-        }
-      />
-      {showHoras ? (
+        defaultOpen={false}
+        showLabel={t('hora.show')}
+        hideLabel={t('hora.hide')}
+      >
         <Card style={styles.gap}>
           {day.horas.map((h, i) => (
             <View key={h.start} style={styles.row}>
@@ -320,7 +286,7 @@ export default function NallaNeramScreen() {
             </View>
           ))}
         </Card>
-      ) : null}
+      </ExpandableSection>
 
       <AppText size={12} color={colors.muted}>
         {t('note')}
@@ -386,17 +352,6 @@ const styles = StyleSheet.create({
   container: { padding: spacing.md, gap: spacing.md, backgroundColor: colors.bg },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: spacing.sm },
   topActions: { flexDirection: 'row', gap: spacing.xs },
-  pillBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingVertical: 5,
-    paddingHorizontal: 10,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.card,
-  },
   heroCenter: { alignItems: 'center', gap: 6 },
   sunRow: { flexDirection: 'row', gap: spacing.sm, marginTop: 4, flexWrap: 'wrap', justifyContent: 'center' },
   sunPill: {
@@ -408,19 +363,13 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 999,
   },
-  statusCard: { borderWidth: 1.5, paddingVertical: 10 },
-  alertCard: { borderColor: colors.bad, borderWidth: 1.5, backgroundColor: colors.badBg, paddingVertical: 10 },
+  statusCard: { borderWidth: 1.5, paddingVertical: 10, gap: spacing.sm },
+  statusDivider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
   padhigamCard: { borderColor: colors.primary + '44', paddingVertical: 12 },
   padhigamTopRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   gap: { gap: spacing.sm },
   flex: { flex: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  togglePill: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-    backgroundColor: colors.primaryBg,
-  },
   noMargin: { marginRight: 0, marginBottom: 0 },
   monthGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   monthCell: {

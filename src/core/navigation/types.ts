@@ -5,9 +5,10 @@ import type { PadhigamStackParamList } from '../../features/padhigam/navigation/
 export type RootStackParamList = {
   Home: undefined;
   Settings: undefined;
+  Profile: undefined;
   Vastu: undefined;
   NallaNeram: undefined;
-  NallaNaal: { initialFilter?: 'all' | 'good' | 'muhurtham' | 'viratham' } | undefined;
+  NallaNaal: { initialFilter?: 'all' | 'muhurtham' | 'viratham' } | undefined;
   RasiPalan: undefined;
   Porutham: undefined;
   BirthStar: undefined;

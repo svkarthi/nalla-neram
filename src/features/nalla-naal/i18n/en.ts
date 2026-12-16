@@ -60,6 +60,7 @@ const en: typeof ta = {
     clear: 'Clear selection',
     show: 'Personalise',
     hide: 'Hide',
+    edit: 'Edit',
   },
   reminders: {
     button: 'Remind',
@@ -72,6 +73,7 @@ const en: typeof ta = {
     webNote: 'Selection saved! Push reminders fire on the Android / iOS mobile app.',
     denied: 'Notification permission is required for reminders.',
   },
+  calendarLegend: 'Calendar symbols',
   note: 'A guide based on common traditional rules only; traditions and regional customs differ. For important events such as marriage or house-warming, confirm with an experienced astrologer or priest.',
 };
 

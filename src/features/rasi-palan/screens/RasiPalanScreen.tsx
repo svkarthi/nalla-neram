@@ -12,6 +12,7 @@ import { colors, spacing } from '@core/theme';
 import { hapticTap } from '@core/utils/haptics';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 
 import { rasiPalanForDay, type PalanTone, type RasiPalanEntry } from '../logic';
@@ -103,20 +104,21 @@ export default function RasiPalanScreen() {
         const isOpen = expandedRashi === entry.rashi;
         const toneColor = TONE_COLOR[entry.tone];
         return (
-          <Pressable
+          <Card
             key={entry.rashi}
-            accessibilityRole="button"
-            onPress={() => {
-              hapticTap();
-              setExpandedRashi(isOpen ? null : entry.rashi);
-            }}
+            style={[
+              styles.rashiCard,
+              isMine && styles.mineCard,
+              entry.isChandrashtama && !isMine && styles.cautionCard,
+            ]}
           >
-            <Card
-              style={[
-                styles.rashiCard,
-                isMine && styles.mineCard,
-                entry.isChandrashtama && !isMine && styles.cautionCard,
-              ]}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ expanded: isOpen }}
+              onPress={() => {
+                hapticTap();
+                setExpandedRashi(isOpen ? null : entry.rashi);
+              }}
             >
               <View style={styles.cardHeader}>
                 <IconBadge
@@ -152,7 +154,7 @@ export default function RasiPalanScreen() {
               </View>
 
               {isOpen ? (
-                <>
+                <Animated.View entering={FadeInDown.duration(200)} style={styles.expandedBody}>
                   <AppText size={14} color={colors.text}>
                     {tr(entry.summary)}
                   </AppText>
@@ -190,45 +192,53 @@ export default function RasiPalanScreen() {
                       </AppText>
                     </View>
                   </View>
-
-                  <View style={styles.footerRow}>
-                    {!isMine ? (
-                      <Pressable
-                        accessibilityRole="button"
-                        onPress={() => {
-                          hapticTap();
-                          dispatch(setBirthRashi(entry.rashi));
-                        }}
-                        style={({ pressed }) => [styles.actionBtn, pressed && { opacity: 0.7 }]}
-                      >
-                        <MaterialCommunityIcons name="star-outline" size={14} color={colors.primary} />
-                        <AppText size={12} bold color={colors.primary}>
-                          {t('setMine')}
-                        </AppText>
-                      </Pressable>
-                    ) : (
-                      <View />
-                    )}
-                    <Pressable
-                      accessibilityRole="button"
-                      onPress={() => {
-                        hapticTap();
-                        shareEntry(entry);
-                      }}
-                      style={({ pressed }) => [styles.actionBtn, pressed && { opacity: 0.7 }]}
-                    >
-                      <MaterialCommunityIcons name="share-variant-outline" size={14} color={colors.primary} />
-                      <AppText size={12} bold color={colors.primary}>
-                        {t('common.share', { ns: 'translation' })}
-                      </AppText>
-                    </Pressable>
-                  </View>
-                </>
+                </Animated.View>
               ) : null}
-            </Card>
-          </Pressable>
+            </Pressable>
+
+            {isOpen ? (
+              <View style={styles.footerRow}>
+                {!isMine ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    hitSlop={8}
+                    onPress={() => {
+                      hapticTap();
+                      dispatch(setBirthRashi(entry.rashi));
+                    }}
+                    style={({ pressed }) => [styles.actionBtn, pressed && { opacity: 0.7 }]}
+                  >
+                    <MaterialCommunityIcons name="star-outline" size={14} color={colors.primary} />
+                    <AppText size={12} bold color={colors.primary}>
+                      {t('setMine')}
+                    </AppText>
+                  </Pressable>
+                ) : (
+                  <View />
+                )}
+                <Pressable
+                  accessibilityRole="button"
+                  hitSlop={8}
+                  onPress={() => {
+                    hapticTap();
+                    shareEntry(entry);
+                  }}
+                  style={({ pressed }) => [styles.actionBtn, pressed && { opacity: 0.7 }]}
+                >
+                  <MaterialCommunityIcons name="share-variant-outline" size={14} color={colors.primary} />
+                  <AppText size={12} bold color={colors.primary}>
+                    {t('common.share', { ns: 'translation' })}
+                  </AppText>
+                </Pressable>
+              </View>
+            ) : null}
+          </Card>
         );
       })}
+
+      <AppText size={12} color={colors.muted} style={styles.disclaimer}>
+        {t('disclaimer')}
+      </AppText>
     </ScrollView>
   );
 }
@@ -252,6 +262,7 @@ const styles = StyleSheet.create({
   mineCard: { borderColor: colors.primary, borderWidth: 2, backgroundColor: '#FFFDF8' },
   cautionCard: { borderColor: colors.bad + '55' },
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  expandedBody: { gap: spacing.sm, marginTop: spacing.sm },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
   mineBadge: {
     flexDirection: 'row',

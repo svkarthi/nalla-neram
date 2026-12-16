@@ -1,6 +1,8 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { toLocal } from '@core/astro/time';
+import BottomSheet from '@core/components/BottomSheet';
+import ExpandableSection from '@core/components/ExpandableSection';
 import { AppText, Button, Card, Chip, useBottomInset } from '@core/components/ui';
 import { useLang } from '@core/hooks/useLang';
 import { useNow } from '@core/hooks/useNow';
@@ -63,6 +65,7 @@ export default function PadhigamReaderScreen({ route, navigation }: Props) {
 
   /** Index of the verse currently being spoken (`-1` when silent). */
   const [speakingIndex, setSpeakingIndex] = useState<number>(-1);
+  const [moreOpen, setMoreOpen] = useState(false);
   const speakTokenRef = useRef(0);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const verseOffsetsRef = useRef<Record<number, number>>({});
@@ -287,66 +290,25 @@ export default function PadhigamReaderScreen({ route, navigation }: Props) {
           </AppText>
         </Pressable>
 
-        <View style={styles.toolGroup}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={nightMode ? t('reader.dayMode') : t('reader.nightMode')}
-            accessibilityState={{ selected: nightMode }}
-            onPress={() => {
-              hapticTap();
-              dispatch(toggleNightMode());
-            }}
-            style={({ pressed }) => [
-              styles.iconOnlyBtn,
-              { backgroundColor: theme.surface, borderColor: theme.border },
-              nightMode && styles.nightBtnActive,
-              pressed && { opacity: 0.7 },
-            ]}
-          >
-            <MaterialCommunityIcons
-              name={nightMode ? 'white-balance-sunny' : 'weather-night'}
-              size={18}
-              color={nightMode ? NIGHT.accent : colors.primaryDark}
-            />
-          </Pressable>
-
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={isFav ? t('reader.bookmarkRemove') : t('reader.bookmarkAdd')}
-            onPress={() => {
-              hapticTap();
-              dispatch(toggleFavorite(padhigam.id));
-            }}
-            style={({ pressed }) => [
-              styles.iconOnlyBtn,
-              { backgroundColor: theme.surface, borderColor: theme.border },
-              pressed && { opacity: 0.7 },
-            ]}
-          >
-            <MaterialCommunityIcons
-              name={isFav ? 'heart' : 'heart-outline'}
-              size={18}
-              color={isFav ? '#E91E63' : nightMode ? NIGHT.text : colors.primaryDark}
-            />
-          </Pressable>
-
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('common.share', { ns: 'translation' })}
-            onPress={sharePadhigam}
-            style={({ pressed }) => [
-              styles.iconOnlyBtn,
-              { backgroundColor: theme.surface, borderColor: theme.border },
-              pressed && { opacity: 0.7 },
-            ]}
-          >
-            <MaterialCommunityIcons
-              name="share-variant-outline"
-              size={17}
-              color={nightMode ? NIGHT.text : colors.primaryDark}
-            />
-          </Pressable>
-        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('reader.more')}
+          onPress={() => {
+            hapticTap();
+            setMoreOpen(true);
+          }}
+          style={({ pressed }) => [
+            styles.iconOnlyBtn,
+            { backgroundColor: theme.surface, borderColor: theme.border },
+            pressed && { opacity: 0.7 },
+          ]}
+        >
+          <MaterialCommunityIcons
+            name="dots-horizontal"
+            size={19}
+            color={nightMode ? NIGHT.text : colors.primaryDark}
+          />
+        </Pressable>
       </View>
 
       <ScrollView
@@ -381,26 +343,28 @@ export default function PadhigamReaderScreen({ route, navigation }: Props) {
         </LinearGradient>
 
         {/* How to Recite Guidance */}
-        <Card
-          variant="tinted"
-          style={[styles.guideCard, nightMode && { backgroundColor: theme.surface, borderColor: theme.border }]}
+        <ExpandableSection
+          title={t('reader.howToRecite')}
+          icon="book-open-variant"
+          color={theme.accent}
+          bg={theme.badgeBg}
+          defaultOpen={false}
         >
-          <View style={styles.guideTitleRow}>
-            <MaterialCommunityIcons name="book-open-variant" size={16} color={theme.accent} />
-            <AppText bold size={13} color={theme.accent}>
-              {t('reader.howToRecite')}
+          <Card
+            variant="tinted"
+            style={[styles.guideCard, nightMode && { backgroundColor: theme.surface, borderColor: theme.border }]}
+          >
+            <AppText size={13} color={theme.text}>
+              {tr(padhigam.howToRecite)}
             </AppText>
-          </View>
-          <AppText size={13} color={theme.text}>
-            {tr(padhigam.howToRecite)}
-          </AppText>
-          <View style={styles.chipWrap}>
-            {padhigam.categories.map((catId) => {
-              const meta = CATEGORY_BY_ID[catId];
-              return <Chip key={catId} label={tr(meta.label)} color={nightMode ? NIGHT.accent : meta.color} />;
-            })}
-          </View>
-        </Card>
+            <View style={styles.chipWrap}>
+              {padhigam.categories.map((catId) => {
+                const meta = CATEGORY_BY_ID[catId];
+                return <Chip key={catId} label={tr(meta.label)} color={nightMode ? NIGHT.accent : meta.color} />;
+              })}
+            </View>
+          </Card>
+        </ExpandableSection>
 
         {/* Sacred Opening Invocation */}
         <AppText bold size={14} color={theme.accent} center>
@@ -553,6 +517,63 @@ export default function PadhigamReaderScreen({ route, navigation }: Props) {
           </Pressable>
         </View>
       ) : null}
+
+      <BottomSheet visible={moreOpen} title={t('reader.more')} onClose={() => setMoreOpen(false)} maxHeight="60%">
+        <View style={styles.moreSheet}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={nightMode ? t('reader.dayMode') : t('reader.nightMode')}
+            accessibilityState={{ selected: nightMode }}
+            onPress={() => {
+              hapticTap();
+              dispatch(toggleNightMode());
+            }}
+            style={({ pressed }) => [styles.sheetRow, pressed && { opacity: 0.75 }]}
+          >
+            <MaterialCommunityIcons
+              name={nightMode ? 'white-balance-sunny' : 'weather-night'}
+              size={20}
+              color={colors.primary}
+            />
+            <AppText bold size={14} color={colors.text} style={styles.flex}>
+              {nightMode ? t('reader.dayMode') : t('reader.nightMode')}
+            </AppText>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={isFav ? t('reader.bookmarkRemove') : t('reader.bookmarkAdd')}
+            onPress={() => {
+              hapticTap();
+              dispatch(toggleFavorite(padhigam.id));
+            }}
+            style={({ pressed }) => [styles.sheetRow, pressed && { opacity: 0.75 }]}
+          >
+            <MaterialCommunityIcons
+              name={isFav ? 'heart' : 'heart-outline'}
+              size={20}
+              color={isFav ? colors.rose : theme.accent}
+            />
+            <AppText bold size={14} color={colors.text} style={styles.flex}>
+              {isFav ? t('reader.bookmarkRemove') : t('reader.bookmarkAdd')}
+            </AppText>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('common.share', { ns: 'translation' })}
+            onPress={() => {
+              setMoreOpen(false);
+              sharePadhigam();
+            }}
+            style={({ pressed }) => [styles.sheetRow, pressed && { opacity: 0.75 }]}
+          >
+            <MaterialCommunityIcons name="share-variant-outline" size={20} color={colors.primary} />
+            <AppText bold size={14} color={colors.text} style={styles.flex}>
+              {t('common.share', { ns: 'translation' })}
+            </AppText>
+          </Pressable>
+          <Button title={t('common.close', { ns: 'translation' })} variant="outline" onPress={() => setMoreOpen(false)} />
+        </View>
+      </BottomSheet>
     </View>
   );
 }
@@ -587,7 +608,17 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   guideCard: { gap: 6 },
-  guideTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  moreSheet: { gap: spacing.sm },
+  sheetRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: 12,
+    paddingHorizontal: spacing.sm,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 2 },
   toolGroup: { flexDirection: 'row', gap: 5 },
   toolBtn: {
