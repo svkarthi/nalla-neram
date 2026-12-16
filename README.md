@@ -28,8 +28,8 @@ Build a release APK locally without installing the Android SDK on macOS (`Docker
    ```
 3. The signed APK is written to `dist/nalla-neram-v<version>.apk`, ready to install on Android or attach to a [GitHub Release](https://github.com/svkarthi/nalla-neram/releases).
 
-### GitHub Actions (automated APK release)
-`.github/workflows/android-apk.yml` runs typecheck + tests, builds the Android release APK, and publishes it to GitHub Releases whenever a `v*` tag is pushed (or when triggered manually from the Actions tab):
+### GitHub Actions (automated APK release + Play Store AAB)
+`.github/workflows/android-build.yml` runs typecheck + tests once, then builds the signed release APK and Play Store AAB in a shared Gradle invocation. Both are uploaded as workflow artifacts; pushing a `v*` tag also publishes the APK to GitHub Releases. Manual runs are available from the Actions tab. Android signing secrets must be configured in the repository.
 ```bash
 git tag v1.0.x
 git push origin v1.0.x
