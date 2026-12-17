@@ -281,9 +281,9 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
                 {tr(NAKSHATRAS[v.nakshatra])}
               </AppText>
             </View>
-            <View style={styles.badge}>
-              <Chip label={`${t(`grade.${v.grade}`)} · ${v.score}`} color={color} style={styles.noMargin} />
-            </View>
+          </View>
+          <View style={styles.badge}>
+            <Chip label={`${t(`grade.${v.grade}`)} · ${v.score}`} color={color} style={styles.noMargin} />
           </View>
           {isMuhurtham || v.specials.length > 0 || dayHolidays.length > 0 ? (
             <View style={styles.wrap}>
@@ -814,7 +814,7 @@ const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap' },
   profileCard: { paddingVertical: 11, gap: spacing.sm },
   dateBox: { width: 66, paddingVertical: 4, paddingHorizontal: 4, borderRadius: 12, alignItems: 'center' },
-  badge: { alignItems: 'flex-end', maxWidth: '44%' },
+  badge: { alignSelf: 'flex-start', alignItems: 'flex-start', maxWidth: '100%' },
   noMargin: { marginRight: 0, marginBottom: 2 },
   legendRow: { flexDirection: 'row', justifyContent: 'center', gap: spacing.md },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },

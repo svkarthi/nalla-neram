@@ -140,7 +140,7 @@ export default function PlanScreen() {
             <AppText bold style={styles.flex}>
               {t('plan.rotation', { deg: rotation })}
             </AppText>
-            <InfoNote title={t('plan.rotation')} text={t('plan.rotationHint')} />
+            <InfoNote title={t('plan.title')} text={t('plan.rotationHint')} />
           </View>
           <View style={styles.rotateRow}>
             {[-15, -1, 1, 15].map((d) => (

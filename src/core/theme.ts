@@ -17,7 +17,7 @@ export const colors = {
   border: '#EDE2D0',
   good: '#2E7D32',
   goodBg: '#EAF5EB',
-  ok: '#B7791F',
+  ok: '#8A5A00',
   okBg: '#FDF5E2',
   bad: '#C62828',
   badBg: '#FDECEC',

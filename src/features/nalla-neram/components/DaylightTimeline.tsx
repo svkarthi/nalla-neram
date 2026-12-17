@@ -149,7 +149,7 @@ const styles = StyleSheet.create({
   card: { gap: spacing.xs + 2, paddingVertical: 12 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
   flex: { flex: 1 },
-  legend: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  legend: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   dot: { width: 7, height: 7, borderRadius: 4 },
   trackWrap: { position: 'relative', justifyContent: 'center', paddingVertical: 5 },

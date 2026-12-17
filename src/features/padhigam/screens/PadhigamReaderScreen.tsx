@@ -551,7 +551,7 @@ export default function PadhigamReaderScreen({ route, navigation }: Props) {
             <MaterialCommunityIcons
               name={isFav ? 'heart' : 'heart-outline'}
               size={20}
-              color={isFav ? colors.rose : theme.accent}
+              color={isFav ? colors.rose : colors.primary}
             />
             <AppText bold size={14} color={colors.text} style={styles.flex}>
               {isFav ? t('reader.bookmarkRemove') : t('reader.bookmarkAdd')}

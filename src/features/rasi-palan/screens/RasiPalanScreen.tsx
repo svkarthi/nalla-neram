@@ -59,7 +59,8 @@ export default function RasiPalanScreen() {
       `💡 ${tr(entry.advice)}`,
       `🎨 ${t('luckyColor')}: ${tr(entry.luckyColor)} · 🔢 ${t('luckyNumber')}: ${entry.luckyNumber} · 🧭 ${t('luckyDirection')}: ${tr(entry.luckyDirection)}`,
     ];
-    void Share.share({ message: lines.join('\n') });
+    // React Native Web rejects when the Web Share API is unavailable.
+    void Share.share({ message: lines.join('\n') }).catch(() => {});
   };
 
   return (

@@ -274,15 +274,23 @@ export default function NallaNeramScreen() {
       >
         <Card style={styles.gap}>
           {day.horas.map((h, i) => (
-            <View key={h.start} style={styles.row}>
-              <AppText size={12} color={colors.muted}>
-                {h.night ? t('hora.night') : t('hora.day')} {(i % 12) + 1}
-              </AppText>
-              <AppText bold size={14} style={styles.flex}>
-                {tr(PLANETS[h.planet])}
-              </AppText>
-              <AppText size={12} color={colors.muted}>{range(h)}</AppText>
-              <Chip label={t(`hora.quality.${h.quality}`)} color={QUALITY_COLOR[h.quality]} style={styles.noMargin} />
+            <View key={h.start} style={styles.horaItem}>
+              <View style={styles.horaMainRow}>
+                <AppText size={12} color={colors.muted}>
+                  {h.night ? t('hora.night') : t('hora.day')} {(i % 12) + 1}
+                </AppText>
+                <AppText bold size={14} style={styles.flex}>
+                  {tr(PLANETS[h.planet])}
+                </AppText>
+                <AppText size={12} color={colors.muted} style={styles.horaTime}>
+                  {range(h)}
+                </AppText>
+              </View>
+              <Chip
+                label={t(`hora.quality.${h.quality}`)}
+                color={QUALITY_COLOR[h.quality]}
+                style={[styles.noMargin, styles.horaQuality]}
+              />
             </View>
           ))}
         </Card>
@@ -370,6 +378,10 @@ const styles = StyleSheet.create({
   gap: { gap: spacing.sm },
   flex: { flex: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  horaItem: { gap: 4 },
+  horaMainRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  horaTime: { flexShrink: 0 },
+  horaQuality: { alignSelf: 'flex-start' },
   noMargin: { marginRight: 0, marginBottom: 0 },
   monthGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   monthCell: {
