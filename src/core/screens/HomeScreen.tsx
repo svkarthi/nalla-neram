@@ -7,9 +7,9 @@ import { useTranslation } from 'react-i18next';
 
 import { chandrashtamaRashi } from '../astro/dayExtras';
 import { HOLIDAY_KIND_LABEL, holidaysOn } from '../astro/holidays';
-import { GREGORIAN_MONTHS, NAKSHATRAS, PAKSHA, RASHIS, SPECIAL_DAYS, TAMIL_MONTHS, TAMIL_YEARS, WEEKDAYS, tithiName } from '../astro/names';
-import { pakshaOf } from '../astro/panchang';
-import { formatClock, sameDate, toLocal } from '../astro/time';
+import { GREGORIAN_MONTHS, NAKSHATRAS, RASHIS, SPECIAL_DAYS, TAMIL_MONTHS, TAMIL_YEARS, WEEKDAYS, tithiName } from '../astro/names';
+import { upcoming } from '../../features/nalla-neram/upcoming';
+import { formatClock, sameDate, toLocal, type CivilDate } from '../astro/time';
 import { FEATURES, type FeatureTile } from '../../features/registry';
 import { nallaNeramDay } from '../../features/nalla-neram/logic';
 import { todayPadhigamRecommendation } from '../../features/padhigam/data';
@@ -32,6 +32,7 @@ export default function HomeScreen() {
   const now = useNow();
   const bottomInset = useBottomInset();
   const { width, fontScale } = useWindowDimensions();
+  const stacked = width / fontScale < 435;
   const tileWidth = width / fontScale < 290 ? '100%' : width >= 960 ? '25%' : width >= 640 ? '33.333%' : '50%';
   const basis = useAppSelector((s) => s.profile.dayPartBasis) ?? 'sun';
   const birthRashi = useAppSelector((s) => s.profile.birthRashi);
@@ -61,20 +62,29 @@ export default function HomeScreen() {
 
   const todayStar = tr(NAKSHATRAS[day.panchang.nakshatra[0].index]);
   const todayTithi = tr(tithiName(day.panchang.tithi[0].index));
-  const todayPaksha = tr(PAKSHA[pakshaOf(day.panchang.tithi[0].index)]);
-  const todayPadhigam = useMemo(
-    () => todayPadhigamRecommendation(day, birthRashi),
-    [day, birthRashi],
+  const birthNakshatra = useAppSelector(s => s.profile.birthNakshatra);
+  const { windows, observance, good } = useMemo(
+    () => upcoming(day, { birthNakshatra, birthRashi }),
+    [day, birthNakshatra, birthRashi],
   );
-
-  const todayViratham = day.specials.find((s) => s.id !== 'karinaal');
+  const next = windows.find(w => w.end > now.getTime());
+  const remaining = next ? Math.ceil((next.start - now.getTime()) / 60000) : 0;
+  const duration = t(remaining >= 60 ? 'home.hours' : 'home.minutes', {
+    h: Math.floor(remaining / 60), m: remaining % 60,
+  });
+  const shortDate = (value: CivilDate) => sameDate(value, today)
+    ? t('datetime.today') : `${value.d} ${tr(GREGORIAN_MONTHS[value.m - 1])}`;
+  const hour = Math.floor(toLocal(now, place).minutes / 60);
+  const todayPadhigam = useMemo(
+    () => todayPadhigamRecommendation(day, birthRashi, hour),
+    [day, birthRashi, hour],
+  );
 
   const livePreview: Partial<Record<string, string>> = {
     'nalla-neram': `${todayStar} · ${todayTithi}`,
-    'nalla-naal': todayPaksha,
-    'viratha-naatkal': todayViratham ? tr(SPECIAL_DAYS[todayViratham.id]) : undefined,
-    'rasi-palan': birthRashi !== null ? tr(RASHIS[birthRashi]) : tr(RASHIS[day.moonRashi[0].index]),
-    padhigam: tr(todayPadhigam.padhigam.title),
+    'nalla-naal': good ? shortDate(good) : undefined,
+    'viratha-naatkal': observance ? `${tr(SPECIAL_DAYS[observance.id]).split(' (')[0]} · ${shortDate(observance.date)}` : undefined,
+    'rasi-palan': birthRashi !== null ? tr(RASHIS[birthRashi]) : t('home.setRasi'),
   };
 
   const openFeature = (f: FeatureTile) => {
@@ -93,44 +103,41 @@ export default function HomeScreen() {
 
   return (
     <ScrollView contentContainerStyle={[styles.container, { paddingBottom: bottomInset }]}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t('home.viewDay')}
-        onPress={() => navigation.navigate('NallaNeram')}
-        style={({ pressed }) => pressed && styles.pressed}
-      >
-        <Card variant="hero" style={styles.heroCard}>
-          <View style={styles.heroHeader}>
-            <AppText size={14} color={colors.heroAccent}>
-              {d} {tr(GREGORIAN_MONTHS[m - 1])} {y} · {tr(WEEKDAYS[day.weekday])}
-            </AppText>
-            <AppText bold size={19} color={colors.heroText}>
-              {tr(TAMIL_YEARS[tamil.yearIndex])} · {tr(TAMIL_MONTHS[tamil.month])} {tamil.day}
-            </AppText>
-            <View style={styles.heroSubRow}>
-              <PlacePicker variant="hero" />
-              <View style={styles.ctaPill}>
-                <AppText size={12} bold color={colors.heroAccent}>
-                  {t('home.viewDay')}
-                </AppText>
-              </View>
-            </View>
-          </View>
-
-          {myChandrashtama && birthRashi !== null ? (
-            <View style={styles.heroAlert}>
-              <MaterialCommunityIcons name="alert-circle" size={16} color="#FFD8D8" />
-              <AppText bold size={12} color="#FFD8D8" style={styles.flex}>
-                {tn('chandrashtama.personalAlert', { rashi: tr(RASHIS[birthRashi]), until: myChandrashtamaUntil })}
-              </AppText>
-            </View>
-          ) : null}
-
-          <View style={[styles.heroGrid, width / fontScale < 385 && { flexDirection: 'column' }]}>
-            <View style={styles.heroCol}>
+      <Card variant="hero" style={styles.heroCard}>
+        <View style={styles.heroHeader}>
+          <AppText size={14} color={colors.heroAccent}>
+            {d} {tr(GREGORIAN_MONTHS[m - 1])} {y} · {tr(WEEKDAYS[day.weekday])}
+          </AppText>
+          <AppText bold size={19} color={colors.heroText}>
+            {tr(TAMIL_YEARS[tamil.yearIndex])} · {tr(TAMIL_MONTHS[tamil.month])} {tamil.day}
+          </AppText>
+          <View style={styles.heroSubRow}>
+            <PlacePicker variant="hero" />
+            <Pressable accessibilityRole="button" hitSlop={5} style={styles.ctaPill}
+              onPress={() => navigation.navigate('NallaNeram')}>
               <AppText size={12} bold color={colors.heroAccent}>
-                {tn('good.nallaNeram')}
+                {t('home.viewDay')}
               </AppText>
+            </Pressable>
+          </View>
+        </View>
+
+        {myChandrashtama && birthRashi !== null ? (
+          <View style={styles.heroAlert}>
+            <MaterialCommunityIcons name="alert-circle" size={16} color="#FFD8D8" />
+            <AppText bold size={12} color="#FFD8D8" style={styles.flex}>
+              {tn('chandrashtama.personalAlert', { rashi: tr(RASHIS[birthRashi]), until: myChandrashtamaUntil })}
+            </AppText>
+          </View>
+        ) : null}
+
+        <Pressable accessibilityRole="button" onPress={() => navigation.navigate('NallaNeram')}
+          style={[styles.heroGrid, stacked && styles.stacked]}>
+          <View style={stacked ? styles.heroRow : styles.heroCol}>
+            <AppText size={12} bold color={colors.heroAccent}>
+              {tn('good.nallaNeram')}
+            </AppText>
+            <View>
               <AppText bold size={15} color={colors.heroText}>
                 {nnMorning}
               </AppText>
@@ -140,55 +147,59 @@ export default function HomeScreen() {
                 </AppText>
               ) : null}
             </View>
-            <View style={styles.heroDivider} />
-            <View style={styles.heroCol}>
-              <AppText size={12} bold color="#FFB4A9">
-                {tn('avoid.rahu')}
-              </AppText>
-              <AppText bold size={15} color={colors.heroText}>
-                {range(day.rahu)}
-              </AppText>
-            </View>
           </View>
+          {!stacked && <View style={styles.heroDivider} />}
+          <View style={stacked ? styles.heroRow : styles.heroCol}>
+            <AppText size={12} bold color="#FFB4A9">
+              {tn('avoid.rahu')}
+            </AppText>
+            <AppText bold size={15} color={colors.heroText}>
+              {range(day.rahu)}
+            </AppText>
+          </View>
+        </Pressable>
 
-          {day.specials.length > 0 || todayHolidays.length > 0 ? (
-            <View style={styles.wrap}>
-              {todayHolidays.map((h) => (
-                <View
-                  key={h.id}
-                  style={[
-                    styles.heroChip,
-                    { backgroundColor: h.kind === 'govt' ? colors.holidayGovt : colors.holidayOffice },
-                  ]}
-                >
-                  <MaterialCommunityIcons
-                    name={h.kind === 'govt' ? 'bank-outline' : 'office-building-outline'}
-                    size={13}
-                    color={colors.heroAccent}
-                  />
-                  <AppText size={12} bold color={colors.heroText}>
-                    {tr(h.name)} · {tr(HOLIDAY_KIND_LABEL[h.kind])}
-                  </AppText>
-                </View>
-              ))}
-              {day.specials.map((s) => (
-                <View
-                  key={s.id}
-                  style={[
-                    styles.heroChip,
-                    s.id === 'karinaal' && { backgroundColor: '#9E2A2B' },
-                  ]}
-                >
-                  <ObservanceIcon id={s.id} size={14} onDark />
-                  <AppText size={12} bold color={colors.heroText}>
-                    {tr(SPECIAL_DAYS[s.id])}
-                  </AppText>
-                </View>
-              ))}
-            </View>
-          ) : null}
-        </Card>
-      </Pressable>
+        {next && <AppText size={13} bold color={colors.heroAccent}>
+          {remaining <= 0 ? t('home.activeTime', { time: clock(next.end) }) : t('home.nextTime', { duration })}
+        </AppText>}
+
+        {day.specials.length > 0 || todayHolidays.length > 0 ? (
+          <View style={styles.wrap}>
+            {todayHolidays.map((h) => (
+              <View
+                key={h.id}
+                style={[
+                  styles.heroChip,
+                  { backgroundColor: h.kind === 'govt' ? colors.holidayGovt : colors.holidayOffice },
+                ]}
+              >
+                <MaterialCommunityIcons
+                  name={h.kind === 'govt' ? 'bank-outline' : 'office-building-outline'}
+                  size={13}
+                  color={colors.heroAccent}
+                />
+                <AppText size={12} bold color={colors.heroText} style={{ flexShrink: 1 }}>
+                  {tr(h.name)} · {tr(HOLIDAY_KIND_LABEL[h.kind])}
+                </AppText>
+              </View>
+            ))}
+            {day.specials.map((s) => (
+              <View
+                key={s.id}
+                style={[
+                  styles.heroChip,
+                  s.id === 'karinaal' && { backgroundColor: '#9E2A2B' },
+                ]}
+              >
+                <ObservanceIcon id={s.id} size={14} onDark />
+                <AppText size={12} bold color={colors.heroText} style={{ flexShrink: 1 }}>
+                  {tr(SPECIAL_DAYS[s.id])}
+                </AppText>
+              </View>
+            ))}
+          </View>
+        ) : null}
+      </Card>
 
       <View style={styles.grid}>
         {gridTiles.map((f) => {
@@ -239,7 +250,7 @@ export default function HomeScreen() {
                 {tr(bannerTile.title)}
               </AppText>
               <AppText size={12} color={colors.muted}>
-                {tr(bannerTile.description)}
+                {tr(todayPadhigam.padhigam.title)}
               </AppText>
             </View>
             <MaterialCommunityIcons name="chevron-right" size={24} color={colors.primary} />
@@ -288,6 +299,8 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   ctaPill: {
+    minHeight: 36,
+    justifyContent: 'center',
     backgroundColor: colors.heroSurface,
     paddingHorizontal: 10,
     paddingVertical: 4,
@@ -309,9 +322,12 @@ const styles = StyleSheet.create({
     padding: 12,
     gap: 12,
   },
+  stacked: { flexDirection: 'column', gap: 8 },
+  heroRow: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', justifyContent: 'space-between', gap: 4 },
   heroCol: { flex: 1, gap: 2 },
   heroDivider: { width: 1, backgroundColor: '#913838' },
   heroChip: {
+    maxWidth: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,

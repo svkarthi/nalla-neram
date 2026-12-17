@@ -7,7 +7,8 @@ import { RASHIS, SPECIAL_DAYS } from '../astro/names';
 import { daySummary, moonRashiAt } from '../astro/panchang';
 import { specialDays, type SpecialId } from '../astro/specialDays';
 import type { Place } from '../astro/sunrise';
-import { addDays, julianDay, toLocal } from '../astro/time';
+import { dailyTimings, type DayPartBasis } from '../../features/nalla-neram/logic';
+import { addDays, formatClock, julianDay, localInstant, toLocal } from '../astro/time';
 import type { Lang } from '../i18n';
 
 /** Observance days users can individually book reminders for. */
@@ -40,24 +41,29 @@ export async function allowReminders(): Promise<boolean> {
   return (await Notifications.requestPermissionsAsync()).granted;
 }
 
+type Morning = { minutes: number; rahu: boolean; basis: DayPartBasis };
 type Reminder = { date: Date; title: string; body: string };
 
 export function planReminders(
   place: Place, birthRashi: number | null, lang: Lang, selectedIds: readonly SpecialId[],
-  now = new Date(),
+  now = new Date(), morning?: Morning,
 ): Reminder[] {
   const activeSet = new Set(selectedIds);
   const today = toLocal(now, place).date;
   const planned: Reminder[] = [];
 
-  for (let offset = 0; offset < 60; offset++) {
+  // Include today when its alert is still ahead, otherwise start tomorrow.
+  const firstTrigger = morning ? localInstant(today, morning.minutes, place)
+    : new Date(daySummary(today, place).sunrise.getTime() + 45 * 60_000);
+  const start = firstTrigger > now ? 0 : 1;
+  for (let offset = start; offset < start + 60; offset++) {
     const date = addDays(today, offset);
     const summary = daySummary(date, place);
     const specials = specialDays(summary).filter((s) => activeSet.has(s.id));
     const noonJd = julianDay(new Date((summary.sunrise.getTime() + summary.sunset.getTime()) / 2));
     const isChandrashtama = birthRashi !== null && chandrashtamaRashi(moonRashiAt(noonJd)) === birthRashi;
 
-    if (specials.length === 0 && !isChandrashtama) continue;
+    if (!morning && specials.length === 0 && !isChandrashtama) continue;
 
     const parts: string[] = [];
     if (specials.length > 0) parts.push(specials.map((s) => SPECIAL_DAYS[s.id][lang]).join(', '));
@@ -69,7 +75,19 @@ export function planReminders(
       );
     }
 
-    const triggerDate = new Date(summary.sunrise.getTime() + 45 * 60_000);
+    // Merge daily and observance notices so there is only one request per date.
+    if (morning) {
+      const { calendarNallaNeram, rahu } = dailyTimings(summary, morning.basis);
+      const range = (w: { start: number; end: number }) =>
+        `${formatClock(new Date(w.start), place)} – ${formatClock(new Date(w.end), place)}`;
+      const times = [calendarNallaNeram.morning, calendarNallaNeram.evening]
+        .flatMap(w => w ? [range(w)] : []);
+      parts.push(place.name[lang], times.join(', '));
+      if (morning.rahu) parts.push(`${lang === 'ta' ? 'ராகு காலம்' : 'Rahu Kalam'} ${range(rahu)}`);
+    }
+    const triggerDate = morning
+      ? localInstant(date, morning.minutes, place)
+      : new Date(summary.sunrise.getTime() + 45 * 60_000);
     if (triggerDate <= now) continue;
     planned.push({
       date: triggerDate,
@@ -84,16 +102,17 @@ export function planReminders(
 let pending = Promise.resolve();
 export function syncReminders(
   enabled: boolean, place: Place, birthRashi: number | null, lang: Lang, selectedIds: readonly SpecialId[],
+  morning?: Morning,
 ) {
   const run = async () => {
     if (Platform.OS === 'web') return;
-    if (!enabled) {
+    if (!enabled && !morning) {
       await Notifications.cancelAllScheduledNotificationsAsync();
       return;
     }
     await ensureChannel();
     if (!(await Notifications.getPermissionsAsync()).granted) throw new Error('permission');
-    const planned = planReminders(place, birthRashi, lang, selectedIds);
+    const planned = planReminders(place, enabled ? birthRashi : null, lang, enabled ? selectedIds : [], new Date(), morning);
     const remaining = new Map(planned.map(item => [item.date.getTime(), item]));
     for (const request of await Notifications.getAllScheduledNotificationsAsync()) {
       const key = Number(request.content.data?.scheduledAt);

@@ -18,6 +18,12 @@ const en: Translation = {
     hide: 'Hide',
   },
   home: {
+    nextTime: 'Next good time in {{duration}}',
+    activeTime: 'Good time now · until {{time}}',
+    hours: '{{h}}h {{m}}m',
+    minutes: '{{m}} min',
+    setRasi: 'Choose your Rasi',
+    nextGood: 'Next · {{date}}',
     title: 'Nalla Neram',
     subtitle: 'Everyday Tamil tools in one place',
     comingSoon: 'Coming soon',
@@ -45,6 +51,10 @@ const en: Translation = {
     edit: 'Edit',
   },
   settings: {
+    morning: 'Morning summary',
+    morningHint: 'Get daily good times and selected reminders in one notification, in {{city}} time.',
+    includeRahu: 'Include Rahu Kalam',
+    alertTime: 'Notification time',
     title: 'Settings',
     language: 'Language',
     tamil: 'தமிழ்',

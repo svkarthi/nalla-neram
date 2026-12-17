@@ -66,7 +66,10 @@ describe('feature screens render', () => {
         <NallaNaalScreen />
       </Provider>,
     );
-    expect(screen.getByText(/எதற்காக நாள் பார்க்கிறீர்கள்/)).toBeTruthy();
+    expect(screen.getByLabelText(/எதற்காக நாள் பார்க்கிறீர்கள்/)).toBeTruthy();
+    await screen.findAllByText(/விவரம் பார்க்க தொடவும்/);
+    const earlier = screen.queryByText('கடந்த நாட்கள்');
+    if (earlier) await fireEvent.press(earlier);
     expect((await screen.findAllByText(/விவரம் பார்க்க தொடவும்/, {}, { timeout: 5000 })).length).toBeGreaterThan(20);
     await fireEvent.press(screen.getAllByText(/விவரம் பார்க்க தொடவும்/)[0]);
     expect(screen.getAllByText(/விவரம் பார்க்க தொடவும்/).length).toBeGreaterThan(20);
@@ -89,8 +92,32 @@ describe('feature screens render', () => {
       </Provider>,
     );
     expect(screen.getByText(/உங்கள் ராசிக்கு/)).toBeTruthy();
+    await fireEvent.press(screen.getByText('சந்திராஷ்டமம்'));
     expect(screen.getByText(/உங்கள் ராசி$/)).toBeTruthy();
     expect(screen.getByText(/கோளறு திருப்பதிகம்/)).toBeTruthy();
+  });
+
+  it('keeps observances separate from scores and remembers calendar mode', async () => {
+    const store = makeStore();
+    await render(
+      <Provider store={store}>
+        <NallaNaalScreen route={{ params: { initialFilter: 'viratham' } }} />
+      </Provider>,
+    );
+    const earlier = screen.queryByText('கடந்த நாட்கள்');
+    if (earlier) await fireEvent.press(earlier);
+    expect((await screen.findAllByText(/ஏகாதசி|அமாவாசை|பௌர்ணமி/, {}, { timeout: 5000 })).length).toBeGreaterThan(0);
+    expect(screen.queryByText('சுப முகூர்த்தம்')).toBeNull();
+    expect(screen.queryByText(/விவரம் பார்க்க தொடவும்/)).toBeNull();
+    await fireEvent.press(screen.getByLabelText('காலண்டர்'));
+    expect(store.getState().settings.plannerView).toBe('calendar');
+  });
+
+  it('offers both image and text sharing for the selected day', async () => {
+    await render(<Provider store={makeStore()}><NallaNeramScreen /></Provider>);
+    await fireEvent.press(screen.getByLabelText('பகிர்'));
+    expect(screen.getByText('படமாகப் பகிர்')).toBeTruthy();
+    expect(screen.getByText('உரையாகப் பகிர்')).toBeTruthy();
   });
 
   it('shows Today at a Glance card on HomeScreen', async () => {

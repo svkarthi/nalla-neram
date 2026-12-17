@@ -17,6 +17,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import DaylightTimeline from './DaylightTimeline';
 import type { NallaNeramDay } from '../logic';
 
 type Props = {
@@ -25,13 +26,14 @@ type Props = {
   place: Place;
   /** When true (e.g. inside Nalla Naal expanded cards), secondary sections start collapsed. */
   compact?: boolean;
+  nowMs?: number | null;
 };
 
 /**
  * Compact Tamil daily calendar sheet + detailed panchangam of one day.
  * Used by Nalla Neram and inside each expanded day of Nalla Naal.
  */
-export default function DayTimes({ day, date, place, compact = false }: Props) {
+export default function DayTimes({ day, date, place, compact = false, nowMs = null }: Props) {
   const { t } = useTranslation('nallaNeram');
   const { tr } = useLang();
   const birthRashi = useAppSelector((s) => s.profile.birthRashi);
@@ -95,6 +97,46 @@ export default function DayTimes({ day, date, place, compact = false }: Props) {
 
   return (
     <View style={styles.stack}>
+      <SectionHeader icon="clock-check-outline" title={t('good.title')} color={colors.good} bg={colors.goodBg} />
+      <Card style={styles.gap}>
+        {(['morning', 'evening'] as const).map(key => {
+          const window = day.calendarNallaNeram[key];
+          return window && (
+            <View key={key} style={[styles.row, stackedText && styles.spanRowStacked]}>
+              <AppText size={14} color={colors.muted} style={stackedText ? undefined : styles.flex}>
+                {t(`good.${key}`)}
+              </AppText>
+              <AppText bold size={16} color={colors.good}>{range(window)}</AppText>
+            </View>
+          );
+        })}
+      </Card>
+
+      <SectionHeader
+        icon="alert-octagon-outline"
+        title={t('avoid.title')}
+        color={colors.bad}
+        bg={colors.badBg}
+        right={<InfoNote title={t('avoid.title')} text={t('avoid.kuligaiNote')} />}
+      />
+      <View style={styles.avoidStrip}>
+        {(['rahu', 'yama', 'kuligai'] as const).map((k) => (
+          <View key={k} style={styles.avoidPill}>
+            <AppText size={12} bold color={colors.primaryDark} center>
+              {t(`avoid.${k}`)}
+            </AppText>
+            <AppText bold size={12} color={colors.bad} center>
+              {clock(day[k].start)}
+            </AppText>
+            <AppText size={12} color={colors.bad} center>
+              {clock(day[k].end)}
+            </AppText>
+          </View>
+        ))}
+      </View>
+
+      {!compact && <DaylightTimeline day={day} place={place} nowMs={nowMs} />}
+
       {day.specials.length > 0 ? (
         <>
           <SectionHeader
@@ -118,229 +160,12 @@ export default function DayTimes({ day, date, place, compact = false }: Props) {
         </>
       ) : null}
 
-      <SectionHeader icon="clock-check-outline" title={t('good.title')} color={colors.good} bg={colors.goodBg} />
-      <Card style={styles.sheetCard}>
-        <View style={styles.twoCol}>
-          <View style={styles.colBox}>
-            <View style={styles.colHeadGood}>
-              <AppText bold size={13} color={colors.good} center>
-                {t('good.nallaNeram')}
-              </AppText>
-            </View>
-            <View style={styles.colBody}>
-              <AppText size={11} color={colors.muted}>{t('good.morning')}</AppText>
-              <AppText bold size={13} color={colors.good}>
-                {day.calendarNallaNeram.morning ? range(day.calendarNallaNeram.morning) : '—'}
-              </AppText>
-              <AppText size={11} color={colors.muted} style={styles.mtXs}>{t('good.evening')}</AppText>
-              <AppText bold size={13} color={colors.good}>
-                {day.calendarNallaNeram.evening ? range(day.calendarNallaNeram.evening) : '—'}
-              </AppText>
-            </View>
-          </View>
-          <View style={styles.colDivider} />
-          <View style={styles.colBox}>
-            <View style={styles.colHeadGood}>
-              <AppText bold size={13} color={colors.good} center>
-                {t('good.gowriNallaNeram')}
-              </AppText>
-            </View>
-            <View style={styles.colBody}>
-              <AppText size={11} color={colors.muted}>{t('good.morning')}</AppText>
-              <AppText bold size={13} color={colors.good}>
-                {day.gowriNallaNeram.morning ? range(day.gowriNallaNeram.morning) : '—'}
-              </AppText>
-              <AppText size={11} color={colors.muted} style={styles.mtXs}>{t('good.evening')}</AppText>
-              <AppText bold size={13} color={colors.good}>
-                {day.gowriNallaNeram.evening ? range(day.gowriNallaNeram.evening) : '—'}
-              </AppText>
-            </View>
-          </View>
-        </View>
-      </Card>
-
-      <SectionHeader
-        icon="alert-octagon-outline"
-        title={t('avoid.title')}
-        color={colors.bad}
-        bg={colors.badBg}
-        right={<InfoNote title={t('avoid.title')} text={t('avoid.kuligaiNote')} />}
-      />
-      <View style={styles.avoidStrip}>
-        {(['rahu', 'yama', 'kuligai'] as const).map((k) => (
-          <View key={k} style={styles.avoidPill}>
-            <AppText size={11} bold color={colors.primaryDark} center numberOfLines={1}>
-              {t(`avoid.${k}`)}
-            </AppText>
-            <AppText bold size={12} color={colors.bad} center>
-              {clock(day[k].start)}
-            </AppText>
-            <AppText size={11} color={colors.bad} center>
-              {clock(day[k].end)}
-            </AppText>
-          </View>
-        ))}
-      </View>
-
-      <Card style={styles.gap}>
-        {day.thiyajyam.map((w) => (
-          <View key={w.start} style={styles.row}>
-            <AppText bold size={14} style={styles.flex}>
-              {t('avoid.thiyajyam')}
-            </AppText>
-            <AppText bold size={13} color={colors.bad}>
-              {range(w)}
-            </AppText>
-          </View>
-        ))}
-        <View style={styles.row}>
-          <AppText bold size={14} style={styles.flex}>
-            {t('sulam.title')}
-          </AppText>
-          <Chip label={tr(DIRECTION_NAMES[day.sulam.direction])} color={colors.bad} style={styles.noMargin} />
-        </View>
-        <AppText size={12} color={colors.muted}>
-          {t('sulam.remedy', { item: tr(PARIHARAM[day.sulam.remedy]) })}
-        </AppText>
-      </Card>
-
-      <Card style={styles.gap}>
-        <View style={styles.row}>
-          <MaterialCommunityIcons name="lamp" size={18} color={colors.primary} />
-          <AppText bold size={15} color={colors.primaryDark} style={styles.flex}>
-            {t('good.muhurtham')}
-          </AppText>
-          <InfoNote title={t('good.muhurtham')} text={t('good.muhurthamHint')} />
-        </View>
-        {day.muhurthaWindows.length === 0 ? (
-          <AppText size={13} color={colors.muted}>
-            {t('good.muhurthamNone')}
-          </AppText>
-        ) : (
-          day.muhurthaWindows.map((w) => {
-            const mid = (w.start + w.end) / 2;
-            const activeLagna = day.lagna.find((s) => s.end.getTime() >= mid);
-            return (
-              <View key={w.start} style={styles.row}>
-                <AppText bold size={14} color={colors.good} style={styles.flex}>
-                  {range(w)}
-                </AppText>
-                {activeLagna ? (
-                  <Chip label={tr(RASHIS[activeLagna.index])} color={colors.primary} style={styles.noMargin} />
-                ) : null}
-              </View>
-            );
-          })
-        )}
-        <View style={styles.divider} />
-        <View style={styles.row}>
-          <MaterialCommunityIcons name="weather-sunset-up" size={18} color={colors.primary} />
-          <AppText bold size={14} style={styles.flex}>
-            {t('good.brahmaMuhurtham')}
-          </AppText>
-          <AppText bold size={13} color={colors.good}>
-            {range(day.brahmaMuhurtham)}
-          </AppText>
-          <InfoNote title={t('good.brahmaMuhurtham')} text={t('good.brahmaMuhurthamNote')} />
-        </View>
-        <View style={styles.divider} />
-        <View style={styles.row}>
-          <MaterialCommunityIcons name="star-outline" size={18} color={colors.ok} />
-          <AppText bold size={14} style={styles.flex}>
-            {t('good.abhijit')}
-          </AppText>
-          {day.abhijit ? (
-            <AppText bold size={13} color={colors.good}>
-              {range(day.abhijit)}
-            </AppText>
-          ) : null}
-          <InfoNote
-            title={t('good.abhijit')}
-            text={day.abhijit ? t('good.abhijitNote') : t('good.wednesdayNote')}
-          />
-        </View>
-      </Card>
-
-      <ExpandableSection
-        title={t('chandrashtama.title')}
-        icon="moon-waning-crescent"
-        color={colors.bad}
-        bg={colors.badBg}
-        defaultOpen={!compact}
-        summary={day.moonRashi.map((s) => tr(RASHIS[chandrashtamaRashi(s.index)])).join(' · ')}
-        summaryColor={colors.bad}
-        extra={<InfoNote title={t('chandrashtama.title')} text={t('chandrashtama.hint')} />}
-      >
-        <Card style={styles.gap}>
-          {day.moonRashi.map((s) => {
-            const rashi = chandrashtamaRashi(s.index);
-            const isMine = birthRashi === rashi;
-            return (
-              <View key={`${s.index}-${s.end.getTime()}`} style={[styles.gapXs, isMine && styles.mineBox]}>
-                <View style={styles.row}>
-                  <AppText bold size={14} color={colors.bad} style={styles.flex}>
-                    {t('chandrashtama.row', { rashi: tr(RASHIS[rashi]) })}
-                  </AppText>
-                  {isMine ? <Chip label={t('chandrashtama.yours')} color={colors.bad} style={styles.noMargin} /> : null}
-                </View>
-                <AppText size={12} color={colors.muted}>
-                  {starsOf(rashi)}
-                </AppText>
-                <AppText size={12} color={colors.muted}>
-                  {t('chandrashtama.moonIn', { rashi: tr(RASHIS[s.index]) })} · {untilText(s)}
-                </AppText>
-              </View>
-            );
-          })}
-        </Card>
-      </ExpandableSection>
-
-      <ExpandableSection
-        title={t('lagna.title')}
-        icon="zodiac-aries"
-        color={colors.primary}
-        bg={colors.primaryBg}
-        defaultOpen={!compact}
-        summary={day.lagna.length ? `${tr(RASHIS[day.lagna[0].index])} · ${untilText(day.lagna[0])}` : '—'}
-        summaryColor={colors.primaryDark}
-        extra={<InfoNote title={t('lagna.title')} text={t('lagna.hint')} />}
-      >
-        <Card style={styles.gap}>
-          <AppText size={13} bold color={colors.primaryDark}>
-            {t('lagna.balance', { rashi: day.lagna.length ? tr(RASHIS[day.lagna[0].index]) : '', n: balanceNazhigai, v: balanceVinadi })}
-          </AppText>
-          {(showAllLagna ? day.lagna : day.lagna.slice(0, 3)).map((s) => (
-            <View key={`${s.index}-${s.end.getTime()}`} style={styles.row}>
-              <AppText bold size={14} style={styles.flex}>
-                {tr(RASHIS[s.index])}
-              </AppText>
-              <AppText size={13} color={colors.muted}>{untilText(s)}</AppText>
-            </View>
-          ))}
-          {day.lagna.length > 3 ? (
-            <Pressable
-              accessibilityRole="button"
-              hitSlop={8}
-              onPress={() => {
-                hapticTap();
-                setShowAllLagna((v) => !v);
-              }}
-              style={({ pressed }) => [styles.showAllBtn, pressed && { opacity: 0.7 }]}
-            >
-              <AppText size={12} bold color={colors.primary}>
-                {showAllLagna ? t('section.hide') : t('section.show')}
-              </AppText>
-            </Pressable>
-          ) : null}
-        </Card>
-      </ExpandableSection>
-
       <ExpandableSection
         title={t('panchang.title')}
         icon="script-text-outline"
         color={colors.primaryDark}
         bg={colors.surface}
-        defaultOpen={!compact}
+        defaultOpen={false}
         summary={`${tr(tithiName(tithi[0].index))} · ${tr(NAKSHATRAS[nakshatra[0].index])} · ${tr(DAY_YOGA_NAMES[dy])}`}
         extra={<InfoNote title={t('panchang.title')} text={t('panchang.flagNote')} />}
       >
@@ -378,6 +203,167 @@ export default function DayTimes({ day, date, place, compact = false }: Props) {
           </View>
         </Card>
       </ExpandableSection>
+      <ExpandableSection
+        title={t('chandrashtama.title')}
+        icon="moon-waning-crescent"
+        color={colors.bad}
+        bg={colors.badBg}
+        defaultOpen={false}
+        summary={day.moonRashi.map((s) => tr(RASHIS[chandrashtamaRashi(s.index)])).join(' · ')}
+        summaryColor={colors.bad}
+        extra={<InfoNote title={t('chandrashtama.title')} text={t('chandrashtama.hint')} />}
+      >
+        <Card style={styles.gap}>
+          {day.moonRashi.map((s) => {
+            const rashi = chandrashtamaRashi(s.index);
+            const isMine = birthRashi === rashi;
+            return (
+              <View key={`${s.index}-${s.end.getTime()}`} style={[styles.gapXs, isMine && styles.mineBox]}>
+                <View style={styles.row}>
+                  <AppText bold size={14} color={colors.bad} style={styles.flex}>
+                    {t('chandrashtama.row', { rashi: tr(RASHIS[rashi]) })}
+                  </AppText>
+                  {isMine ? <Chip label={t('chandrashtama.yours')} color={colors.bad} style={styles.noMargin} /> : null}
+                </View>
+                <AppText size={12} color={colors.muted}>
+                  {starsOf(rashi)}
+                </AppText>
+                <AppText size={12} color={colors.muted}>
+                  {t('chandrashtama.moonIn', { rashi: tr(RASHIS[s.index]) })} · {untilText(s)}
+                </AppText>
+              </View>
+            );
+          })}
+        </Card>
+      </ExpandableSection>
+
+      <ExpandableSection
+        title={t('lagna.title')}
+        icon="zodiac-aries"
+        color={colors.primary}
+        bg={colors.primaryBg}
+        defaultOpen={false}
+        summary={day.lagna.length ? `${tr(RASHIS[day.lagna[0].index])} · ${untilText(day.lagna[0])}` : '—'}
+        summaryColor={colors.primaryDark}
+        extra={<InfoNote title={t('lagna.title')} text={t('lagna.hint')} />}
+      >
+        <Card style={styles.gap}>
+          <AppText size={13} bold color={colors.primaryDark}>
+            {t('lagna.balance', { rashi: day.lagna.length ? tr(RASHIS[day.lagna[0].index]) : '', n: balanceNazhigai, v: balanceVinadi })}
+          </AppText>
+          {(showAllLagna ? day.lagna : day.lagna.slice(0, 3)).map((s) => (
+            <View key={`${s.index}-${s.end.getTime()}`} style={styles.row}>
+              <AppText bold size={14} style={styles.flex}>
+                {tr(RASHIS[s.index])}
+              </AppText>
+              <AppText size={13} color={colors.muted}>{untilText(s)}</AppText>
+            </View>
+          ))}
+          {day.lagna.length > 3 ? (
+            <Pressable
+              accessibilityRole="button"
+              hitSlop={8}
+              onPress={() => {
+                hapticTap();
+                setShowAllLagna((v) => !v);
+              }}
+              style={({ pressed }) => [styles.showAllBtn, pressed && { opacity: 0.7 }]}
+            >
+              <AppText size={12} bold color={colors.primary}>
+                {showAllLagna ? t('section.hide') : t('section.show')}
+              </AppText>
+            </Pressable>
+          ) : null}
+        </Card>
+      </ExpandableSection>
+
+      <ExpandableSection title={t('good.gowriNallaNeram')} icon="clock-outline" defaultOpen={false}>
+        <Card style={styles.gap}>
+          {(['morning', 'evening'] as const).map(key => {
+            const window = day.gowriNallaNeram[key];
+            return <AppText key={key} size={14}>{t(`good.${key}`)} · {window ? range(window) : '—'}</AppText>;
+          })}
+        </Card>
+      </ExpandableSection>
+
+      <ExpandableSection title={t('otherTimes')} icon="compass-outline" defaultOpen={false}>
+        <Card style={styles.gap}>
+          {day.thiyajyam.map((w) => (
+            <View key={w.start} style={styles.row}>
+              <AppText bold size={14} style={styles.flex}>
+                {t('avoid.thiyajyam')}
+              </AppText>
+              <AppText bold size={13} color={colors.bad}>
+                {range(w)}
+              </AppText>
+            </View>
+          ))}
+          <View style={styles.row}>
+            <AppText bold size={14} style={styles.flex}>
+              {t('sulam.title')}
+            </AppText>
+            <Chip label={tr(DIRECTION_NAMES[day.sulam.direction])} color={colors.bad} style={styles.noMargin} />
+          </View>
+          <AppText size={12} color={colors.muted}>
+            {t('sulam.remedy', { item: tr(PARIHARAM[day.sulam.remedy]) })}
+          </AppText>
+        </Card>
+
+      </ExpandableSection>
+
+      <ExpandableSection title={t('good.muhurtham')} icon="lamp" defaultOpen={false}
+        extra={<InfoNote title={t('good.muhurtham')} text={t('good.muhurthamHint')} />}>
+        <Card style={styles.gap}>
+          {day.muhurthaWindows.length === 0 ? (
+            <AppText size={13} color={colors.muted}>
+              {t('good.muhurthamNone')}
+            </AppText>
+          ) : (
+            day.muhurthaWindows.map((w) => {
+              const mid = (w.start + w.end) / 2;
+              const activeLagna = day.lagna.find((s) => s.end.getTime() >= mid);
+              return (
+                <View key={w.start} style={styles.row}>
+                  <AppText bold size={14} color={colors.good} style={styles.flex}>
+                    {range(w)}
+                  </AppText>
+                  {activeLagna ? (
+                    <Chip label={tr(RASHIS[activeLagna.index])} color={colors.primary} style={styles.noMargin} />
+                  ) : null}
+                </View>
+              );
+            })
+          )}
+          <View style={styles.divider} />
+          <View style={styles.row}>
+            <MaterialCommunityIcons name="weather-sunset-up" size={18} color={colors.primary} />
+            <AppText bold size={14} style={styles.flex}>
+              {t('good.brahmaMuhurtham')}
+            </AppText>
+            <AppText bold size={13} color={colors.good}>
+              {range(day.brahmaMuhurtham)}
+            </AppText>
+            <InfoNote title={t('good.brahmaMuhurtham')} text={t('good.brahmaMuhurthamNote')} />
+          </View>
+          <View style={styles.divider} />
+          <View style={styles.row}>
+            <MaterialCommunityIcons name="star-outline" size={18} color={colors.ok} />
+            <AppText bold size={14} style={styles.flex}>
+              {t('good.abhijit')}
+            </AppText>
+            {day.abhijit ? (
+              <AppText bold size={13} color={colors.good}>
+                {range(day.abhijit)}
+              </AppText>
+            ) : null}
+            <InfoNote
+              title={t('good.abhijit')}
+              text={day.abhijit ? t('good.abhijitNote') : t('good.wednesdayNote')}
+            />
+          </View>
+        </Card>
+
+      </ExpandableSection>
     </View>
   );
 }
@@ -398,15 +384,10 @@ const styles = StyleSheet.create({
   spanFlag: { alignSelf: 'flex-start' },
   divider: { height: 1, backgroundColor: colors.border, marginVertical: 2 },
   noMargin: { marginRight: 0, marginBottom: 0 },
-  sheetCard: { padding: 0, overflow: 'hidden' },
-  twoCol: { flexDirection: 'row' },
-  colBox: { flex: 1 },
-  colHeadGood: { backgroundColor: colors.goodBg, paddingVertical: 8, paddingHorizontal: spacing.sm },
-  colBody: { padding: 12 },
-  colDivider: { width: 1, backgroundColor: colors.border },
-  avoidStrip: { flexDirection: 'row', gap: spacing.sm },
+  avoidStrip: { flexWrap: 'wrap', flexDirection: 'row', gap: spacing.sm },
   avoidPill: {
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: 90,
     backgroundColor: colors.badBg,
     borderWidth: 1,
     borderColor: '#F2C6C6',

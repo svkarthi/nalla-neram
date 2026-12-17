@@ -25,7 +25,7 @@ export const FEATURES: FeatureTile[] = [
     icon: 'clock-check-outline',
     tint: colors.primary,
     tintBg: colors.primaryBg,
-    title: { ta: 'நல்ல நேரம்', en: 'Nalla Neram' },
+    title: { ta: 'பஞ்சாங்கம்', en: 'Panchangam' },
     description: { ta: 'ராகு காலம் & பஞ்சாங்கம்', en: 'Rahu Kalam & Panchangam' },
     route: 'NallaNeram',
     group: 'daily',

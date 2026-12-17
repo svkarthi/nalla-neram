@@ -13,7 +13,7 @@ import {
 } from '@core/astro/dayparts';
 import { sulamFor, thiyajyamWindows, type Direction, type Thiyajyam } from '@core/astro/dayExtras';
 import { mergeIntervals, subtractIntervals, type Interval } from '@core/astro/intervals';
-import { dayPanchang, lagnaSpans, moonRashiSpans, type DayPanchang, type Span } from '@core/astro/panchang';
+import { dayPanchang, lagnaSpans, moonRashiSpans, type DayPanchang, type DaySummary, type Span } from '@core/astro/panchang';
 import type { Place } from '@core/astro/sunrise';
 import { specialDays, type SpecialDay } from '@core/astro/specialDays';
 import { civilToUtcMidnight, localInstant, offsetAt, weekdayOf, type CivilDate } from '@core/astro/time';
@@ -53,9 +53,8 @@ export type NallaNeramDay = {
   goodWindows: Interval[];
 };
 
-export function nallaNeramDay(date: CivilDate, place: Place, basis: DayPartBasis = 'sun'): NallaNeramDay {
-  const panchang = dayPanchang(date, place);
-  const { sunrise, sunset, nextSunrise } = panchang;
+/** Shared timings for the full day, countdown and lightweight notification planner. */
+export function dailyTimings({ date, place, sunrise, sunset }: DaySummary, basis: DayPartBasis) {
   const weekday = weekdayOf(date);
   const midnight = civilToUtcMidnight(date);
   const offset = offsetAt(localInstant(date, 720, place), place);
@@ -64,11 +63,6 @@ export function nallaNeramDay(date: CivilDate, place: Place, basis: DayPartBasis
   const rahu = dayPart('rahu', weekday, partStart, partEnd);
   const yama = dayPart('yama', weekday, partStart, partEnd);
   const kuligai = dayPart('kuligai', weekday, partStart, partEnd);
-  const list = horas(weekday, sunrise, sunset, nextSunrise);
-  const thiyajyam = thiyajyamWindows(panchang.nakshatra, sunrise, nextSunrise);
-  const goodWindows = subtractIntervals(goodHoraWindows(list), [rahu, yama, kuligai]).filter(
-    (w) => w.end - w.start >= MIN_WINDOW_MS,
-  );
   const calendarNallaNeram =
     basis === 'fixed'
       ? traditionalNallaNeram(date, weekday, offset)
@@ -77,9 +71,20 @@ export function nallaNeramDay(date: CivilDate, place: Place, basis: DayPartBasis
     basis === 'fixed'
       ? gowriNallaNeram(date, weekday, offset)
       : thirukanithaGowriNallaNeram(weekday, sunrise, sunset);
+  return { weekday, rahu, yama, kuligai, calendarNallaNeram, gowri, localNoon: midnight + (720 - offset) * 60_000 };
+}
+
+export function nallaNeramDay(date: CivilDate, place: Place, basis: DayPartBasis = 'sun'): NallaNeramDay {
+  const panchang = dayPanchang(date, place);
+  const { sunrise, sunset, nextSunrise } = panchang;
+  const { weekday, rahu, yama, kuligai, calendarNallaNeram, gowri, localNoon } = dailyTimings(panchang, basis);
+  const list = horas(weekday, sunrise, sunset, nextSunrise);
+  const thiyajyam = thiyajyamWindows(panchang.nakshatra, sunrise, nextSunrise);
+  const goodWindows = subtractIntervals(goodHoraWindows(list), [rahu, yama, kuligai]).filter(
+    (w) => w.end - w.start >= MIN_WINDOW_MS,
+  );
   // Morning muhurtham candidates: traditional morning Nalla Neram + morning Gowri Nalla Neram
   // clipped to [sunrise, local noon], minus Rahu/Yama/Kuligai/Thiyajyam.
-  const localNoon = midnight + (720 - offset) * 60_000;
   const morningCandidates = [calendarNallaNeram.morning, gowri.morning]
     .filter((w): w is Interval => w !== null)
     .map((w) => ({ start: Math.max(w.start, sunrise.getTime()), end: Math.min(w.end, localNoon) }))
@@ -122,6 +127,6 @@ export function statusAt(day: NallaNeramDay, now: number): NowStatus | null {
     const part = day[kind];
     if (now >= part.start && now < part.end) return { kind, until: part.end };
   }
-  const window = day.goodWindows.find((w) => now >= w.start && now < w.end);
+  const window = [day.calendarNallaNeram.morning, day.calendarNallaNeram.evening, ...day.goodWindows].find((w) => w && now >= w.start && now < w.end);
   return window ? { kind: 'good', until: window.end } : { kind: 'neutral' };
 }

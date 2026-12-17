@@ -6,6 +6,7 @@ import {
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
   type StyleProp,
   type TextProps,
   type TextStyle,
@@ -267,7 +268,7 @@ export function PillButton({
     >
       {iconNode ??
         (icon ? <MaterialCommunityIcons name={icon} size={15} color={iconColor} /> : null)}
-      <AppText size={12} bold={active} color={fg}>
+      <AppText size={12} style={{ flexShrink: 1 }} bold={active} color={fg}>
         {label}
       </AppText>
     </Pressable>
@@ -304,8 +305,10 @@ type SegmentedProps<T extends string> = {
 };
 
 export function Segmented<T extends string>({ options, value, onChange }: SegmentedProps<T>) {
+  const { width, fontScale } = useWindowDimensions();
+  const compact = options.length >= 4 && width / fontScale < 435;
   return (
-    <View style={styles.segmented}>
+    <View style={[styles.segmented, compact && { flexWrap: 'wrap' }]}>
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -319,6 +322,7 @@ export function Segmented<T extends string>({ options, value, onChange }: Segmen
             }}
             style={({ pressed }) => [
               styles.segment,
+              compact && { flexBasis: '46%', flexGrow: 1, flexShrink: 0 },
               active && styles.segmentActive,
               pressed && !active && { opacity: 0.7 },
             ]}

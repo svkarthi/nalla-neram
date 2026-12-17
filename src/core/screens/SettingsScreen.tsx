@@ -5,16 +5,18 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Alert, Platform, Linking, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { formatClock } from '../astro/time';
+import { usePlace } from '../hooks/usePlace';
 import { NAKSHATRAS, RASHIS, SPECIAL_DAYS } from '../astro/names';
 import type { SpecialId } from '../astro/specialDays';
 import ObservanceIcon, { OBSERVANCE_COLOR } from '../components/ObservanceIcon';
-import { AppText, Button, Card, SectionHeader, Segmented, useBottomInset } from '../components/ui';
+import { AppText, Button, Card, SectionHeader, Segmented, Stepper, useBottomInset } from '../components/ui';
 import { useLang } from '../hooks/useLang';
 import type { Lang } from '../i18n';
 import type { RootStackParamList } from '../navigation/types';
 import { resetAll } from '../store/actions';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
-import { setLanguage, setReminderDays, setReminders, setVoice } from '../store/settingsSlice';
+import { setMorningMinutes, setMorningSummary, setSummaryRahu, setLanguage, setReminderDays, setReminders, setVoice } from '../store/settingsSlice';
 import { colors, spacing } from '../theme';
 import { hapticTap } from '../utils/haptics';
 import { REMINDABLE_SPECIALS, allowReminders } from '../utils/reminders';
@@ -23,7 +25,11 @@ export default function SettingsScreen() {
   const { t } = useTranslation();
   const { tr } = useLang();
   const dispatch = useAppDispatch();
-  const { language, voice, reminders, reminderDays: storedReminderDays } = useAppSelector((s) => s.settings);
+  const place = usePlace();
+  const {
+    morningSummary = false, morningMinutes = 420, summaryRahu = true,
+    language, voice, reminders, reminderDays: storedReminderDays,
+  } = useAppSelector(s => s.settings);
   const reminderDays = storedReminderDays ?? [];
   const birthNakshatra = useAppSelector((s) => s.profile.birthNakshatra);
   const birthRashi = useAppSelector((s) => s.profile.birthRashi);
@@ -36,9 +42,13 @@ export default function SettingsScreen() {
     .join(' · ');
   const bottomInset = useBottomInset();
 
-  const toggleReminders = async (enabled: boolean) => {
+  const toggleReminders = async (enabled: boolean, daily = false) => {
     if (enabled && !(await allowReminders().catch(() => false))) {
       Alert.alert(t('settings.remindersDenied'));
+      return;
+    }
+    if (daily) {
+      dispatch(setMorningSummary(enabled));
       return;
     }
     if (enabled && reminderDays.length === 0) dispatch(setReminderDays(REMINDABLE_SPECIALS.slice(0, 8)));
@@ -122,7 +132,7 @@ export default function SettingsScreen() {
             disabled={Platform.OS === 'web'}
             accessibilityLabel={t('settings.reminders')}
             value={Platform.OS !== 'web' && Boolean(reminders)}
-            onValueChange={toggleReminders}
+            onValueChange={v => void toggleReminders(v)}
             trackColor={{ true: colors.primary }}
           />
         </View>
@@ -157,6 +167,34 @@ export default function SettingsScreen() {
       </Card>
 
       <Card style={styles.gap}>
+        <View style={styles.row}>
+          <AppText bold style={styles.flex}>{t('settings.morning')}</AppText>
+          <Switch
+            accessibilityLabel={t('settings.morning')}
+            disabled={Platform.OS === 'web'}
+            value={Platform.OS !== 'web' && morningSummary}
+            onValueChange={v => void toggleReminders(v, true)}
+            trackColor={{ true: colors.primary }}
+          />
+        </View>
+        <AppText size={13} color={colors.muted}>
+          {Platform.OS === 'web' ? t('settings.webAlerts') : t('settings.morningHint', { city: tr(place.name) })}
+        </AppText>
+        {morningSummary && Platform.OS !== 'web' && <>
+          <Stepper
+            label={`${t('settings.alertTime')} · ${formatClock(new Date(morningMinutes * 60000), 0)}`}
+            onPrev={() => dispatch(setMorningMinutes(morningMinutes <= 240 ? 690 : morningMinutes - 15))}
+            onNext={() => dispatch(setMorningMinutes(morningMinutes >= 690 ? 240 : morningMinutes + 15))}
+          />
+          <View style={styles.row}>
+            <AppText size={14} style={styles.flex}>{t('settings.includeRahu')}</AppText>
+            <Switch accessibilityLabel={t('settings.includeRahu')} value={summaryRahu}
+              onValueChange={v => { dispatch(setSummaryRahu(v)); }} trackColor={{ true: colors.primary }} />
+          </View>
+        </>}
+      </Card>
+
+      <Card style={styles.gap}>
         <SectionHeader icon="information-outline" title={t('settings.about')} />
         <AppText size={14}>{t('settings.aboutText')}</AppText>
         <Button
@@ -183,6 +221,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
   dayChip: {
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,

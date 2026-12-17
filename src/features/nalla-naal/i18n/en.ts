@@ -3,6 +3,12 @@ import type ta from './ta';
 const en: typeof ta = {
   title: 'Nalla Naal',
   virathamTitle: 'Viratha Naatkal',
+  earlier: 'Earlier dates',
+  tomorrow: 'Tomorrow',
+  daysAway: 'In {{days}} days',
+  noMore: 'No more matching dates this month.',
+  nextMonth: 'Next month',
+  booked: 'Reminder on',
   purpose: 'What is the day for?',
   onlyGood: 'Good days only',
   filterAll: 'All',

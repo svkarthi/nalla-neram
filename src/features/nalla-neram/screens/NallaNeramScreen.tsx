@@ -21,7 +21,7 @@ import { Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { todayPadhigamRecommendation } from '../../padhigam/data';
-import DaylightTimeline from '../components/DaylightTimeline';
+import CalendarShare from '../components/CalendarShare';
 import DayTimes from '../components/DayTimes';
 import { nallaNeramDay, statusAt } from '../logic';
 
@@ -39,6 +39,7 @@ export default function NallaNeramScreen() {
   const localNow = useMemo(() => toLocal(now, place), [now, place]);
   const today = localNow.date;
   const [picked, setPicked] = useState<CivilDate | null>(null);
+  const [shareOpen, setShareOpen] = useState(false);
   const [jumpOpen, setJumpOpen] = useState(false);
   const [draft, setDraft] = useState<CivilDate>(today);
 
@@ -136,7 +137,7 @@ export default function NallaNeramScreen() {
           <PillButton
             icon="share-variant-outline"
             label={t('common.share', { ns: 'translation' })}
-            onPress={shareDay}
+            onPress={() => setShareOpen(true)}
           />
         </View>
       </View>
@@ -227,9 +228,8 @@ export default function NallaNeramScreen() {
         </Card>
       ) : null}
 
-      <DaylightTimeline day={day} place={place} nowMs={isToday ? now.getTime() : null} />
-
-      <DayTimes day={day} date={date} place={place} />
+      <DayTimes day={day} date={date} place={place} nowMs={isToday ? now.getTime() : null} />
+      {shareOpen && <CalendarShare day={day} heading={heading} onClose={() => setShareOpen(false)} onText={shareDay} />}
 
       <Pressable
         accessibilityRole="button"
@@ -359,7 +359,7 @@ export default function NallaNeramScreen() {
 const styles = StyleSheet.create({
   container: { padding: spacing.md, gap: spacing.md, backgroundColor: colors.bg },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: spacing.sm },
-  topActions: { flexDirection: 'row', gap: spacing.xs },
+  topActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   heroCenter: { alignItems: 'center', gap: 6 },
   sunRow: { flexDirection: 'row', gap: spacing.sm, marginTop: 4, flexWrap: 'wrap', justifyContent: 'center' },
   sunPill: {

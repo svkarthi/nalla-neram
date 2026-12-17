@@ -113,6 +113,15 @@ describe('new feature screens', () => {
     expect(screen.getByText('1990s')).toBeTruthy();
   });
 
+  it('keeps the daily city when selecting a birthplace', async () => {
+    const store = makeStore();
+    await render(<Provider store={store}><BirthStarScreen /></Provider>);
+    await fireEvent.press(screen.getByLabelText('நகரத்தைத் தேர்வு செய்க'));
+    await fireEvent.press(screen.getByText('மதுரை'));
+    expect(screen.getByText('மதுரை')).toBeTruthy();
+    expect(store.getState().profile.placeId).toBe('chennai');
+  });
+
   it('allows selecting an exact birth minute', async () => {
     await render(
       <Provider store={makeStore()}>
@@ -140,6 +149,8 @@ describe('new feature screens', () => {
       </Provider>,
     );
     expect(screen.getByText('பகல் நேரக் காட்சி (உதயம் – அஸ்தமனம்)')).toBeTruthy();
+    expect(screen.queryByText('பிரம்ம முகூர்த்தம்')).toBeNull();
+    await fireEvent.press(screen.getByText('முகூர்த்த நேரம்'));
     expect(screen.getByText('பிரம்ம முகூர்த்தம்')).toBeTruthy();
   });
 

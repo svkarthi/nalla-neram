@@ -101,7 +101,7 @@ export default function ExpandableSection({
           style={({ pressed }) => pressed && { opacity: 0.85 }}
         >
           <Card style={styles.compactSummary}>
-            <AppText size={13} bold color={summaryColor} style={styles.flex} numberOfLines={1}>
+            <AppText size={13} bold color={summaryColor} style={styles.flex}>
               {summary}
             </AppText>
             <MaterialCommunityIcons name="chevron-down" size={18} color={colors.muted} />

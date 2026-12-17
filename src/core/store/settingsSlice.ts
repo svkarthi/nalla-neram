@@ -7,6 +7,10 @@ import { resetAll } from './actions';
 export type SettingsState = {
   language: Lang;
   voice: boolean;
+  morningSummary: boolean;
+  morningMinutes: number;
+  summaryRahu: boolean;
+  plannerView: 'list' | 'calendar';
   reminders: boolean;
   /** Specific observance days (e.g. pournami, shashti, pradosham) the user booked reminders for. */
   reminderDays: SpecialId[];
@@ -15,6 +19,10 @@ export type SettingsState = {
 const initialState: SettingsState = {
   language: DEFAULT_LANG,
   voice: false,
+  morningSummary: false,
+  morningMinutes: 420,
+  summaryRahu: true,
+  plannerView: 'list',
   reminders: false,
   reminderDays: [],
 };
@@ -25,6 +33,18 @@ const settingsSlice = createSlice({
   reducers: {
     setLanguage(state, action: PayloadAction<Lang>) {
       state.language = action.payload;
+    },
+    setMorningSummary(state, action: PayloadAction<boolean>) {
+      state.morningSummary = action.payload;
+    },
+    setMorningMinutes(state, action: PayloadAction<number>) {
+      state.morningMinutes = action.payload;
+    },
+    setSummaryRahu(state, action: PayloadAction<boolean>) {
+      state.summaryRahu = action.payload;
+    },
+    setPlannerView(state, action: PayloadAction<'list' | 'calendar'>) {
+      state.plannerView = action.payload;
     },
     setVoice(state, action: PayloadAction<boolean>) {
       state.voice = action.payload;
@@ -46,5 +66,5 @@ const settingsSlice = createSlice({
   },
 });
 
-export const { setLanguage, setVoice, setReminders, toggleReminderDay, setReminderDays } = settingsSlice.actions;
+export const { setMorningSummary, setMorningMinutes, setSummaryRahu, setPlannerView, setLanguage, setVoice, setReminders, toggleReminderDay, setReminderDays } = settingsSlice.actions;
 export default settingsSlice.reducer;

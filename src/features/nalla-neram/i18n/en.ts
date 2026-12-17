@@ -2,6 +2,11 @@ import type ta from './ta';
 
 const en: typeof ta = {
   title: 'Nalla Neram',
+  shareImage: 'Share image',
+  download: 'Download image',
+  shareText: 'Share text',
+  failed: 'Could not export the image. Please try again.',
+  otherTimes: 'Other timings and Sulam',
   date: {
     tamilDate: '{{year}} year, {{month}} {{day}}',
     weekdayFull: '{{weekday}}, {{day}} {{month}} {{year}}',

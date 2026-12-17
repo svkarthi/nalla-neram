@@ -28,27 +28,29 @@ function LanguageSync() {
 
 function ReminderSync() {
   const place = usePlace();
-  const { language, reminders, reminderDays } = useAppSelector(s => s.settings);
+  const basis = useAppSelector(s => s.profile.dayPartBasis) ?? 'sun';
+  const { language, reminders, reminderDays, morningSummary, morningMinutes = 420, summaryRahu = true } = useAppSelector(s => s.settings);
   const birthRashi = useAppSelector(s => s.profile.birthRashi);
   useEffect(() => {
     if (Platform.OS === 'web') return;
+    const morning = morningSummary ? { minutes: morningMinutes, rahu: summaryRahu, basis } : undefined;
     let active = true;
     const refresh = () => {
-      void syncReminders(reminders, place, birthRashi, language, reminderDays ?? []).catch(() => {
+      void syncReminders(reminders, place, birthRashi, language, reminderDays ?? [], morning).catch(() => {
         if (active) Alert.alert(i18n.t('settings.alertError'));
       });
     };
     refresh();
     const listener = AppState.addEventListener('change', state => {
-      if (state === 'active' && reminders) refresh();
+      if (state === 'active' && (reminders || morning)) refresh();
     });
-    const timer = reminders ? setInterval(refresh, 24 * 3600000) : undefined;
+    const timer = reminders || morning ? setInterval(refresh, 24 * 3600000) : undefined;
     return () => {
       active = false;
       listener.remove();
       clearInterval(timer);
     };
-  }, [reminders, place, birthRashi, language, reminderDays]);
+  }, [reminders, place, birthRashi, language, reminderDays, morningSummary, morningMinutes, summaryRahu, basis]);
   return null;
 }
 

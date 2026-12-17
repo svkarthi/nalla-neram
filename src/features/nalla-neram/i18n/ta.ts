@@ -1,5 +1,10 @@
 const ta = {
   title: 'நல்ல நேரம்',
+  shareImage: 'படமாகப் பகிர்',
+  download: 'படத்தைப் பதிவிறக்கு',
+  shareText: 'உரையாகப் பகிர்',
+  failed: 'படத்தை உருவாக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.',
+  otherTimes: 'பிற நேரங்கள் மற்றும் சூலம்',
   date: {
     tamilDate: '{{year}} வருடம், {{month}} {{day}}',
     weekdayFull: '{{weekday}}, {{day}} {{month}} {{year}}',
