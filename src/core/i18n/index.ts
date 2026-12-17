@@ -1,4 +1,4 @@
-import i18n from 'i18next';
+import { createInstance } from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
 import birthStarEn from '../../features/birth-star/i18n/en';
@@ -17,6 +17,8 @@ import vastuEn from '../../features/vastu/i18n/en';
 import vastuTa from '../../features/vastu/i18n/ta';
 import en from './en';
 import ta from './ta';
+
+const i18n = createInstance();
 
 export type Lang = 'ta' | 'en';
 export const DEFAULT_LANG: Lang = 'ta';

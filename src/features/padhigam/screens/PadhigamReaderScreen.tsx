@@ -59,7 +59,7 @@ export default function PadhigamReaderScreen({ route, navigation }: Props) {
   const nightMode = useAppSelector((s) => s.padhigam.nightMode) ?? false;
   const completedByDate = useAppSelector((s) => s.padhigam.completedByDate);
 
-  const todayKey = dateKeyOf(toLocal(now, place.utcOffsetMin).date);
+  const todayKey = dateKeyOf(toLocal(now, place).date);
   const isFav = padhigam ? favorites.includes(padhigam.id) : false;
   const isRecitedToday = padhigam ? (completedByDate[todayKey] ?? []).includes(padhigam.id) : false;
 
@@ -94,7 +94,7 @@ export default function PadhigamReaderScreen({ route, navigation }: Props) {
   }, [speakingIndex]);
 
   const speakVerseAt = useCallback(
-    (index: number, continueChain: boolean) => {
+    function playVerse(index: number, continueChain: boolean) {
       if (!padhigam || index < 0 || index >= padhigam.verses.length) {
         setSpeakingIndex(-1);
         return;
@@ -105,7 +105,7 @@ export default function PadhigamReaderScreen({ route, navigation }: Props) {
       speak(verseText, 'ta', () => {
         if (speakTokenRef.current !== token) return;
         if (continueChain && index + 1 < padhigam.verses.length) {
-          speakVerseAt(index + 1, true);
+          playVerse(index + 1, true);
         } else {
           setSpeakingIndex(-1);
         }

@@ -1,6 +1,6 @@
 {
   "name": "nalla-neram",
-  "version": "1.9.5",
+  "version": "1.9.6",
   "main": "index.ts",
   "dependencies": {
     "@expo-google-fonts/noto-sans-tamil": "^0.4.3",
@@ -57,6 +57,7 @@
     "web": "expo start --web",
     "build:web": "expo export --platform web",
     "test": "jest",
+    "lint": "expo lint src App.tsx",
     "typecheck": "tsc --noEmit",
     "build:android:docker": "mkdir -p dist && docker compose run --rm android-build"
   },

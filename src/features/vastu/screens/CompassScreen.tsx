@@ -44,11 +44,11 @@ export default function CompassScreen() {
   const zone = heading === null ? null : zoneForHeading(heading);
   const cardinal = heading === null ? null : cardinalOf(heading);
 
-  const lock = () => {
+  const lock = (at: number) => {
     if (heading === null || zone === null) return;
     hapticImpact();
     const rounded = Math.round(heading);
-    dispatch(lockReading({ id: String(Date.now()), heading: rounded, zone: zone.id, at: Date.now() }));
+    dispatch(lockReading({ id: String(at), heading: rounded, zone: zone.id, at }));
     setMessage(t('compass.locked', { zone: tr(zone.name), deg: rounded }));
     if (voice) speak(t('compass.speakFacing', { zone: tr(zone.name) }), lang);
   };
@@ -56,7 +56,7 @@ export default function CompassScreen() {
   const stepDeclination = (delta: number) =>
     dispatch(setDeclination(Math.round((declination + delta) * 10) / 10));
 
-  const useAsPlanTop = () => {
+  const applyPlanHeading = () => {
     if (heading === null) return;
     hapticSuccess();
     const rotation = normalizeDegrees(-heading);
@@ -98,11 +98,11 @@ export default function CompassScreen() {
           ) : null}
 
           <View style={styles.row}>
-            <Button title={t('compass.lock')} icon="lock-outline" onPress={lock} disabled={heading === null} style={styles.flex} />
+            <Button title={t('compass.lock')} icon="lock-outline" onPress={() => lock(Date.now())} disabled={heading === null} style={styles.flex} />
             <Button
               title={t('compass.useAsPlanTop')}
               icon="compass-outline"
-              onPress={useAsPlanTop}
+              onPress={applyPlanHeading}
               variant="outline"
               disabled={heading === null}
               style={styles.flex}

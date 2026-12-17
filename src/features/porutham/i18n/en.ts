@@ -1,6 +1,7 @@
 import type ta from './ta';
 
 const en: typeof ta = {
+  check: 'Check compatibility',
   title: '10 Porutham',
   subtitle: 'Check traditional 10-point Tamil marriage compatibility from Bride & Groom nakshatra and rashi.',
   bride: 'Bride',

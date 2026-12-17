@@ -68,6 +68,7 @@ const en: typeof ta = {
     subtitle: 'Get offline morning alerts on your chosen observance days (next 60 days).',
     save: 'Save reminders',
     clear: 'Clear all',
+    saved: 'Reminder preferences saved.',
     savedCount: '{{count}} upcoming reminders scheduled.',
     cleared: 'Reminders turned off.',
     webNote: 'Selection saved! Push reminders fire on the Android / iOS mobile app.',

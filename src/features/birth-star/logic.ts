@@ -1,7 +1,7 @@
 import { siderealMoon } from '@core/astro/ephemeris';
 import { siderealAscendant, tithiIndexAt } from '@core/astro/panchang';
 import type { Place } from '@core/astro/sunrise';
-import { civilToUtcMidnight, julianDay, type CivilDate } from '@core/astro/time';
+import { localInstant, julianDay, type CivilDate } from '@core/astro/time';
 
 export type BirthChartResult = {
   nakshatra: number;
@@ -22,8 +22,7 @@ export function computeBirthStar(
   minute: number,
   place: Place,
 ): BirthChartResult {
-  const localMidnightUtc = civilToUtcMidnight(date) - place.utcOffsetMin * 60_000;
-  const instant = new Date(localMidnightUtc + (hour24 * 60 + minute) * 60_000);
+  const instant = localInstant(date, hour24 * 60 + minute, place);
   const jd = julianDay(instant);
   const moonDeg = siderealMoon(jd);
   const nakWidth = 360 / 27;

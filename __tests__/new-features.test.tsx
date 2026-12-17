@@ -89,12 +89,14 @@ describe('new feature screens', () => {
         <PoruthamScreen />
       </Provider>,
     );
-    expect(screen.getByText(/10 பொருத்த விவரம்/)).toBeTruthy();
+    expect(screen.queryByText(/10 பொருத்த விவரம்/)).toBeNull();
+    await fireEvent.press(screen.getByText('பெண் (மணமகள்)'));
+    await fireEvent.press(screen.getByText('ரோகிணி'));
+    await fireEvent.press(screen.getByText('மாப்பிள்ளை (மணமகன்)'));
+    await fireEvent.press(screen.getByText('உத்திராடம்'));
+    await fireEvent.press(screen.getByText('பொருத்தம் பார்க்க'));
     expect(screen.getByText(/ரஜ்ஜுப் பொருத்தம்/)).toBeTruthy();
     expect(screen.getByText(/\/10/)).toBeTruthy();
-
-    await fireEvent.press(screen.getByText('பெண் (மணமகள்)'));
-    expect(screen.getByText(/நட்சத்திரத்தைத் தேர்வு செய்க/)).toBeTruthy();
   });
 
   it('renders BirthStarScreen in Tamil and opens date-picker BottomSheet', async () => {
@@ -103,11 +105,11 @@ describe('new feature screens', () => {
         <BirthStarScreen />
       </Provider>,
     );
-    expect(screen.getByText(/உங்கள் பிறப்பு விவரம்/)).toBeTruthy();
-    expect(screen.getByText(/என் சுயவிவரத்தில் சேமி/)).toBeTruthy();
+    expect(screen.queryByText(/உங்கள் பிறப்பு விவரம்/)).toBeNull();
+    expect(screen.queryByText(/என் சுயவிவரத்தில் சேமி/)).toBeNull();
 
     await fireEvent.press(screen.getByLabelText('பிறந்த தேதியைத் தேர்வு செய்க'));
-    expect(screen.getByText('பிறந்த தேதியைத் தேர்வு செய்க')).toBeTruthy();
+    expect(screen.getAllByText('பிறந்த தேதியைத் தேர்வு செய்க')).toHaveLength(2);
     expect(screen.getByText('1990s')).toBeTruthy();
   });
 
@@ -124,6 +126,11 @@ describe('new feature screens', () => {
     await fireEvent.press(screen.getByText('சரி'));
 
     expect(screen.getByText('09:37 AM')).toBeTruthy();
+    expect(screen.queryByText(/உங்கள் பிறப்பு விவரம்/)).toBeNull();
+    await fireEvent.press(screen.getByLabelText('பிறந்த தேதியைத் தேர்வு செய்க'));
+    await fireEvent.press(screen.getByText('சரி'));
+    expect(screen.getByText(/உங்கள் பிறப்பு விவரம்/)).toBeTruthy();
+    expect(screen.getByText(/என் சுயவிவரத்தில் சேமி/)).toBeTruthy();
   });
 
   it('renders DaylightTimeline and Brahma Muhurtham inside NallaNeramScreen', async () => {

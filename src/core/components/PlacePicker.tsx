@@ -9,24 +9,30 @@ import { useLang } from '../hooks/useLang';
 import { usePlace } from '../hooks/usePlace';
 import { setPlace } from '../store/profileSlice';
 import { useAppDispatch } from '../store/hooks';
-import { colors, spacing } from '../theme';
+import { colors } from '../theme';
 import { hapticSuccess, hapticTap } from '../utils/haptics';
 import BottomSheet from './BottomSheet';
 import { AppText, Button } from './ui';
 
 type Props = {
   /** Use `'hero'` on dark temple-maroon hero cards (e.g. HomeScreen). */
+  selection?: { place: ReturnType<typeof usePlace>; onChange: (id: string) => void };
   variant?: 'default' | 'hero';
   /** Optional prefix text shown before the city name (e.g. Tamil year). */
   prefixText?: string;
 };
 
 /** Compact button showing the chosen city that opens a swipeable sheet to change it. */
-export default function PlacePicker({ variant = 'default', prefixText }: Props = {}) {
+export default function PlacePicker({ variant = 'default', prefixText, selection }: Props = {}) {
   const { t } = useTranslation();
   const { tr } = useLang();
   const dispatch = useAppDispatch();
-  const place = usePlace();
+  const current = usePlace();
+  const place = selection?.place ?? current;
+  const select = (id: string) => {
+    if (selection) selection.onChange(id);
+    else dispatch(setPlace(id));
+  };
   const [open, setOpen] = useState(false);
   const [detecting, setDetecting] = useState(false);
 
@@ -42,7 +48,7 @@ export default function PlacePicker({ variant = 'default', prefixText }: Props =
       }
       const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       const closest = nearestPlace(pos.coords.latitude, pos.coords.longitude);
-      dispatch(setPlace(closest.id));
+      select(closest.id);
       hapticSuccess();
       setOpen(false);
     } catch {
@@ -57,6 +63,8 @@ export default function PlacePicker({ variant = 'default', prefixText }: Props =
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('place.choose')}
+        accessibilityValue={{ text: tr(place.name) }}
+        hitSlop={5}
         onPress={(e) => {
           e.stopPropagation?.();
           hapticTap();
@@ -100,7 +108,7 @@ export default function PlacePicker({ variant = 'default', prefixText }: Props =
                 accessibilityState={{ selected }}
                 onPress={() => {
                   hapticTap();
-                  dispatch(setPlace(item.id));
+                  select(item.id);
                   setOpen(false);
                 }}
                 style={({ pressed }) => [
@@ -129,6 +137,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 5,
     alignSelf: 'flex-start',
+    minHeight: 36,
     paddingVertical: 5,
     paddingHorizontal: 11,
     borderRadius: 999,
@@ -141,6 +150,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
     alignSelf: 'flex-start',
+    minHeight: 36,
     maxWidth: '100%',
     paddingVertical: 3,
     paddingHorizontal: 8,

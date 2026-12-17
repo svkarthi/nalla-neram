@@ -5,7 +5,7 @@ import { tithiSeverity } from '@core/astro/inauspicious';
 import { pakshaOf } from '@core/astro/panchang';
 import type { SpecialId } from '@core/astro/specialDays';
 import type { Place } from '@core/astro/sunrise';
-import { addDays, formatClock } from '@core/astro/time';
+import { addDays, formatClock, toLocal } from '@core/astro/time';
 import { NavigationContext } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import BottomSheet from '@core/components/BottomSheet';
@@ -21,9 +21,9 @@ import { useAppDispatch, useAppSelector } from '@core/store/hooks';
 import { setReminderDays, setReminders } from '@core/store/settingsSlice';
 import { colors, spacing } from '@core/theme';
 import { hapticSuccess, hapticTap } from '@core/utils/haptics';
-import { REMINDABLE_SPECIALS, syncReminders } from '@core/utils/reminders';
+import { REMINDABLE_SPECIALS, allowReminders } from '@core/utils/reminders';
 import { useContext, useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, LinearTransition } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 
@@ -51,7 +51,7 @@ function DayDetail({ verdict, place, purposeName }: { verdict: DayVerdict; place
   const basis = useAppSelector((s) => s.profile.dayPartBasis) ?? 'sun';
   const day = useMemo(() => nallaNeramDay(verdict.date, place, basis), [verdict.date, place, basis]);
 
-  const clock = (ms: number | Date) => formatClock(new Date(ms), place.utcOffsetMin);
+  const clock = (ms: number | Date) => formatClock(new Date(ms), place);
   const range = (i: { start: number; end: number }) => `${clock(i.start)} – ${clock(i.end)}`;
 
   const shareVerdict = () => {
@@ -99,8 +99,8 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
   const bottomInset = useBottomInset();
   const navigation = useContext(NavigationContext) as NativeStackNavigationProp<RootStackParamList> | undefined;
   const { birthNakshatra, birthRashi } = useAppSelector((s) => s.profile);
-  const { reminders, reminderDays: storedReminderDays, language } = useAppSelector((s) => s.settings);
-  const reminderDays = storedReminderDays ?? [];
+  const { reminders, reminderDays: storedReminderDays } = useAppSelector((s) => s.settings);
+  const reminderDays = useMemo(() => storedReminderDays ?? [], [storedReminderDays]);
   const activeReminderSet = useMemo(() => new Set<SpecialId>(reminders ? reminderDays : []), [reminders, reminderDays]);
 
   const [reminderSheetOpen, setReminderSheetOpen] = useState(false);
@@ -126,8 +126,7 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
     setSavingReminders(true);
     try {
       const enabled = nextList.length > 0;
-      const res = await syncReminders(enabled, place, birthRashi, language, nextList);
-      if (!res.ok) {
+      if (enabled && !(await allowReminders())) {
         Alert.alert(t('reminders.denied'));
         return;
       }
@@ -135,13 +134,7 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
       dispatch(setReminders(enabled));
       hapticSuccess();
       setReminderSheetOpen(false);
-      if (!enabled) {
-        Alert.alert(t('reminders.cleared'));
-      } else if (res.webOnly) {
-        Alert.alert(t('reminders.webNote'));
-      } else {
-        Alert.alert(t('reminders.savedCount', { count: res.count }));
-      }
+      Alert.alert(t(enabled ? 'reminders.saved' : 'reminders.cleared'));
     } catch {
       Alert.alert(t('reminders.denied'));
     } finally {
@@ -149,10 +142,7 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
     }
   };
 
-  const todayLocal = useMemo(() => {
-    const shifted = new Date(now.getTime() + place.utcOffsetMin * 60_000);
-    return { y: shifted.getUTCFullYear(), m: shifted.getUTCMonth() + 1, d: shifted.getUTCDate() };
-  }, [now, place.utcOffsetMin]);
+  const todayLocal = useMemo(() => toLocal(now, place).date, [now, place]);
 
   const [purposeId, setPurposeId] = useState<PurposeId>('general');
   const [cursor, setCursor] = useState<{ y: number; m: number } | null>(null);
@@ -241,7 +231,7 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
               <AppText bold size={21} color={colors.primaryDark} center>
                 {v.date.d}
               </AppText>
-              <AppText size={10} bold color={colors.muted} center numberOfLines={1}>
+              <AppText size={10} bold color={colors.muted} center>
                 {tr(WEEKDAYS[v.weekday])}
               </AppText>
             </View>
@@ -497,7 +487,7 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
           <Card style={styles.profileCard}>
             <View style={styles.row}>
               <MaterialCommunityIcons name="star-four-points-outline" size={18} color={colors.primary} />
-              <AppText bold size={13} color={colors.primaryDark} style={styles.flex} numberOfLines={1}>
+              <AppText bold size={13} color={colors.primaryDark} style={styles.flex}>
                 {profileSummary ? profileSummary : t('profile.title')}
               </AppText>
               <AppText size={12} bold color={colors.primary}>
@@ -654,7 +644,7 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
       >
         <View style={styles.remSheetBody}>
           <AppText size={13} color={colors.muted}>
-            {t('reminders.subtitle')}
+            {Platform.OS === 'web' ? t('settings.webAlerts', { ns: 'translation' }) : t('reminders.subtitle')}
           </AppText>
           <ScrollView style={styles.remScroll} contentContainerStyle={styles.remGrid} showsVerticalScrollIndicator>
             {REMINDABLE_SPECIALS.map((id) => {
@@ -672,7 +662,7 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
                   ]}
                 >
                   <ObservanceIcon id={id} size={22} />
-                  <AppText size={12} bold={selected} color={selected ? c : colors.text} style={styles.flex} numberOfLines={1}>
+                  <AppText size={12} bold={selected} color={selected ? c : colors.text} style={styles.flex}>
                     {tr(SPECIAL_DAYS[id])}
                   </AppText>
                   <MaterialCommunityIcons
@@ -690,7 +680,7 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
                 <Button
                   title={t('reminders.clear')}
                   variant="outline"
-                  disabled={savingReminders}
+                  disabled={savingReminders || Platform.OS === 'web'}
                   onPress={() => void saveReminders([])}
                 />
               </View>
@@ -699,7 +689,7 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
               <Button
                 title={t('reminders.save')}
                 icon="bell-check-outline"
-                disabled={savingReminders}
+                disabled={savingReminders || Platform.OS === 'web'}
                 onPress={() => void saveReminders(draftReminders)}
               />
             </View>
@@ -813,7 +803,7 @@ const styles = StyleSheet.create({
   gapXs: { gap: 4 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap' },
   profileCard: { paddingVertical: 11, gap: spacing.sm },
-  dateBox: { width: 66, paddingVertical: 4, paddingHorizontal: 4, borderRadius: 12, alignItems: 'center' },
+  dateBox: { width: 78, paddingVertical: 4, paddingHorizontal: 4, borderRadius: 12, alignItems: 'center' },
   badge: { alignSelf: 'flex-start', alignItems: 'flex-start', maxWidth: '100%' },
   noMargin: { marginRight: 0, marginBottom: 2 },
   legendRow: { flexDirection: 'row', justifyContent: 'center', gap: spacing.md },

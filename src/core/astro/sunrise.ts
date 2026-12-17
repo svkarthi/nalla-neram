@@ -6,7 +6,8 @@ export type Place = {
   name: { ta: string; en: string };
   lat: number;
   lon: number;
-  /** Fixed offset from UTC in minutes (no daylight saving). */
+  /** Standard offset fallback when zone data is unavailable. */
+  timeZone?: string;
   utcOffsetMin: number;
 };
 

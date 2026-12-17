@@ -1,3 +1,4 @@
+import { AndroidImportance } from 'expo-notifications';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
@@ -25,47 +26,31 @@ export const REMINDABLE_SPECIALS: SpecialId[] = [
   'karthigaiDeepam',
 ];
 
-const DEFAULT_REMIND_SPECIALS: SpecialId[] = [
-  'pournami',
-  'amavasai',
-  'pradosham',
-  'ekadashi',
-  'shashti',
-  'sankashti',
-  'vinayakaChaturthi',
-  'karthigai',
-];
-
-/**
- * Schedules offline morning notifications (45 min after local sunrise) for the
- * user's selected Viratham / observance days and (if birthRashi is set) personal
- * Chandrashtamam days over the next 60 days.
- */
-export async function syncReminders(
-  enabled: boolean,
-  place: Place,
-  birthRashi: number | null,
-  lang: Lang,
-  selectedIds?: readonly SpecialId[],
-): Promise<{ ok: boolean; count: number; webOnly?: boolean }> {
-  if (Platform.OS === 'web') {
-    return { ok: true, count: 0, webOnly: true };
+async function ensureChannel() {
+  if (Platform.OS === 'android') {
+    await Notifications.setNotificationChannelAsync('daily', {
+      name: 'Nalla Neram', importance: AndroidImportance.DEFAULT,
+    });
   }
-  await Notifications.cancelAllScheduledNotificationsAsync();
-  if (!enabled) return { ok: true, count: 0 };
+}
 
-  const activeSet = new Set<SpecialId>(
-    selectedIds && selectedIds.length > 0 ? selectedIds : DEFAULT_REMIND_SPECIALS,
-  );
+export async function allowReminders(): Promise<boolean> {
+  if (Platform.OS === 'web') return false;
+  await ensureChannel();
+  return (await Notifications.requestPermissionsAsync()).granted;
+}
 
-  const perm = await Notifications.requestPermissionsAsync();
-  if (!perm.granted) return { ok: false, count: 0 };
+type Reminder = { date: Date; title: string; body: string };
 
-  const today = toLocal(new Date(), place.utcOffsetMin).date;
-  const nowMs = Date.now();
-  let count = 0;
+export function planReminders(
+  place: Place, birthRashi: number | null, lang: Lang, selectedIds: readonly SpecialId[],
+  now = new Date(),
+): Reminder[] {
+  const activeSet = new Set(selectedIds);
+  const today = toLocal(now, place).date;
+  const planned: Reminder[] = [];
 
-  for (let offset = 1; offset <= 60; offset++) {
+  for (let offset = 0; offset < 60; offset++) {
     const date = addDays(today, offset);
     const summary = daySummary(date, place);
     const specials = specialDays(summary).filter((s) => activeSet.has(s.id));
@@ -85,16 +70,48 @@ export async function syncReminders(
     }
 
     const triggerDate = new Date(summary.sunrise.getTime() + 45 * 60_000);
-    if (triggerDate.getTime() <= nowMs) continue;
-
-    await Notifications.scheduleNotificationAsync({
-      content: {
-        title: lang === 'ta' ? 'நல்ல நேரம் — இன்றைய நினைவூட்டல்' : 'Nalla Neram — Today',
-        body: parts.join(' · '),
-      },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: triggerDate },
+    if (triggerDate <= now) continue;
+    planned.push({
+      date: triggerDate,
+      title: lang === 'ta' ? 'நல்ல நேரம் — இன்றைய நினைவூட்டல்' : 'Nalla Neram — Today',
+      body: parts.join(' · '),
     });
-    count += 1;
   }
-  return { ok: true, count };
+  return planned;
+}
+
+// Serialize native changes so an older request cannot recreate alerts after reset.
+let pending = Promise.resolve();
+export function syncReminders(
+  enabled: boolean, place: Place, birthRashi: number | null, lang: Lang, selectedIds: readonly SpecialId[],
+) {
+  const run = async () => {
+    if (Platform.OS === 'web') return;
+    if (!enabled) {
+      await Notifications.cancelAllScheduledNotificationsAsync();
+      return;
+    }
+    await ensureChannel();
+    if (!(await Notifications.getPermissionsAsync()).granted) throw new Error('permission');
+    const planned = planReminders(place, birthRashi, lang, selectedIds);
+    const remaining = new Map(planned.map(item => [item.date.getTime(), item]));
+    for (const request of await Notifications.getAllScheduledNotificationsAsync()) {
+      const key = Number(request.content.data?.scheduledAt);
+      const item = remaining.get(key);
+      if (item && item.title === request.content.title && item.body === request.content.body) {
+        remaining.delete(key);
+      } else {
+        await Notifications.cancelScheduledNotificationAsync(request.identifier);
+      }
+    }
+    for (const { date, title, body } of remaining.values()) {
+      await Notifications.scheduleNotificationAsync({
+        content: { title, body, data: { scheduledAt: date.getTime() } },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date, channelId: 'daily' },
+      });
+    }
+  };
+  const task = pending.then(run);
+  pending = task.catch(() => {});
+  return task;
 }

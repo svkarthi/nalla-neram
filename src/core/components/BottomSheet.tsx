@@ -36,16 +36,16 @@ export default function BottomSheet({ visible, title, onClose, maxHeight = '75%'
   const pan = usePanGesture({
     onUpdate: (e) => {
       'worklet';
-      translateY.value = Math.max(0, e.translationY);
+      translateY.set(Math.max(0, e.translationY));
     },
     onDeactivate: (e) => {
       'worklet';
       if (e.translationY > 90 || e.velocityY > 650) {
-        translateY.value = withTiming(400, { duration: 180 }, (finished) => {
+        translateY.set(withTiming(400, { duration: 180 }, (finished) => {
           if (finished) runOnJS(dismiss)();
-        });
+        }));
       } else {
-        translateY.value = withSpring(0, { damping: 20, stiffness: 260 });
+        translateY.set(withSpring(0, { damping: 20, stiffness: 260 }));
       }
     },
   });

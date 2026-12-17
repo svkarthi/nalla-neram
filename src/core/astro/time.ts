@@ -24,18 +24,53 @@ export const weekdayOf = ({ y, m, d }: CivilDate): number => new Date(Date.UTC(y
 
 export const daysInMonth = (y: number, m: number): number => new Date(Date.UTC(y, m, 0)).getUTCDate();
 
-/** The civil date and minutes-after-midnight of an instant in a fixed-offset zone. */
-export function toLocal(instant: Date, utcOffsetMin: number): { date: CivilDate; minutes: number } {
-  const shifted = new Date(instant.getTime() + utcOffsetMin * 60_000);
+type Zone = number | { timeZone?: string; utcOffsetMin: number };
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
+export function offsetAt(instant: Date, zone: Zone): number {
+  if (typeof zone === 'number') return zone;
+  const { timeZone, utcOffsetMin } = zone;
+  if (!timeZone || (timeZone === 'Asia/Kolkata' && instant.getUTCFullYear() >= 1946)) return utcOffsetMin;
+  try {
+    let formatter = formatters.get(timeZone);
+    if (!formatter) {
+      formatter = new Intl.DateTimeFormat('en-GB', {
+        timeZone, year: 'numeric', month: 'numeric', day: 'numeric',
+        hour: 'numeric', minute: 'numeric', hourCycle: 'h23',
+      });
+      formatters.set(timeZone, formatter);
+    }
+    const parts: Record<string, number> = {};
+    for (const part of formatter.formatToParts(instant)) parts[part.type] = Number(part.value);
+    const wall = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour % 24, parts.minute);
+    return wall / 60000 - Math.floor(instant.getTime() / 60000);
+  } catch {
+    return utcOffsetMin;
+  }
+}
+
+/** At a clock change choose the earlier repeated time, or advance across a skipped hour. */
+export function localInstant(date: CivilDate, minutes: number, zone: Zone): Date {
+  const wall = civilToUtcMidnight(date) + minutes * 60000;
+  const before = offsetAt(new Date(wall - DAY_MS), zone);
+  const candidate = new Date(wall - before * 60000);
+  const actual = offsetAt(candidate, zone);
+  if (before === actual) return candidate;
+  const adjusted = new Date(wall - actual * 60000);
+  return offsetAt(adjusted, zone) === actual ? adjusted : candidate;
+}
+
+export function toLocal(instant: Date, zone: Zone): { date: CivilDate; minutes: number } {
+  const shifted = new Date(instant.getTime() + offsetAt(instant, zone) * 60_000);
   return {
     date: { y: shifted.getUTCFullYear(), m: shifted.getUTCMonth() + 1, d: shifted.getUTCDate() },
     minutes: shifted.getUTCHours() * 60 + shifted.getUTCMinutes() + shifted.getUTCSeconds() / 60,
   };
 }
 
-/** "6:12 AM"-style time in a fixed-offset zone, independent of the device time zone. */
-export function formatClock(instant: Date, utcOffsetMin: number): string {
-  const { minutes } = toLocal(instant, utcOffsetMin);
+/** "6:12 AM"-style time in the selected zone, independent of the device time zone. */
+export function formatClock(instant: Date, zone: Zone): string {
+  const { minutes } = toLocal(instant, zone);
   const total = Math.floor(minutes + 1e-6);
   const h24 = Math.floor(total / 60) % 24;
   const mm = total % 60;

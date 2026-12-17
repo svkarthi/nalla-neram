@@ -33,7 +33,7 @@ export default function RasiPalanScreen() {
   const bottomInset = useBottomInset();
   const birthRashi = useAppSelector((s) => s.profile.birthRashi);
 
-  const today = useMemo(() => toLocal(now, place.utcOffsetMin).date, [now, place.utcOffsetMin]);
+  const today = useMemo(() => toLocal(now, place).date, [now, place]);
   const [picked, setPicked] = useState<CivilDate | null>(null);
   const [expandedRashi, setExpandedRashi] = useState<number | null>(birthRashi);
   const date = picked ?? today;

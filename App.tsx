@@ -3,13 +3,15 @@ import { NotoSansTamil_700Bold } from '@expo-google-fonts/noto-sans-tamil/700Bol
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
 import { PersistGate } from 'redux-persist/integration/react';
 
 import i18n from './src/core/i18n/index';
+import { usePlace } from './src/core/hooks/usePlace';
+import { syncReminders } from './src/core/utils/reminders';
 import RootNavigator from './src/core/navigation/RootNavigator';
 import { persistor, store } from './src/core/store/index';
 import { useAppSelector } from './src/core/store/hooks';
@@ -21,6 +23,32 @@ function LanguageSync() {
   useEffect(() => {
     void i18n.changeLanguage(language);
   }, [language]);
+  return null;
+}
+
+function ReminderSync() {
+  const place = usePlace();
+  const { language, reminders, reminderDays } = useAppSelector(s => s.settings);
+  const birthRashi = useAppSelector(s => s.profile.birthRashi);
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    let active = true;
+    const refresh = () => {
+      void syncReminders(reminders, place, birthRashi, language, reminderDays ?? []).catch(() => {
+        if (active) Alert.alert(i18n.t('settings.alertError'));
+      });
+    };
+    refresh();
+    const listener = AppState.addEventListener('change', state => {
+      if (state === 'active' && reminders) refresh();
+    });
+    const timer = reminders ? setInterval(refresh, 24 * 3600000) : undefined;
+    return () => {
+      active = false;
+      listener.remove();
+      clearInterval(timer);
+    };
+  }, [reminders, place, birthRashi, language, reminderDays]);
   return null;
 }
 
@@ -42,6 +70,7 @@ export default function App() {
           <PersistGate loading={Loading} persistor={persistor}>
             <SafeAreaProvider>
               <LanguageSync />
+              <ReminderSync />
               <RootNavigator />
               <StatusBar style="light" />
             </SafeAreaProvider>

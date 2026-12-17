@@ -2,7 +2,7 @@ import Constants from 'expo-constants';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Alert, Platform, Linking, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { NAKSHATRAS, RASHIS, SPECIAL_DAYS } from '../astro/names';
@@ -10,7 +10,6 @@ import type { SpecialId } from '../astro/specialDays';
 import ObservanceIcon, { OBSERVANCE_COLOR } from '../components/ObservanceIcon';
 import { AppText, Button, Card, SectionHeader, Segmented, useBottomInset } from '../components/ui';
 import { useLang } from '../hooks/useLang';
-import { usePlace } from '../hooks/usePlace';
 import type { Lang } from '../i18n';
 import type { RootStackParamList } from '../navigation/types';
 import { resetAll } from '../store/actions';
@@ -18,13 +17,12 @@ import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { setLanguage, setReminderDays, setReminders, setVoice } from '../store/settingsSlice';
 import { colors, spacing } from '../theme';
 import { hapticTap } from '../utils/haptics';
-import { REMINDABLE_SPECIALS, syncReminders } from '../utils/reminders';
+import { REMINDABLE_SPECIALS, allowReminders } from '../utils/reminders';
 
 export default function SettingsScreen() {
   const { t } = useTranslation();
   const { tr } = useLang();
   const dispatch = useAppDispatch();
-  const place = usePlace();
   const { language, voice, reminders, reminderDays: storedReminderDays } = useAppSelector((s) => s.settings);
   const reminderDays = storedReminderDays ?? [];
   const birthNakshatra = useAppSelector((s) => s.profile.birthNakshatra);
@@ -38,32 +36,20 @@ export default function SettingsScreen() {
     .join(' · ');
   const bottomInset = useBottomInset();
 
-  const toggleReminders = async (v: boolean) => {
-    try {
-      const nextDays = v && reminderDays.length === 0 ? REMINDABLE_SPECIALS.slice(0, 8) : reminderDays;
-      const res = await syncReminders(v, place, birthRashi, language, nextDays);
-      if (res.ok) {
-        if (v && reminderDays.length === 0) dispatch(setReminderDays(nextDays));
-        dispatch(setReminders(v));
-      } else {
-        Alert.alert(t('settings.remindersDenied'));
-      }
-    } catch {
+  const toggleReminders = async (enabled: boolean) => {
+    if (enabled && !(await allowReminders().catch(() => false))) {
       Alert.alert(t('settings.remindersDenied'));
+      return;
     }
+    if (enabled && reminderDays.length === 0) dispatch(setReminderDays(REMINDABLE_SPECIALS.slice(0, 8)));
+    dispatch(setReminders(enabled));
   };
 
-  const toggleDay = async (id: SpecialId) => {
+  const toggleDay = (id: SpecialId) => {
     hapticTap();
-    const nextDays = reminderDays.includes(id)
-      ? reminderDays.filter((x) => x !== id)
-      : [...reminderDays, id];
-    dispatch(setReminderDays(nextDays));
-    if (reminders) {
-      const enabled = nextDays.length > 0;
-      await syncReminders(enabled, place, birthRashi, language, nextDays).catch(() => {});
-      if (!enabled) dispatch(setReminders(false));
-    }
+    const next = reminderDays.includes(id) ? reminderDays.filter(day => day !== id) : [...reminderDays, id];
+    dispatch(setReminderDays(next));
+    if (!next.length) dispatch(setReminders(false));
   };
 
   const confirmReset = () =>
@@ -89,7 +75,7 @@ export default function SettingsScreen() {
             <AppText bold size={14} color={colors.primaryDark}>
               {t('profile.title')}
             </AppText>
-            <AppText size={12} color={colors.muted} numberOfLines={1}>
+            <AppText size={12} color={colors.muted}>
               {profileSummary || t('profile.hint')}
             </AppText>
           </View>
@@ -133,15 +119,17 @@ export default function SettingsScreen() {
             {t('settings.reminders')}
           </AppText>
           <Switch
-            value={Boolean(reminders)}
+            disabled={Platform.OS === 'web'}
+            accessibilityLabel={t('settings.reminders')}
+            value={Platform.OS !== 'web' && Boolean(reminders)}
             onValueChange={toggleReminders}
             trackColor={{ true: colors.primary }}
           />
         </View>
         <AppText size={12} color={colors.muted}>
-          {t('settings.remindersHint')}
+          {t(Platform.OS === 'web' ? 'settings.webAlerts' : 'settings.remindersHint')}
         </AppText>
-        {reminders ? (
+        {reminders && Platform.OS !== 'web' ? (
           <View style={styles.wrap}>
             {REMINDABLE_SPECIALS.map((id) => {
               const selected = reminderDays.includes(id);

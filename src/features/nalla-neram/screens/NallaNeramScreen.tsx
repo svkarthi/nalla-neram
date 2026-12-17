@@ -36,7 +36,7 @@ export default function NallaNeramScreen() {
   const now = useNow();
   const bottomInset = useBottomInset();
   const navigation = useContext(NavigationContext) as NativeStackNavigationProp<RootStackParamList> | undefined;
-  const localNow = useMemo(() => toLocal(now, place.utcOffsetMin), [now, place.utcOffsetMin]);
+  const localNow = useMemo(() => toLocal(now, place), [now, place]);
   const today = localNow.date;
   const [picked, setPicked] = useState<CivilDate | null>(null);
   const [jumpOpen, setJumpOpen] = useState(false);
@@ -57,7 +57,7 @@ export default function NallaNeramScreen() {
     [day, birthRashi, localHour],
   );
 
-  const clock = (ms: number | Date) => formatClock(new Date(ms), place.utcOffsetMin);
+  const clock = (ms: number | Date) => formatClock(new Date(ms), place);
   const range = (i: { start: number; end: number }) => `${clock(i.start)} – ${clock(i.end)}`;
   const { tamil } = day.panchang;
   const heading = t('date.weekdayFull', {
@@ -78,7 +78,7 @@ export default function NallaNeramScreen() {
   const myChandrashtama =
     birthRashi !== null ? day.moonRashi.find((s) => chandrashtamaRashi(s.index) === birthRashi) : undefined;
   const myChandrashtamaUntil = myChandrashtama
-    ? sameDate(toLocal(myChandrashtama.end, place.utcOffsetMin).date, date)
+    ? sameDate(toLocal(myChandrashtama.end, place).date, date)
       ? t('panchang.until', { time: clock(myChandrashtama.end) })
       : t('panchang.untilNext', {
           time: clock(myChandrashtama.end),

@@ -46,7 +46,7 @@ function PersonPicker({
   const { t } = useTranslation('porutham');
   const { tr } = useLang();
   const [open, setOpen] = useState(false);
-  const possibleRashis = rashisForNakshatra(nakshatra);
+  const possibleRashis = nakshatra < 0 ? [] : rashisForNakshatra(nakshatra);
 
   return (
     <>
@@ -65,7 +65,7 @@ function PersonPicker({
               {title}
             </AppText>
             <AppText size={13} color={colors.muted}>
-              {tr(NAKSHATRAS[nakshatra])} · {tr(RASHIS[rashi])}
+              {nakshatra < 0 ? t('chooseStar') : `${tr(NAKSHATRAS[nakshatra])} · ${tr(RASHIS[rashi])}`}
             </AppText>
           </View>
           <MaterialCommunityIcons name="chevron-right" size={22} color={tint} />
@@ -143,24 +143,30 @@ export default function PoruthamScreen() {
   const { t } = useTranslation('porutham');
   const { tr } = useLang();
   const bottomInset = useBottomInset();
-  const [brideNak, setBrideNak] = useState(3); // Rohini
-  const [brideRashi, setBrideRashi] = useState(1); // Rishabha
-  const [groomNak, setGroomNak] = useState(20); // Uthiradam
-  const [groomRashi, setGroomRashi] = useState(9); // Makara
+  const [brideNak, setBrideNak] = useState(-1);
+  const [brideRashi, setBrideRashi] = useState(-1);
+  const [groomNak, setGroomNak] = useState(-1);
+  const [groomRashi, setGroomRashi] = useState(-1);
 
+  const [checked, setChecked] = useState(false);
+  const change = (set: (value: number) => void) => (value: number) => {
+    setChecked(false);
+    set(value);
+  };
   const result = useMemo(
-    () => evaluatePorutham(brideNak, brideRashi, groomNak, groomRashi),
-    [brideNak, brideRashi, groomNak, groomRashi],
+    () => checked ? evaluatePorutham(brideNak, brideRashi, groomNak, groomRashi) : null,
+    [checked, brideNak, brideRashi, groomNak, groomRashi],
   );
 
   const verdictColor =
-    result.verdict === 'excellent' || result.verdict === 'good'
+    result?.verdict === 'excellent' || result?.verdict === 'good'
       ? colors.good
-      : result.verdict === 'caution'
+      : result?.verdict === 'caution'
         ? colors.ok
         : colors.bad;
 
   const shareResult = () => {
+    if (!result) return;
     const lines = [
       `💍 ${t('title')}`,
       `${t('bride')}: ${tr(NAKSHATRAS[brideNak])} (${tr(RASHIS[brideRashi])})`,
@@ -187,8 +193,8 @@ export default function PoruthamScreen() {
         tintBg="#FCE4EC"
         nakshatra={brideNak}
         rashi={brideRashi}
-        onSelectNakshatra={setBrideNak}
-        onSelectRashi={setBrideRashi}
+        onSelectNakshatra={change(setBrideNak)}
+        onSelectRashi={change(setBrideRashi)}
       />
       <PersonPicker
         title={t('groom')}
@@ -197,47 +203,53 @@ export default function PoruthamScreen() {
         tintBg="#E3F2FD"
         nakshatra={groomNak}
         rashi={groomRashi}
-        onSelectNakshatra={setGroomNak}
-        onSelectRashi={setGroomRashi}
+        onSelectNakshatra={change(setGroomNak)}
+        onSelectRashi={change(setGroomRashi)}
       />
 
-      <Card style={[styles.center, { borderColor: verdictColor, borderWidth: 1.5, backgroundColor: verdictColor + '0D' }]}>
-        <ScoreRing score={result.score} max={10} size={126} color={verdictColor} label={`${result.score}/10`} />
-        <View style={styles.segmentBar}>
-          {result.items.map((item) => (
-            <View
-              key={item.id}
-              style={[styles.segmentTick, { backgroundColor: STATUS_COLOR[item.status] }]}
-            />
-          ))}
-        </View>
-        <AppText bold size={13} color={verdictColor} center>
-          {t(`verdict.${result.verdict}`)}
-        </AppText>
-        <Button
-          title={t('common.share', { ns: 'translation' })}
-          icon="share-variant-outline"
-          variant="outline"
-          onPress={shareResult}
-        />
-      </Card>
-
-      <SectionHeader icon="format-list-checks" title={t('breakdown')} color="#AD1457" bg="#FCE4EC" />
-      <Card style={styles.gap}>
-        {result.items.map((item) => {
-          const color = STATUS_COLOR[item.status];
-          return (
-            <View key={item.id} style={styles.row}>
-              <AppText bold style={styles.flex}>
-                {tr(PORUTHAM_NAMES[item.id])}
-                {item.critical ? ` ★` : ''}
-              </AppText>
-              <Chip label={t(`status.${item.status}`)} color={color} style={styles.noMargin} />
+      {!result ? (
+        <Button title={t('check')} disabled={brideNak < 0 || groomNak < 0} onPress={() => setChecked(true)} />
+      ) : (
+        <>
+          <Card style={[styles.center, { borderColor: verdictColor, borderWidth: 1.5, backgroundColor: verdictColor + '0D' }]}>
+            <ScoreRing score={result.score} max={10} size={126} color={verdictColor} label={`${result.score}/10`} />
+            <View style={styles.segmentBar}>
+              {result.items.map((item) => (
+                <View
+                  key={item.id}
+                  style={[styles.segmentTick, { backgroundColor: STATUS_COLOR[item.status] }]}
+                />
+              ))}
             </View>
-          );
-        })}
-      </Card>
+            <AppText bold size={13} color={verdictColor} center>
+              {t(`verdict.${result.verdict}`)}
+            </AppText>
+            <Button
+              title={t('common.share', { ns: 'translation' })}
+              icon="share-variant-outline"
+              variant="outline"
+              onPress={shareResult}
+            />
+          </Card>
 
+          <SectionHeader icon="format-list-checks" title={t('breakdown')} color="#AD1457" bg="#FCE4EC" />
+          <Card style={styles.gap}>
+            {result.items.map((item) => {
+              const color = STATUS_COLOR[item.status];
+              return (
+                <View key={item.id} style={styles.row}>
+                  <AppText bold style={styles.flex}>
+                    {tr(PORUTHAM_NAMES[item.id])}
+                    {item.critical ? ` ★` : ''}
+                  </AppText>
+                  <Chip label={t(`status.${item.status}`)} color={color} style={styles.noMargin} />
+                </View>
+              );
+            })}
+          </Card>
+
+        </>
+      )}
       <AppText size={12} color={colors.muted}>
         {t('note')}
       </AppText>

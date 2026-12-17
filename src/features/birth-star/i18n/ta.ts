@@ -5,6 +5,7 @@ const ta = {
   pickDate: 'பிறந்த தேதியைத் தேர்வு செய்க',
   tapToChange: 'மாற்றத் தொடவும்',
   decade: 'பத்தாண்டு',
+  pickTime: 'நேரத்தைத் தேர்வு செய்க',
   birthTime: 'பிறந்த நேரம்',
   year: 'ஆண்டு',
   month: 'மாதம்',

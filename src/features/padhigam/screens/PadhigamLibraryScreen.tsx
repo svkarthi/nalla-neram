@@ -51,7 +51,7 @@ export default function PadhigamLibraryScreen() {
   const [saint, setSaint] = useState<FilterSaint>('all');
   const [filterOpen, setFilterOpen] = useState(false);
 
-  const localNow = useMemo(() => toLocal(now, place.utcOffsetMin), [now, place.utcOffsetMin]);
+  const localNow = useMemo(() => toLocal(now, place), [now, place]);
   const { y, m, d } = localNow.date;
   const localHour = Math.floor(localNow.minutes / 60);
   const todayKey = dateKeyOf(localNow.date);

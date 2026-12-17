@@ -2,6 +2,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { GREGORIAN_MONTHS, NAKSHATRAS, RASHIS, tithiName } from '@core/astro/names';
 import { daysInMonth } from '@core/astro/time';
 import BottomSheet from '@core/components/BottomSheet';
+import { placeById } from '@core/astro/places';
 import PlacePicker from '@core/components/PlacePicker';
 import { AppText, Button, Card, IconBadge, Segmented, useBottomInset } from '@core/components/ui';
 import { useLang } from '@core/hooks/useLang';
@@ -24,7 +25,11 @@ const MINUTES = Array.from({ length: 60 }, (_, i) => i);
 export default function BirthStarScreen() {
   const { t } = useTranslation('birthStar');
   const { tr } = useLang();
-  const place = usePlace();
+  const current = usePlace();
+  const [birthCity, setBirthCity] = useState(current.id);
+  const place = placeById(birthCity);
+  const [hasDate, setHasDate] = useState(false);
+  const [hasTime, setHasTime] = useState(false);
   const dispatch = useAppDispatch();
   const bottomInset = useBottomInset();
 
@@ -67,6 +72,7 @@ export default function BirthStarScreen() {
 
   const applyDraftDate = (y = draftYear, m = draftMonth, d = draftDay) => {
     const safeDay = Math.min(d, daysInMonth(y, m));
+    setHasDate(true);
     setYear(y);
     setMonth(m);
     setDay(safeDay);
@@ -84,6 +90,7 @@ export default function BirthStarScreen() {
 
   const applyDraftTime = () => {
     hapticTap();
+    setHasTime(true);
     setHour12(draftHour);
     setMinute(draftMinute);
     setPeriod(draftPeriod);
@@ -114,7 +121,10 @@ export default function BirthStarScreen() {
         {t('subtitle')}
       </AppText>
 
-      <PlacePicker />
+      <PlacePicker selection={{ place, onChange: (id) => {
+        setBirthCity(id);
+        setSavedMsg(false);
+      } }} />
 
       <Pressable
         accessibilityRole="button"
@@ -129,7 +139,7 @@ export default function BirthStarScreen() {
               {t('birthDate')}
             </AppText>
             <AppText bold size={18} color={colors.primaryDark}>
-              {clampedDay} {tr(GREGORIAN_MONTHS[month - 1])} {year}
+              {hasDate ? `${clampedDay} ${tr(GREGORIAN_MONTHS[month - 1])} ${year}` : t('pickDate')}
             </AppText>
             <AppText size={11} color={colors.primary}>
               {t('tapToChange')}
@@ -152,7 +162,7 @@ export default function BirthStarScreen() {
               {t('birthTime')}
             </AppText>
             <AppText bold size={18} color={colors.primaryDark}>
-              {formattedTime}
+              {hasTime ? formattedTime : t('pickTime')}
             </AppText>
             <AppText size={11} color={colors.primary}>
               {t('tapToChange')}
@@ -162,7 +172,7 @@ export default function BirthStarScreen() {
         </Card>
       </Pressable>
 
-      <Card variant="hero" style={styles.gap}>
+      {hasDate && hasTime && <Card variant="hero" style={styles.gap}>
         <AppText bold size={17} color={colors.heroAccent}>
           {t('resultTitle')}
         </AppText>
@@ -205,7 +215,7 @@ export default function BirthStarScreen() {
           disabled={savedMsg}
           onPress={saveToProfile}
         />
-      </Card>
+      </Card>}
 
       <AppText size={12} color={colors.muted}>
         {t('note')}

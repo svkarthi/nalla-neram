@@ -153,8 +153,8 @@ export function tamilDate(date: CivilDate, place: Place): TamilDate {
   }
   const sankranti = fromJulianDay((lo + hi) / 2);
 
-  const local = toLocal(sankranti, place.utcOffsetMin);
-  const sunsetThatDay = toLocal(sunTimes(local.date, place).sunset, place.utcOffsetMin).minutes;
+  const local = toLocal(sankranti, place);
+  const sunsetThatDay = toLocal(sunTimes(local.date, place).sunset, place).minutes;
   const startDate = local.minutes < sunsetThatDay ? local.date : addDays(local.date, 1);
   const day = daysBetween(startDate, date) + 1;
 

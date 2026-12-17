@@ -7,6 +7,7 @@ const en: typeof ta = {
   pickDate: 'Select birth date',
   tapToChange: 'Tap to change',
   decade: 'Decade',
+  pickTime: 'Select birth time',
   birthTime: 'Birth time',
   year: 'Year',
   month: 'Month',

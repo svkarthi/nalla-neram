@@ -328,9 +328,6 @@ export function Segmented<T extends string>({ options, value, onChange }: Segmen
               size={13}
               color={active ? '#fff' : colors.primaryDark}
               center
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.8}
             >
               {o.label}
             </AppText>
@@ -466,14 +463,14 @@ const styles = StyleSheet.create({
     padding: 3,
     gap: 3,
   },
-  segment: { flex: 1, paddingVertical: 9, paddingHorizontal: 6, borderRadius: 9 },
+  segment: { flex: 1, minHeight: 44, justifyContent: 'center', paddingVertical: 9, paddingHorizontal: 6, borderRadius: 9 },
   segmentActive: { backgroundColor: colors.primary },
   pillBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
-    minHeight: 34,
+    minHeight: 44,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 999,

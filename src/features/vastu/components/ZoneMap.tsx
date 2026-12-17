@@ -79,10 +79,10 @@ export default function ZoneMap({
       'worklet';
       savedScale.value = scale.value;
       if (scale.value <= 1.02) {
-        scale.value = withSpring(1);
+        scale.set(withSpring(1));
         savedScale.value = 1;
-        tx.value = withSpring(0);
-        ty.value = withSpring(0);
+        tx.set(withSpring(0));
+        ty.set(withSpring(0));
         savedTx.value = 0;
         savedTy.value = 0;
         runOnJS(setZoomed)(false);
@@ -138,10 +138,10 @@ export default function ZoneMap({
 
   const resetZoom = () => {
     hapticTap();
-    scale.value = withSpring(1);
+    scale.set(withSpring(1));
     savedScale.value = 1;
-    tx.value = withSpring(0);
-    ty.value = withSpring(0);
+    tx.set(withSpring(0));
+    ty.set(withSpring(0));
     savedTx.value = 0;
     savedTy.value = 0;
     setZoomed(false);

@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 
 import { chandrashtamaRashi } from '../astro/dayExtras';
 import { HOLIDAY_KIND_LABEL, holidaysOn } from '../astro/holidays';
-import { NAKSHATRAS, PAKSHA, RASHIS, SPECIAL_DAYS, TAMIL_MONTHS, TAMIL_YEARS, WEEKDAYS, tithiName } from '../astro/names';
+import { GREGORIAN_MONTHS, NAKSHATRAS, PAKSHA, RASHIS, SPECIAL_DAYS, TAMIL_MONTHS, TAMIL_YEARS, WEEKDAYS, tithiName } from '../astro/names';
 import { pakshaOf } from '../astro/panchang';
 import { formatClock, sameDate, toLocal } from '../astro/time';
 import { FEATURES, type FeatureTile } from '../../features/registry';
@@ -31,12 +31,12 @@ export default function HomeScreen() {
   const place = usePlace();
   const now = useNow();
   const bottomInset = useBottomInset();
-  const { width } = useWindowDimensions();
-  const tileWidth = width >= 960 ? '25%' : width >= 640 ? '33.333%' : '50%';
+  const { width, fontScale } = useWindowDimensions();
+  const tileWidth = width / fontScale < 290 ? '100%' : width >= 960 ? '25%' : width >= 640 ? '33.333%' : '50%';
   const basis = useAppSelector((s) => s.profile.dayPartBasis) ?? 'sun';
   const birthRashi = useAppSelector((s) => s.profile.birthRashi);
 
-  const today = toLocal(now, place.utcOffsetMin).date;
+  const today = useMemo(() => toLocal(now, place).date, [now, place]);
   const { y, m, d } = today;
   const day = useMemo(() => nallaNeramDay({ y, m, d }, place, basis), [y, m, d, place, basis]);
   const todayHolidays = useMemo(
@@ -44,14 +44,14 @@ export default function HomeScreen() {
     [y, m, d, day.specials],
   );
 
-  const clock = (ms: number | Date) => formatClock(new Date(ms), place.utcOffsetMin);
+  const clock = (ms: number | Date) => formatClock(new Date(ms), place);
   const range = (i: { start: number; end: number }) => `${clock(i.start)} – ${clock(i.end)}`;
   const { tamil } = day.panchang;
 
   const myChandrashtama =
     birthRashi !== null ? day.moonRashi.find((s) => chandrashtamaRashi(s.index) === birthRashi) : undefined;
   const myChandrashtamaUntil = myChandrashtama
-    ? sameDate(toLocal(myChandrashtama.end, place.utcOffsetMin).date, today)
+    ? sameDate(toLocal(myChandrashtama.end, place).date, today)
       ? tn('panchang.until', { time: clock(myChandrashtama.end) })
       : tn('panchang.untilNext', { time: clock(myChandrashtama.end), nextDay: t('datetime.nextDay') })
     : '';
@@ -101,13 +101,16 @@ export default function HomeScreen() {
       >
         <Card variant="hero" style={styles.heroCard}>
           <View style={styles.heroHeader}>
+            <AppText size={14} color={colors.heroAccent}>
+              {d} {tr(GREGORIAN_MONTHS[m - 1])} {y} · {tr(WEEKDAYS[day.weekday])}
+            </AppText>
             <AppText bold size={19} color={colors.heroText}>
-              {tr(TAMIL_YEARS[tamil.yearIndex])} · {tr(TAMIL_MONTHS[tamil.month])} {tamil.day} · {tr(WEEKDAYS[day.weekday])}
+              {tr(TAMIL_YEARS[tamil.yearIndex])} · {tr(TAMIL_MONTHS[tamil.month])} {tamil.day}
             </AppText>
             <View style={styles.heroSubRow}>
               <PlacePicker variant="hero" />
               <View style={styles.ctaPill}>
-                <AppText size={11} bold color={colors.heroAccent}>
+                <AppText size={12} bold color={colors.heroAccent}>
                   {t('home.viewDay')}
                 </AppText>
               </View>
@@ -123,26 +126,26 @@ export default function HomeScreen() {
             </View>
           ) : null}
 
-          <View style={styles.heroGrid}>
+          <View style={[styles.heroGrid, width / fontScale < 385 && { flexDirection: 'column' }]}>
             <View style={styles.heroCol}>
-              <AppText size={11} bold color={colors.heroAccent}>
+              <AppText size={12} bold color={colors.heroAccent}>
                 {tn('good.nallaNeram')}
               </AppText>
-              <AppText bold size={12} color={colors.heroText}>
+              <AppText bold size={15} color={colors.heroText}>
                 {nnMorning}
               </AppText>
               {day.calendarNallaNeram.evening ? (
-                <AppText size={12} color={colors.heroMuted}>
+                <AppText size={15} color={colors.heroMuted}>
                   {nnEvening}
                 </AppText>
               ) : null}
             </View>
             <View style={styles.heroDivider} />
             <View style={styles.heroCol}>
-              <AppText size={11} bold color="#FFB4A9">
+              <AppText size={12} bold color="#FFB4A9">
                 {tn('avoid.rahu')}
               </AppText>
-              <AppText bold size={13} color={colors.heroText}>
+              <AppText bold size={15} color={colors.heroText}>
                 {range(day.rahu)}
               </AppText>
             </View>
@@ -163,7 +166,7 @@ export default function HomeScreen() {
                     size={13}
                     color={colors.heroAccent}
                   />
-                  <AppText size={11} bold color={colors.heroText}>
+                  <AppText size={12} bold color={colors.heroText}>
                     {tr(h.name)} · {tr(HOLIDAY_KIND_LABEL[h.kind])}
                   </AppText>
                 </View>
@@ -177,7 +180,7 @@ export default function HomeScreen() {
                   ]}
                 >
                   <ObservanceIcon id={s.id} size={14} onDark />
-                  <AppText size={11} bold color={colors.heroText}>
+                  <AppText size={12} bold color={colors.heroText}>
                     {tr(SPECIAL_DAYS[s.id])}
                   </AppText>
                 </View>
@@ -205,12 +208,12 @@ export default function HomeScreen() {
                   <IconBadge icon={f.icon} color={f.tint} bg={f.tintBg} size={42} />
                   {route ? <MaterialCommunityIcons name="chevron-right" size={18} color={colors.border} /> : null}
                 </View>
-                <AppText bold size={15} color={colors.primaryDark} numberOfLines={2}>
+                <AppText bold size={15} color={colors.primaryDark}>
                   {tr(f.title)}
                 </AppText>
                 {preview ? (
                   <View style={[styles.tileBadge, { backgroundColor: f.tintBg }]}>
-                    <AppText size={11} bold color={colors.primaryDark} numberOfLines={1}>
+                    <AppText size={12} bold color={colors.primaryDark}>
                       {preview}
                     </AppText>
                   </View>
@@ -255,11 +258,11 @@ export default function HomeScreen() {
                 accessibilityState={{ disabled: f.route === null }}
                 disabled={f.route === null}
                 onPress={() => openFeature(f)}
-                style={({ pressed }) => [styles.toolCell, pressed && styles.pressed]}
+                style={({ pressed }) => [styles.toolCell, width / fontScale < 325 && { width: '50%' }, pressed && styles.pressed]}
               >
                 <Card style={[styles.toolTile, f.route === null && styles.disabled]}>
                   <IconBadge icon={f.icon} color={f.tint} bg={f.tintBg} size={38} />
-                  <AppText bold size={12} color={colors.primaryDark} center numberOfLines={2}>
+                  <AppText bold size={12} color={colors.primaryDark} center>
                     {tr(f.title)}
                   </AppText>
                 </Card>
@@ -323,10 +326,11 @@ const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -spacing.xs },
   cell: { width: '50%', padding: spacing.xs },
-  tile: { alignItems: 'stretch', gap: 6, minHeight: 110, justifyContent: 'space-between', padding: spacing.sm + 4 },
+  tile: { flexGrow: 1, alignItems: 'stretch', gap: 6, minHeight: 110, justifyContent: 'space-between', padding: spacing.sm + 4 },
   tileHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   tileBadge: {
     alignSelf: 'flex-start',
+    maxWidth: '100%',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 8,
@@ -335,6 +339,6 @@ const styles = StyleSheet.create({
   bannerCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   toolsGrid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -spacing.xs },
   toolCell: { width: '33.333%', padding: spacing.xs },
-  toolTile: { alignItems: 'center', gap: 6, paddingVertical: spacing.sm + 2, paddingHorizontal: spacing.xs },
+  toolTile: { flexGrow: 1, alignItems: 'center', gap: 6, paddingVertical: spacing.sm + 2, paddingHorizontal: spacing.xs },
   disabled: { opacity: 0.6 },
 });

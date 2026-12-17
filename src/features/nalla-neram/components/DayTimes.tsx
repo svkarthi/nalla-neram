@@ -42,12 +42,12 @@ export default function DayTimes({ day, date, place, compact = false }: Props) {
   const spanLabelStyle = [styles.spanLabel, stackedText && styles.spanLabelStacked];
   const spanValueStyle = stackedText ? styles.spanValueStacked : styles.flex;
 
-  const clock = (ms: number | Date) => formatClock(new Date(ms), place.utcOffsetMin);
+  const clock = (ms: number | Date) => formatClock(new Date(ms), place);
   const range = (i: { start: number; end: number }) => `${clock(i.start)} – ${clock(i.end)}`;
 
   const untilText = (span: Span) => {
     const time = clock(span.end);
-    const sameDay = sameDate(toLocal(span.end, place.utcOffsetMin).date, date);
+    const sameDay = sameDate(toLocal(span.end, place).date, date);
     return sameDay
       ? t('panchang.until', { time })
       : t('panchang.untilNext', { time, nextDay: t('datetime.nextDay', { ns: 'translation' }) });

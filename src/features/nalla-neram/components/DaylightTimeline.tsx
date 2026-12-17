@@ -40,7 +40,7 @@ export default function DaylightTimeline({ day, place, nowMs }: Props) {
   const total = end - start;
   if (total <= 0) return null;
 
-  const clock = (ms: number) => formatClock(new Date(ms), place.utcOffsetMin);
+  const clock = (ms: number) => formatClock(new Date(ms), place);
 
   const goodIntervals: Interval[] = [
     ...day.goodWindows,
@@ -80,20 +80,20 @@ export default function DaylightTimeline({ day, place, nowMs }: Props) {
         <View style={styles.legend}>
           <View style={styles.legendItem}>
             <View style={[styles.dot, { backgroundColor: colors.good }]} />
-            <AppText size={10} color={colors.muted}>
+            <AppText size={12} style={{ flexShrink: 1 }} color={colors.muted}>
               {t('timeline.good')}
             </AppText>
           </View>
           <View style={styles.legendItem}>
             <View style={[styles.dot, { backgroundColor: colors.bad }]} />
-            <AppText size={10} color={colors.muted}>
+            <AppText size={12} style={{ flexShrink: 1 }} color={colors.muted}>
               {t('timeline.avoid')}
             </AppText>
           </View>
           {nowPct !== null ? (
             <View style={styles.legendItem}>
               <View style={[styles.dot, { backgroundColor: colors.primaryDark }]} />
-              <AppText size={10} bold color={colors.primaryDark}>
+              <AppText size={12} style={{ flexShrink: 1 }} bold color={colors.primaryDark}>
                 {t('timeline.now')}
               </AppText>
             </View>
@@ -149,8 +149,8 @@ const styles = StyleSheet.create({
   card: { gap: spacing.xs + 2, paddingVertical: 12 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
   flex: { flex: 1 },
-  legend: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
-  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  legend: { width: '100%', flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
+  legendItem: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 4 },
   dot: { width: 7, height: 7, borderRadius: 4 },
   trackWrap: { position: 'relative', justifyContent: 'center', paddingVertical: 5 },
   track: {

@@ -16,7 +16,7 @@ import { mergeIntervals, subtractIntervals, type Interval } from '@core/astro/in
 import { dayPanchang, lagnaSpans, moonRashiSpans, type DayPanchang, type Span } from '@core/astro/panchang';
 import type { Place } from '@core/astro/sunrise';
 import { specialDays, type SpecialDay } from '@core/astro/specialDays';
-import { civilToUtcMidnight, weekdayOf, type CivilDate } from '@core/astro/time';
+import { civilToUtcMidnight, localInstant, offsetAt, weekdayOf, type CivilDate } from '@core/astro/time';
 
 const MIN_WINDOW_MS = 15 * 60_000;
 
@@ -58,8 +58,9 @@ export function nallaNeramDay(date: CivilDate, place: Place, basis: DayPartBasis
   const { sunrise, sunset, nextSunrise } = panchang;
   const weekday = weekdayOf(date);
   const midnight = civilToUtcMidnight(date);
-  const partStart = basis === 'fixed' ? new Date(midnight + (360 - place.utcOffsetMin) * 60_000) : sunrise;
-  const partEnd = basis === 'fixed' ? new Date(midnight + (1080 - place.utcOffsetMin) * 60_000) : sunset;
+  const offset = offsetAt(localInstant(date, 720, place), place);
+  const partStart = basis === 'fixed' ? new Date(midnight + (360 - offset) * 60_000) : sunrise;
+  const partEnd = basis === 'fixed' ? new Date(midnight + (1080 - offset) * 60_000) : sunset;
   const rahu = dayPart('rahu', weekday, partStart, partEnd);
   const yama = dayPart('yama', weekday, partStart, partEnd);
   const kuligai = dayPart('kuligai', weekday, partStart, partEnd);
@@ -70,15 +71,15 @@ export function nallaNeramDay(date: CivilDate, place: Place, basis: DayPartBasis
   );
   const calendarNallaNeram =
     basis === 'fixed'
-      ? traditionalNallaNeram(date, weekday, place.utcOffsetMin)
+      ? traditionalNallaNeram(date, weekday, offset)
       : thirukanithaNallaNeram(weekday, sunrise, sunset);
   const gowri =
     basis === 'fixed'
-      ? gowriNallaNeram(date, weekday, place.utcOffsetMin)
+      ? gowriNallaNeram(date, weekday, offset)
       : thirukanithaGowriNallaNeram(weekday, sunrise, sunset);
   // Morning muhurtham candidates: traditional morning Nalla Neram + morning Gowri Nalla Neram
   // clipped to [sunrise, local noon], minus Rahu/Yama/Kuligai/Thiyajyam.
-  const localNoon = midnight + (720 - place.utcOffsetMin) * 60_000;
+  const localNoon = midnight + (720 - offset) * 60_000;
   const morningCandidates = [calendarNallaNeram.morning, gowri.morning]
     .filter((w): w is Interval => w !== null)
     .map((w) => ({ start: Math.max(w.start, sunrise.getTime()), end: Math.min(w.end, localNoon) }))
