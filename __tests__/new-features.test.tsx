@@ -106,9 +106,24 @@ describe('new feature screens', () => {
     expect(screen.getByText(/உங்கள் பிறப்பு விவரம்/)).toBeTruthy();
     expect(screen.getByText(/என் சுயவிவரத்தில் சேமி/)).toBeTruthy();
 
-    await fireEvent.press(screen.getByText('மாற்றத் தொடவும்'));
+    await fireEvent.press(screen.getByLabelText('பிறந்த தேதியைத் தேர்வு செய்க'));
     expect(screen.getByText('பிறந்த தேதியைத் தேர்வு செய்க')).toBeTruthy();
     expect(screen.getByText('1990s')).toBeTruthy();
+  });
+
+  it('allows selecting an exact birth minute', async () => {
+    await render(
+      <Provider store={makeStore()}>
+        <BirthStarScreen />
+      </Provider>,
+    );
+
+    await fireEvent.press(screen.getByLabelText('பிறந்த நேரம்'));
+    expect(screen.getByText('நிமிடம்')).toBeTruthy();
+    await fireEvent.press(screen.getByText('37'));
+    await fireEvent.press(screen.getByText('சரி'));
+
+    expect(screen.getByText('09:37 AM')).toBeTruthy();
   });
 
   it('renders DaylightTimeline and Brahma Muhurtham inside NallaNeramScreen', async () => {

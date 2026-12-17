@@ -3,7 +3,7 @@ import { GREGORIAN_MONTHS, NAKSHATRAS, RASHIS, tithiName } from '@core/astro/nam
 import { daysInMonth } from '@core/astro/time';
 import BottomSheet from '@core/components/BottomSheet';
 import PlacePicker from '@core/components/PlacePicker';
-import { AppText, Button, Card, IconBadge, SectionHeader, Segmented, Stepper, useBottomInset } from '@core/components/ui';
+import { AppText, Button, Card, IconBadge, Segmented, useBottomInset } from '@core/components/ui';
 import { useLang } from '@core/hooks/useLang';
 import { usePlace } from '@core/hooks/usePlace';
 import { useAppDispatch } from '@core/store/hooks';
@@ -18,6 +18,8 @@ import { computeBirthStar } from '../logic';
 
 const DECADES = [1920, 1930, 1940, 1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020];
 const MAX_YEAR = 2035;
+const HOURS = Array.from({ length: 12 }, (_, i) => i + 1);
+const MINUTES = Array.from({ length: 60 }, (_, i) => i);
 
 export default function BirthStarScreen() {
   const { t } = useTranslation('birthStar');
@@ -39,6 +41,11 @@ export default function BirthStarScreen() {
   const [draftMonth, setDraftMonth] = useState(1);
   const [draftDay, setDraftDay] = useState(15);
   const [draftDecade, setDraftDecade] = useState(1990);
+
+  const [timeSheetOpen, setTimeSheetOpen] = useState(false);
+  const [draftHour, setDraftHour] = useState(9);
+  const [draftMinute, setDraftMinute] = useState(30);
+  const [draftPeriod, setDraftPeriod] = useState<'AM' | 'PM'>('AM');
 
   const maxDay = daysInMonth(year, month);
   const clampedDay = Math.min(day, maxDay);
@@ -67,6 +74,25 @@ export default function BirthStarScreen() {
     setDateSheetOpen(false);
   };
 
+  const openTimeSheet = () => {
+    hapticTap();
+    setDraftHour(hour12);
+    setDraftMinute(minute);
+    setDraftPeriod(period);
+    setTimeSheetOpen(true);
+  };
+
+  const applyDraftTime = () => {
+    hapticTap();
+    setHour12(draftHour);
+    setMinute(draftMinute);
+    setPeriod(draftPeriod);
+    setSavedMsg(false);
+    setTimeSheetOpen(false);
+  };
+
+  const formattedTime = `${String(hour12).padStart(2, '0')}:${String(minute).padStart(2, '0')} ${period}`;
+
   const decadeYears = useMemo(() => {
     const end = draftDecade === 2020 ? MAX_YEAR : draftDecade + 9;
     return Array.from({ length: end - draftDecade + 1 }, (_, i) => draftDecade + i);
@@ -92,6 +118,7 @@ export default function BirthStarScreen() {
 
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel={t('pickDate')}
         onPress={openDateSheet}
         style={({ pressed }) => pressed && styles.pressed}
       >
@@ -112,33 +139,28 @@ export default function BirthStarScreen() {
         </Card>
       </Pressable>
 
-      <Card style={styles.gap}>
-        <SectionHeader icon="clock-outline" title={t('birthTime')} />
-        <View style={styles.row}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('birthTime')}
+        onPress={openTimeSheet}
+        style={({ pressed }) => pressed && styles.pressed}
+      >
+        <Card style={styles.dateSummaryCard}>
+          <IconBadge icon="clock-outline" color={colors.primary} bg={colors.primaryBg} size={44} />
           <View style={styles.flex}>
-            <Stepper
-              label={`${String(hour12).padStart(2, '0')} ${t('hour')}`}
-              onPrev={() => { setHour12((h) => (h <= 1 ? 12 : h - 1)); setSavedMsg(false); }}
-              onNext={() => { setHour12((h) => (h >= 12 ? 1 : h + 1)); setSavedMsg(false); }}
-            />
+            <AppText size={12} bold color={colors.muted}>
+              {t('birthTime')}
+            </AppText>
+            <AppText bold size={18} color={colors.primaryDark}>
+              {formattedTime}
+            </AppText>
+            <AppText size={11} color={colors.primary}>
+              {t('tapToChange')}
+            </AppText>
           </View>
-          <View style={styles.flex}>
-            <Stepper
-              label={`${String(minute).padStart(2, '0')} ${t('minute')}`}
-              onPrev={() => { setMinute((m) => (m - 5 + 60) % 60); setSavedMsg(false); }}
-              onNext={() => { setMinute((m) => (m + 5) % 60); setSavedMsg(false); }}
-            />
-          </View>
-        </View>
-        <Segmented<'AM' | 'PM'>
-          value={period}
-          onChange={(p) => { setPeriod(p); setSavedMsg(false); }}
-          options={[
-            { value: 'AM', label: t('am') },
-            { value: 'PM', label: t('pm') },
-          ]}
-        />
-      </Card>
+          <MaterialCommunityIcons name="chevron-right" size={24} color={colors.primary} />
+        </Card>
+      </Pressable>
 
       <Card variant="hero" style={styles.gap}>
         <AppText bold size={17} color={colors.heroAccent}>
@@ -308,6 +330,82 @@ export default function BirthStarScreen() {
             }}
             style={styles.flex}
           />
+        </View>
+      </BottomSheet>
+
+      <BottomSheet visible={timeSheetOpen} title={t('birthTime')} onClose={() => setTimeSheetOpen(false)} maxHeight="85%">
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.sheetBody}>
+          <Segmented<'AM' | 'PM'>
+            value={draftPeriod}
+            onChange={(p) => {
+              hapticTap();
+              setDraftPeriod(p);
+            }}
+            options={[
+              { value: 'AM', label: t('am') },
+              { value: 'PM', label: t('pm') },
+            ]}
+          />
+
+          <AppText size={12} bold color={colors.muted}>
+            {t('hour')}
+          </AppText>
+          <View style={styles.monthGrid}>
+            {HOURS.map((h) => {
+              const active = draftHour === h;
+              return (
+                <Pressable
+                  key={h}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  onPress={() => {
+                    hapticTap();
+                    setDraftHour(h);
+                  }}
+                  style={[styles.cell, active && styles.cellActive]}
+                >
+                  <AppText size={13} bold={active} color={active ? '#fff' : colors.text} center>
+                    {String(h).padStart(2, '0')}
+                  </AppText>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          <AppText size={12} bold color={colors.muted}>
+            {t('minute')}
+          </AppText>
+          <View style={styles.dayGrid}>
+            {MINUTES.map((m) => {
+              const active = draftMinute === m;
+              return (
+                <Pressable
+                  key={m}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  onPress={() => {
+                    hapticTap();
+                    setDraftMinute(m);
+                  }}
+                  style={[styles.dayCell, active && styles.cellActive]}
+                >
+                  <AppText size={13} bold={active} color={active ? '#fff' : colors.text} center>
+                    {String(m).padStart(2, '0')}
+                  </AppText>
+                </Pressable>
+              );
+            })}
+          </View>
+        </ScrollView>
+
+        <View style={styles.row}>
+          <Button
+            title={t('common.cancel', { ns: 'translation' })}
+            variant="outline"
+            onPress={() => setTimeSheetOpen(false)}
+            style={styles.flex}
+          />
+          <Button title={t('common.ok', { ns: 'translation' })} onPress={applyDraftTime} style={styles.flex} />
         </View>
       </BottomSheet>
     </ScrollView>
