@@ -14,7 +14,7 @@ import { useAppSelector } from '@core/store/hooks';
 import { colors, spacing } from '@core/theme';
 import { hapticTap } from '@core/utils/haptics';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import type { NallaNeramDay } from '../logic';
@@ -36,6 +36,11 @@ export default function DayTimes({ day, date, place, compact = false }: Props) {
   const { tr } = useLang();
   const birthRashi = useAppSelector((s) => s.profile.birthRashi);
   const [showAllLagna, setShowAllLagna] = useState(false);
+  const { width, fontScale } = useWindowDimensions();
+  const stackedText = width < 360 || fontScale > 1.15;
+  const spanRowStyle = [styles.spanRow, stackedText && styles.spanRowStacked];
+  const spanLabelStyle = [styles.spanLabel, stackedText && styles.spanLabelStacked];
+  const spanValueStyle = stackedText ? styles.spanValueStacked : styles.flex;
 
   const clock = (ms: number | Date) => formatClock(new Date(ms), place.utcOffsetMin);
   const range = (i: { start: number; end: number }) => `${clock(i.start)} – ${clock(i.end)}`;
@@ -49,24 +54,26 @@ export default function DayTimes({ day, date, place, compact = false }: Props) {
   };
 
   const spanRow = (label: string, name: string, span: Span, flag: Severity | null, extra?: string) => (
-    <View key={`${label}-${span.index}-${span.end.getTime()}`} style={styles.spanRow}>
-      <AppText size={12} color={colors.muted} style={styles.spanLabel}>
-        {label}
-      </AppText>
-      <View style={styles.flex}>
-        <AppText bold size={14} color={flag === 'avoid' ? colors.bad : flag === 'caution' ? colors.ok : colors.text}>
-          {name}
-          {extra ? ` · ${extra}` : ''}
+    <View key={`${label}-${span.index}-${span.end.getTime()}`} style={styles.spanItem}>
+      <View style={spanRowStyle}>
+        <AppText size={12} color={colors.muted} style={spanLabelStyle}>
+          {label}
         </AppText>
-        <AppText size={12} color={colors.muted}>
-          {untilText(span)}
-        </AppText>
+        <View style={spanValueStyle}>
+          <AppText bold size={14} color={flag === 'avoid' ? colors.bad : flag === 'caution' ? colors.ok : colors.text}>
+            {name}
+            {extra ? ` · ${extra}` : ''}
+          </AppText>
+          <AppText size={12} color={colors.muted}>
+            {untilText(span)}
+          </AppText>
+        </View>
       </View>
       {flag ? (
         <Chip
           label={t(flag === 'avoid' ? 'panchang.avoidFlag' : 'panchang.cautionFlag')}
           color={flag === 'avoid' ? colors.bad : colors.ok}
-          style={styles.noMargin}
+          style={[styles.noMargin, styles.spanFlag]}
         />
       ) : null}
     </View>
@@ -348,23 +355,25 @@ export default function DayTimes({ day, date, place, compact = false }: Props) {
           <View style={styles.divider} />
           {karana.map((s) => spanRow(t('panchang.karana'), tr(karanaName(s.index)), s, isVishti(s.index) ? 'avoid' : null))}
           <View style={styles.divider} />
-          <View style={styles.row}>
-            <AppText size={12} color={colors.muted} style={styles.spanLabel}>
+          <View style={spanRowStyle}>
+            <AppText size={12} color={colors.muted} style={spanLabelStyle}>
               {t('panchang.nokku')}
             </AppText>
-            <AppText bold size={14} style={styles.flex}>
+            <AppText bold size={14} style={spanValueStyle}>
               {tr(NOKKU_NAMES[nokkuNaal(nakshatra[0].index)])}
             </AppText>
           </View>
-          <View style={styles.row}>
-            <AppText size={12} color={colors.muted} style={styles.spanLabel}>
-              {t('panchang.dayYoga')}
-            </AppText>
-            <AppText bold size={14} color={dy === 'marana' ? colors.bad : colors.good} style={styles.flex}>
-              {tr(DAY_YOGA_NAMES[dy])}
-            </AppText>
+          <View style={styles.spanItem}>
+            <View style={spanRowStyle}>
+              <AppText size={12} color={colors.muted} style={spanLabelStyle}>
+                {t('panchang.dayYoga')}
+              </AppText>
+              <AppText bold size={14} color={dy === 'marana' ? colors.bad : colors.good} style={spanValueStyle}>
+                {tr(DAY_YOGA_NAMES[dy])}
+              </AppText>
+            </View>
             {dy === 'marana' ? (
-              <Chip label={t('panchang.avoidFlag')} color={colors.bad} style={styles.noMargin} />
+              <Chip label={t('panchang.avoidFlag')} color={colors.bad} style={[styles.noMargin, styles.spanFlag]} />
             ) : null}
           </View>
         </Card>
@@ -380,8 +389,13 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   mtXs: { marginTop: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  spanRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  spanLabel: { width: 78 },
+  spanItem: { gap: 4 },
+  spanRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  spanRowStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 4 },
+  spanLabel: { width: 78, flexShrink: 0 },
+  spanLabelStacked: { width: '100%' },
+  spanValueStacked: { width: '100%' },
+  spanFlag: { alignSelf: 'flex-start' },
   divider: { height: 1, backgroundColor: colors.border, marginVertical: 2 },
   noMargin: { marginRight: 0, marginBottom: 0 },
   sheetCard: { padding: 0, overflow: 'hidden' },
