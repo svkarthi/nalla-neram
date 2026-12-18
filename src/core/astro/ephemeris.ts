@@ -1,10 +1,13 @@
+import { DeltaT_EspenakMeeus } from 'astronomy-engine';
 import { normalize360 } from './time';
 
 const RAD = Math.PI / 180;
-const DELTA_T_SECONDS = 69; // TT - UT, close enough for 2020s
+// Use historical TT - UT for birth charts. The Espenak/Meeus projection
+// overestimates the 2020s, where the observed offset is close to 69 seconds.
+const deltaT = (jd: number) => jd < 2458849.5 ? DeltaT_EspenakMeeus(jd - 2451545) : 69;
 
 /** Julian centuries from J2000.0 in dynamical time. */
-const centuries = (jdUt: number): number => (jdUt + DELTA_T_SECONDS / 86400 - 2451545) / 36525;
+const centuries = (jdUt: number): number => (jdUt + deltaT(jdUt) / 86400 - 2451545) / 36525;
 
 const sin = (deg: number) => Math.sin(deg * RAD);
 
@@ -78,14 +81,18 @@ export function moonLongitude(jdUt: number): number {
   return normalize360(moonMeanTrueLongitude(jdUt) + nutationLongitude(centuries(jdUt)));
 }
 
-/** Lahiri (Chitrapaksha) ayanamsa, degrees. */
+/** Mean Lahiri ayanamsa, degrees. J2000 reference from Swiss Ephemeris SIDM_LAHIRI. */
 export function lahiriAyanamsa(jdUt: number): number {
   const T = centuries(jdUt);
-  return 23.853 + (5028.796195 * T + 1.1054348 * T * T) / 3600;
+  return 23.85709235 + (5028.796195 * T + 1.1054348 * T * T) / 3600;
 }
 
-export const siderealSun = (jdUt: number): number => normalize360(sunLongitude(jdUt) - lahiriAyanamsa(jdUt));
-export const siderealMoon = (jdUt: number): number => normalize360(moonLongitude(jdUt) - lahiriAyanamsa(jdUt));
+// Apparent ecliptic longitudes include nutation. Subtract it once, along
+// with the mean offset. Mean nodes and GMST-based Lagna use the mean offset.
+export const apparentAyanamsa = (jd: number) => lahiriAyanamsa(jd) + nutationLongitude(centuries(jd));
+
+export const siderealSun = (jdUt: number): number => normalize360(sunLongitude(jdUt) - apparentAyanamsa(jdUt));
+export const siderealMoon = (jdUt: number): number => normalize360(moonMeanTrueLongitude(jdUt) - lahiriAyanamsa(jdUt));
 
 /** Declination (deg) and equation of time (minutes) for the sunrise calculation. */
 export function solarDeclinationAndEquationOfTime(jdUt: number): { declination: number; eqTime: number } {

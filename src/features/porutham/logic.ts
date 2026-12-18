@@ -27,7 +27,7 @@ export type PoruthamResult = {
 };
 
 // 0 = Deva, 1 = Manushya, 2 = Rakshasa (27 nakshatras)
-const GANA = [
+export const NAKSHATRA_GANA = [
   0, 1, 2, 1, 0, 1, 0, 0, 2,
   2, 1, 1, 0, 2, 0, 2, 0, 2,
   2, 1, 1, 0, 2, 2, 1, 1, 0,
@@ -96,9 +96,6 @@ const VEDHAI_PAIRS: [number, number][] = [
 const hasPair = (pairs: [number, number][], a: number, b: number) =>
   pairs.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
 
-/** Default primary rashi (0-11) for a nakshatra (0-26), used to pre-select rashi when a star is tapped. */
-export const defaultRashiForNakshatra = (nakshatra: number): number => Math.floor((nakshatra * 4) / 9);
-
 /** All rashis (1 or 2) that a nakshatra spans. */
 export function rashisForNakshatra(nakshatra: number): number[] {
   const r0 = Math.floor((nakshatra * 4) / 9);
@@ -117,11 +114,13 @@ export function evaluatePorutham(
 
   // 1. Dina
   const dinaMod = starCount % 9 === 0 ? 9 : starCount % 9;
-  const dina: MatchStatus = [2, 4, 6, 8, 9].includes(dinaMod) ? 'good' : starCount === 27 ? 'moderate' : 'bad';
+  // Kannan Panchangam, Kurothi p.109: the 27th star matches only in the same Rasi.
+  const dinaMatches = starCount === 27 ? brideRashi === groomRashi : [2, 4, 6, 8, 9].includes(dinaMod);
+  const dina: MatchStatus = dinaMatches ? 'good' : 'bad';
 
   // 2. Gana
-  const bg = GANA[brideNakshatra];
-  const gg = GANA[groomNakshatra];
+  const bg = NAKSHATRA_GANA[brideNakshatra];
+  const gg = NAKSHATRA_GANA[groomNakshatra];
   const gana: MatchStatus =
     bg === gg ? 'good' : (bg === 0 && gg === 1) || (bg === 1 && gg === 0) ? 'good' : bg === 2 && gg !== 2 ? 'bad' : 'moderate';
 
@@ -183,6 +182,15 @@ export function evaluatePorutham(
         : 'caution';
 
   return { items, score, verdict };
+}
+
+export function findMatchingStars(person: 'bride' | 'groom', nakshatra: number, rashi: number) {
+  return Array.from({ length: 27 }, (_, star) => rashisForNakshatra(star).map(sign => ({
+    star, sign,
+    result: person === 'bride'
+      ? evaluatePorutham(nakshatra, rashi, star, sign)
+      : evaluatePorutham(star, sign, nakshatra, rashi),
+  }))).flat().sort((a, b) => b.result.score - a.result.score);
 }
 
 export const PORUTHAM_NAMES: Record<PoruthamId, Bilingual> = {

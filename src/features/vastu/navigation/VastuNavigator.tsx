@@ -10,6 +10,7 @@ import { Pressable } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import CompassScreen from '../screens/CompassScreen';
+import { ManaiyadiScreen, VastuDaysScreen } from '../screens/TraditionalTools';
 import GuideScreen from '../screens/GuideScreen';
 import PlanScreen from '../screens/PlanScreen';
 import ReportScreen from '../screens/ReportScreen';
@@ -75,9 +76,12 @@ function Tabs() {
 
 /** Entry point of the Vastu feature; registered once in the root navigator. */
 export default function VastuNavigator() {
+  const { t } = useTranslation('vastu');
   return (
     <Stack.Navigator screenOptions={headerStyle}>
       <Stack.Screen name="VastuTabs" component={Tabs} options={{ headerShown: false }} />
+      <Stack.Screen name="Manaiyadi" component={ManaiyadiScreen} options={{ title: t('traditional.manaiyadi') }} />
+      <Stack.Screen name="VastuDays" component={VastuDaysScreen} options={{ title: t('traditional.vastuDays') }} />
       <Stack.Screen name="RoomDetail" component={RoomDetailScreen} />
     </Stack.Navigator>
   );

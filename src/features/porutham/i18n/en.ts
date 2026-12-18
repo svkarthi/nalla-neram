@@ -23,6 +23,8 @@ const en: typeof ta = {
     caution: 'Moderate match — consult an astrologer',
     avoid: 'Rajju / Vedhai mismatch — astrologer review needed',
   },
+  shareCopyTitle: 'Copy compatibility results',
+  shareCopyHint: 'Select and copy the text to share it.',
   note: 'A traditional 10-Porutham guide only. For marriage decisions, please verify full horoscope (jathagam) matching with an experienced astrologer.',
 };
 

@@ -1,3 +1,4 @@
+import type { CivilDate } from '../astro/time';
 import type { NavigatorScreenParams } from '@react-navigation/native';
 
 import type { PadhigamStackParamList } from '../../features/padhigam/navigation/types';
@@ -10,7 +11,7 @@ export type RootStackParamList = {
   NallaNeram: undefined;
   NallaNaal: { initialFilter?: 'all' | 'muhurtham' | 'viratham' } | undefined;
   RasiPalan: undefined;
-  Porutham: undefined;
+  Porutham: { weddingDate: CivilDate; venueId: string } | undefined;
   BirthStar: undefined;
   Padhigam: NavigatorScreenParams<PadhigamStackParamList> | undefined;
 };

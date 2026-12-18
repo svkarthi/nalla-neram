@@ -1,7 +1,8 @@
 import type { Interval } from './intervals';
 import { isKarinaal } from './karinaal';
-import { nakshatraIndexAt, rashiAt, tithiIndexAt, tithiSpans, type DaySummary } from './panchang';
-import { julianDay } from './time';
+import { daySummary, nakshatraIndexAt, rashiAt, tithiIndexAt, tithiSpans, type DaySummary } from './panchang';
+import { sunTimes } from './sunrise';
+import { addDays, julianDay } from './time';
 
 export type SpecialId =
   | 'tamilNewYear'
@@ -92,6 +93,45 @@ function isRegularLunarShukla(noonMs: number, tithi: number, prevRashi: number):
   return rashiAt(approxPrevAmavasaiJd) === prevRashi && rashiAt(approxNextAmavasaiJd) === (prevRashi + 1) % 12;
 }
 
+function poosamNearFullMoon({ sunrise, sunset }: DaySummary): boolean {
+  const daylight = +sunset - +sunrise;
+  const noon = at(+sunrise + daylight / 2);
+  const tithi = tithiIndexAt(noon);
+  if (tithi < 13 || tithi > 15) return false;
+  if (nakshatraIndexAt(noon) === POOSAM || nakshatraIndexAt(at(+sunrise + daylight * 0.7)) === POOSAM) return true;
+  // A short Poosam may start after aparahna and end before the next noon.
+  return tithiIndexAt(sunset) === 14 && nakshatraIndexAt(sunset) === POOSAM &&
+    nakshatraIndexAt(at(+noon + 24 * HOUR)) !== POOSAM;
+}
+
+// When Thai contains two qualifying transits, prefer Poosam at sunrise.
+// Break ties by the earlier date, independent of which month is displayed.
+function isThaiPoosam(p: DaySummary): boolean {
+  if (p.tamil.month !== 9 || !poosamNearFullMoon(p)) return false;
+  const atRise = nakshatraIndexAt(p.sunrise) === POOSAM;
+  for (let offset = 1 - p.tamil.day; offset <= (atRise ? -1 : 32 - p.tamil.day); offset++) {
+    if (offset === 0) continue;
+    const other = daySummary(addDays(p.date, offset), p.place);
+    if (other.tamil.month !== 9 || !poosamNearFullMoon(other)) continue;
+    const otherAtRise = nakshatraIndexAt(other.sunrise) === POOSAM;
+    if (otherAtRise !== atRise ? otherAtRise : offset < 0) return false;
+  }
+  return true;
+}
+
+function isMahaShivaratri(p: DaySummary): boolean {
+  if (p.tamil.month !== 10) return false;
+  const evening = tithiIndexAt(p.sunset);
+  if (evening !== 27 && evening !== 28) return false;
+  const nextRise = sunTimes(addDays(p.date, 1), p.place).sunrise;
+  const atNishita = tithiIndexAt(at((+p.sunset + +nextRise) / 2)) === 28;
+  // A short Chaturdashi can fall between consecutive night midpoints.
+  // Use its sunset in that case, without repeating the previous night's observance.
+  if (!atNishita && evening !== 28) return false;
+  const previous = daySummary(addDays(p.date, -1), p.place);
+  return previous.tamil.month !== 10 || tithiIndexAt(at((+previous.sunset + +p.sunrise) / 2)) !== 28;
+}
+
 const isAshwinShukla = (noonMs: number, tithi: number) => isRegularLunarShukla(noonMs, tithi, 5);
 
 /**
@@ -121,14 +161,7 @@ export function specialDays(p: DaySummary): SpecialDay[] {
   if (p.tamil.month === 3 && p.tamil.day === 18) found.push({ id: 'aadiPerukku' });
 
   // --- Major Annual Lunar / Star Festivals ---
-  // Thai Poosam: Poosam nakshatra around Pournami in Thai (month 9).
-  if (
-    p.tamil.month === 9 &&
-    (nakshatraIndexAt(noon) === POOSAM || nakshatraIndexAt(aparahna) === POOSAM) &&
-    (noonTithi === 13 || noonTithi === 14 || noonTithi === 15)
-  ) {
-    found.push({ id: 'thaiPoosam' });
-  }
+  if (isThaiPoosam(p)) found.push({ id: 'thaiPoosam' });
 
   // Panguni Uthiram: Uthiram nakshatra around Pournami in Panguni (month 11).
   if (
@@ -139,10 +172,7 @@ export function specialDays(p: DaySummary): SpecialDay[] {
     found.push({ id: 'panguniUthiram' });
   }
 
-  // Maha Shivaratri: Krishna Chaturdashi (28) at Nishita (midnight) in Maasi (month 10).
-  if (p.tamil.month === 10 && midnightTithi === 28) {
-    found.push({ id: 'mahaShivaratri' });
-  }
+  if (isMahaShivaratri(p)) found.push({ id: 'mahaShivaratri' });
 
   // Navarathri (days 1-8), Saraswati / Ayudha Pooja (Navami), Vijayadashami (Dashami).
   if (isAshwinShukla(noonMs, aparahnaTithi)) {

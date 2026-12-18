@@ -5,12 +5,12 @@ import { tithiSeverity } from '@core/astro/inauspicious';
 import { pakshaOf } from '@core/astro/panchang';
 import type { SpecialId } from '@core/astro/specialDays';
 import type { Place } from '@core/astro/sunrise';
-import { addDays, daysBetween, formatClock, toLocal } from '@core/astro/time';
+import { addDays, daysBetween, formatClock, localInstant, toLocal } from '@core/astro/time';
 import { NavigationContext } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import BottomSheet from '@core/components/BottomSheet';
 import ExpandableSection from '@core/components/ExpandableSection';
-import ObservanceIcon, { MUHURTHAM_COLOR, MuhurthamIcon, OBSERVANCE_COLOR, primaryObservance } from '@core/components/ObservanceIcon';
+import ObservanceIcon, { MuhurthamIcon, OBSERVANCE_COLOR, primaryObservance } from '@core/components/ObservanceIcon';
 import PlacePicker from '@core/components/PlacePicker';
 import { AppText, Button, Card, Chip, EmptyState, PillButton, Segmented, Stepper, useBottomInset } from '@core/components/ui';
 import { useLang } from '@core/hooks/useLang';
@@ -27,6 +27,9 @@ import { Alert, Platform, Pressable, ScrollView, Share, StyleSheet, View } from 
 import Animated, { FadeInDown, LinearTransition } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 
+import { labels as weddingLabels, reasons as weddingReasons } from '../../porutham/weddingLabels';
+import { weddingDay, type WeddingDay } from '../../porutham/muhurtham';
+import { eclipsePeaks } from '../../porutham/planets';
 import DayTimes from '../../nalla-neram/components/DayTimes';
 import { nallaNeramDay } from '../../nalla-neram/logic';
 import DayCardSkeleton from '../components/DayCardSkeleton';
@@ -49,39 +52,51 @@ function DayDetail({ verdict, place, purposeName }: { verdict: DayVerdict; place
   const { t: tn } = useTranslation('nallaNeram');
   const { tr } = useLang();
   const basis = useAppSelector((s) => s.profile.dayPartBasis) ?? 'sun';
-  const day = useMemo(() => nallaNeramDay(verdict.date, place, basis), [verdict.date, place, basis]);
+  const day = useMemo(() => verdict.wedding ? null : nallaNeramDay(verdict.date, place, basis), [verdict, place, basis]);
 
   const clock = (ms: number | Date) => formatClock(new Date(ms), place);
   const range = (i: { start: number; end: number }) => `${clock(i.start)} – ${clock(i.end)}`;
+
+  const wedding = verdict.wedding;
+  const best = wedding?.best;
+  const status = !best ? weddingLabels.noWindows : best.status === 'good' ? weddingLabels.generalGood : weddingLabels[best.status];
+  const details = [
+    best && best.status !== 'avoid' && clock(best.from) + ' – ' + clock(best.until),
+    ...(best?.status === 'avoid' ? best.avoid.filter(reason => wedding?.windows.every(w => w.avoid.includes(reason)))
+      : best?.caution ?? []).map(reason => tr(weddingReasons[reason])),
+  ].filter(Boolean).join(' · ');
 
   const shareVerdict = () => {
     const paksha = tr(PAKSHA[pakshaOf(verdict.tithi)]);
     const lines = [
       `📅 ${verdict.date.d} ${tr(GREGORIAN_MONTHS[verdict.date.m - 1])} ${verdict.date.y} (${tr(WEEKDAYS[verdict.weekday])})`,
       `🗓 ${tr(TAMIL_MONTHS[verdict.tamil.month])} ${verdict.tamil.day} · ${paksha} · ${tr(place.name)}`,
-      `✨ ${purposeName}: ${t(`grade.${verdict.grade}`)} (${verdict.score}/100)`,
+      wedding ? ['✨ ' + purposeName, tr(status), details].filter(Boolean).join(' · ') : `✨ ${purposeName}: ${t(`grade.${verdict.grade}`)} (${verdict.score}/100)`,
       `📜 ${tr(tithiName(verdict.tithi))} (${paksha}) · ${tr(NAKSHATRAS[verdict.nakshatra])}`,
       ...(verdict.specials.length > 0 ? [`🪔 ${verdict.specials.map((s) => tr(SPECIAL_DAYS[s.id])).join(', ')}`] : []),
-      ...(day.muhurthaWindows.length > 0
+      ...(day && day.muhurthaWindows.length > 0
         ? [`🪔 ${tn('good.muhurtham')}: ${day.muhurthaWindows.map(range).join(', ')}`]
         : []),
-      `⛔ ${tn('avoid.rahu')}: ${range(day.rahu)}`,
+      day ? `⛔ ${tn('avoid.rahu')}: ${range(day.rahu)}` : tr(weddingLabels.publicNote),
     ];
-    void Share.share({ message: lines.join('\n') });
+    void Share.share({ message: lines.join('\n') }).catch(() => {});
   };
 
   return (
     <View style={styles.gap}>
+      {wedding && !!details && <AppText bold color={GRADE_COLOR[verdict.grade]}>{details}</AppText>}
       <Button
         title={t('common.share', { ns: 'translation' })}
         icon="share-variant-outline"
         variant="outline"
         onPress={shareVerdict}
       />
-      <AppText bold size={16} color={colors.primaryDark}>
-        {t('details.timesTitle')}
-      </AppText>
-      <DayTimes day={day} date={verdict.date} place={place} compact />
+      {day && <>
+        <AppText bold size={16} color={colors.primaryDark}>
+          {t('details.timesTitle')}
+        </AppText>
+        <DayTimes day={day} date={verdict.date} place={place} compact />
+      </>}
     </View>
   );
 }
@@ -162,44 +177,49 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
   };
 
   const monthKey = `${month.y}-${month.m}-${place.id}`;
+  const weddingView = !viratham && (filter === 'muhurtham' || purposeId === 'marriage');
   const [data, setData] = useState<{ key: string; days: MonthDay[] } | null>(null);
+  const [weddingMonth, setWeddingMonth] = useState<{ key: string; days: WeddingDay[] } | null>(null);
+  const weddings = weddingMonth?.key === monthKey ? weddingMonth.days : undefined;
   useEffect(() => {
-    let cancelled = false;
-    const timer = setTimeout(() => {
-      const days = monthDays(month.y, month.m, place);
-      if (!cancelled) setData({ key: monthKey, days });
-    }, 30);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [monthKey]);
+    const timer = setTimeout(() => setData({ key: monthKey, days: monthDays(month.y, month.m, place) }), 30);
+    return () => clearTimeout(timer);
+  }, [monthKey, month.y, month.m, place]);
 
-  const verdicts = useMemo(
-    () =>
-      data && data.key === monthKey
-        ? judgeMonthDays(data.days, PURPOSE_BY_ID[purposeId], { birthNakshatra, birthRashi })
-        : null,
-    [data, monthKey, purposeId, birthNakshatra, birthRashi],
-  );
+  useEffect(() => {
+    if (!weddingView || weddings || data?.key !== monthKey) return;
+    const days = data.days;
+    let timer = setTimeout(() => {
+      const results: WeddingDay[] = [];
+      const peaks = eclipsePeaks(localInstant(days[0].panchang.date, 0, place),
+        localInstant(addDays(days[days.length - 1].panchang.date, 1), 0, place));
+      // Reuse the same month across purposes and profiles. Yield between
+      // batches to keep swiping responsive on slower devices.
+      const run = () => {
+        const deadline = Date.now() + 10;
+        do {
+          results.push(weddingDay(days[results.length].panchang.date, place, null, peaks));
+        } while (results.length < days.length && Date.now() < deadline);
+        if (results.length < days.length) timer = setTimeout(run, 1);
+        else setWeddingMonth({ key: monthKey, days: results });
+      };
+      run();
+    }, 1);
+    return () => clearTimeout(timer);
+  }, [monthKey, data, place, weddingView, weddings]);
 
-  const muhurthamDaySet = useMemo(() => {
-    if (!data || data.key !== monthKey) return new Set<number>();
-    const list =
-      purposeId === 'marriage' && verdicts
-        ? verdicts
-        : judgeMonthDays(data.days, PURPOSE_BY_ID.marriage, { birthNakshatra, birthRashi });
-    return new Set(list.filter((v) => v.score >= 70).map((v) => v.date.d));
-  }, [data, monthKey, purposeId, verdicts, birthNakshatra, birthRashi]);
+  const verdicts = useMemo(() => data?.key === monthKey && (!weddingView || weddings)
+    ? judgeMonthDays(data.days, PURPOSE_BY_ID[viratham ? 'general' : weddingView ? 'marriage' : purposeId],
+      { birthNakshatra, birthRashi }, weddings) : null,
+  [data, weddings, monthKey, weddingView, viratham, purposeId, birthNakshatra, birthRashi]);
 
   const visible = useMemo(() => {
     if (verdicts === null) return [];
     if (filter === 'good') return verdicts.filter(v => v.grade === 'good' || v.grade === 'excellent');
-    if (filter === 'muhurtham') return verdicts.filter((v) => muhurthamDaySet.has(v.date.d));
+    if (filter === 'muhurtham') return verdicts.filter(v => v.grade !== 'poor');
     if (filter === 'viratham') return verdicts.filter((v) => v.specials.some((s) => s.id !== 'karinaal'));
     return verdicts;
-  }, [verdicts, filter, muhurthamDaySet]);
+  }, [verdicts, filter]);
 
   const currentMonth = month.y === todayLocal.y && month.m === todayLocal.m;
   const list = currentMonth && !showPast ? visible.filter(v => v.date.d >= todayLocal.d) : visible;
@@ -212,7 +232,11 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
 
   const selectedVerdict = visible.find(v => v.date.d === expanded);
 
-  const purposeName = tr(PURPOSE_BY_ID[purposeId].name);
+  const purposeName = tr(PURPOSE_BY_ID[weddingView ? 'marriage' : purposeId].name);
+  const weddingLabel = (v: DayVerdict) => {
+    const best = v.wedding?.best;
+    return tr(!best ? weddingLabels.noWindows : best.status === 'good' ? weddingLabels.generalGood : weddingLabels[best.status]);
+  };
   const profileSummary = [
     birthNakshatra !== null ? tr(NAKSHATRAS[birthNakshatra]) : null,
     birthRashi !== null ? tr(RASHIS[birthRashi]) : null,
@@ -257,7 +281,6 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
     const color = GRADE_COLOR[v.grade];
     const open = forceOpen || expanded === v.date.d;
     const isToday = v.date.y === todayLocal.y && v.date.m === todayLocal.m && v.date.d === todayLocal.d;
-    const isMuhurtham = muhurthamDaySet.has(v.date.d);
     const dayHolidays = holidaysOn(v.date, v.specials.map((s) => s.id));
     return (
       <Animated.View key={v.date.d} layout={LinearTransition.springify().damping(18)}>
@@ -317,9 +340,9 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
             </View>
           </View>
           <View style={styles.badge}>
-            <Chip label={open ? `${t(`grade.${v.grade}`)} · ${v.score}/100` : t(`grade.${v.grade}`)} color={color} style={styles.noMargin} />
+            <Chip label={weddingView ? weddingLabel(v) : open ? `${t(`grade.${v.grade}`)} · ${v.score}/100` : t(`grade.${v.grade}`)} color={color} style={styles.noMargin} />
           </View>
-          {isMuhurtham || v.specials.length > 0 || dayHolidays.length > 0 ? (
+          {v.specials.length > 0 || dayHolidays.length > 0 ? (
             <View style={styles.wrap}>
               {dayHolidays.map((h) => {
                 const hc = h.kind === 'govt' ? '#1D4ED8' : '#0F766E';
@@ -336,19 +359,6 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
                   </View>
                 );
               })}
-              {isMuhurtham ? (
-                <View
-                  style={[
-                    styles.obsChip,
-                    { backgroundColor: MUHURTHAM_COLOR + '18', borderColor: MUHURTHAM_COLOR + '77' },
-                  ]}
-                >
-                  <MuhurthamIcon size={20} />
-                  <AppText size={12} bold color={MUHURTHAM_COLOR}>
-                    {t('muhurthamBadge')}
-                  </AppText>
-                </View>
-              ) : null}
               {v.specials.map((s) => {
                 const c = OBSERVANCE_COLOR[s.id];
                 const remindable = REMINDABLE_SPECIALS.includes(s.id);
@@ -387,24 +397,30 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
           ) : null}
           {open ? (
             <Animated.View entering={FadeInDown.duration(220)} style={styles.gap}>
-              <View style={styles.wrap}>
-                {v.reasons.length === 0 ? (
-                  <AppText size={13} color={colors.muted}>
-                    {t('details.noReasons')}
-                  </AppText>
-                ) : (
-                  v.reasons.map((r) => (
-                    <Chip
-                      key={r.code}
-                      label={t(`reason.${r.code}`, { name: r.name ? tr(r.name) : '' })}
-                      color={r.good ? colors.good : colors.bad}
-                    />
-                  ))
-                )}
-              </View>
-              <AppText size={12} color={colors.muted}>
-                {t('details.yoga')}: {tr(YOGAS[v.yoga])} · {t('details.karana')}: {tr(karanaName(v.karana))}
-              </AppText>
+              {!weddingView && <>
+                <View style={styles.wrap}>
+                  {v.reasons.length === 0 ? (
+                    <AppText size={13} color={colors.muted}>
+                      {t('details.noReasons')}
+                    </AppText>
+                  ) : (
+                    v.reasons.map((r) => (
+                      <Chip
+                        key={r.code}
+                        label={t(`reason.${r.code}`, { name: r.name ? tr(r.name) : '' })}
+                        color={r.good ? colors.good : colors.bad}
+                      />
+                    ))
+                  )}
+                </View>
+                <AppText size={12} color={colors.muted}>
+                  {t('details.yoga')}: {tr(YOGAS[v.yoga])} · {t('details.karana')}: {tr(karanaName(v.karana))}
+                </AppText>
+              </>}
+              {navigation && weddingView && (
+                <Button title={tr(weddingLabels.checkDate)} variant="outline"
+                  onPress={() => navigation.navigate('Porutham', { weddingDate: v.date, venueId: place.id })} />
+              )}
               <DayDetail verdict={v} place={place} purposeName={purposeName} />
             </Animated.View>
           ) : (
@@ -473,14 +489,15 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
         <View style={styles.wrap}>
           <PillButton icon="calendar-search" label={purposeName} accessibilityLabel={`${t('purpose')} ${purposeName}`}
             style={{ maxWidth: '100%' }} onPress={() => setPurposeOpen(true)} />
-          <PillButton icon="star-four-points-outline" label={profileSummary || t('profile.show')}
-            style={{ maxWidth: '100%' }} onPress={() => navigation?.navigate('Profile')} />
+          {!weddingView && <PillButton icon="star-four-points-outline" label={profileSummary || t('profile.show')}
+            style={{ maxWidth: '100%' }} onPress={() => navigation?.navigate('Profile')} />}
+          {weddingView && <AppText size={13} color={colors.muted}>{tr(weddingLabels.publicNote)}</AppText>}
         </View>
       )}
       <BottomSheet visible={purposeOpen} title={t('purpose')} onClose={() => setPurposeOpen(false)}>
           <ScrollView showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
             {PURPOSES.map((p) => {
-              const active = p.id === purposeId;
+              const active = p.id === (weddingView ? 'marriage' : purposeId);
               return (
                 <Pressable
                   key={p.id}
@@ -488,6 +505,7 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
                   accessibilityState={{ selected: active }}
                   onPress={() => {
                     hapticTap();
+                    if (filter === 'muhurtham' && p.id !== 'marriage') setFilter('all');
                     setPurposeId(p.id);
                     setPurposeOpen(false);
                     setExpanded(null);
@@ -537,15 +555,15 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
             {!viratham && <View style={styles.legendRow}>
               <View style={styles.legendItem}>
                 <View style={[styles.dot, { backgroundColor: colors.good }]} />
-                <AppText size={11} color={colors.muted}>{t('grade.good')}</AppText>
+                <AppText size={11} color={colors.muted}>{weddingView ? tr(weddingLabels.generalGood) : t('grade.good')}</AppText>
               </View>
               <View style={styles.legendItem}>
                 <View style={[styles.dot, { backgroundColor: colors.ok }]} />
-                <AppText size={11} color={colors.muted}>{t('grade.fair')}</AppText>
+                <AppText size={11} color={colors.muted}>{weddingView ? tr(weddingLabels.caution) : t('grade.fair')}</AppText>
               </View>
               <View style={styles.legendItem}>
                 <View style={[styles.dot, { backgroundColor: colors.bad }]} />
-                <AppText size={11} color={colors.muted}>{t('grade.poor')}</AppText>
+                <AppText size={11} color={colors.muted}>{weddingView ? tr(weddingLabels.avoid) : t('grade.poor')}</AppText>
               </View>
             </View>}
             <View style={styles.calRow}>
@@ -566,12 +584,16 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
                 const gradeColor = viratham ? colors.primary : GRADE_COLOR[v.grade];
                 const selected = matched && expanded === v.date.d;
                 const isToday = v.date.y === todayLocal.y && v.date.m === todayLocal.m && v.date.d === todayLocal.d;
-                const isMuhurtham = !viratham && muhurthamDaySet.has(v.date.d);
+                const status = v.wedding?.best?.status;
+                const isMuhurtham = status === 'good' || status === 'caution';
                 const obs = primaryObservance(viratham ? v.specials.filter(s => s.id !== 'karinaal') : v.specials);
                 return (
                   <Pressable
                     key={v.date.d}
                     accessibilityRole="button"
+                    accessibilityLabel={isMuhurtham ? [v.date.d, tr(GREGORIAN_MONTHS[v.date.m - 1]),
+                      status === 'caution' ? tr(weddingLabels.cautionBadge) : t('muhurthamBadge'),
+                      obs && tr(SPECIAL_DAYS[obs])].filter(Boolean).join(' · ') : undefined}
                     disabled={!matched}
                     accessibilityState={{ selected, disabled: !matched }}
                     onPress={() => {
@@ -591,12 +613,10 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
                       {v.date.d}
                     </AppText>
                     <View style={styles.calSub}>
-                      {filter === 'muhurtham' && isMuhurtham ? (
+                      {isMuhurtham ? (
                         <MuhurthamIcon size={20} onDark={selected} />
                       ) : obs ? (
                         <ObservanceIcon id={obs} size={20} onDark={selected} />
-                      ) : isMuhurtham ? (
-                        <MuhurthamIcon size={20} onDark={selected} />
                       ) : (
                         <AppText size={9} color={selected ? '#fff' : colors.muted} center>
                           {v.tamil.day}
@@ -615,7 +635,7 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
               bg={colors.surface}
             >
               <View style={styles.obsLegend}>
-                {!viratham && <View style={styles.legendItem}>
+                {weddingView && <View style={styles.legendItem}>
                   <MuhurthamIcon size={18} />
                   <AppText size={10} color={colors.muted}>
                     {t('filterMuhurtham')}
@@ -829,7 +849,7 @@ const styles = StyleSheet.create({
   dateBox: { width: 78, paddingVertical: 4, paddingHorizontal: 4, borderRadius: 12, alignItems: 'center' },
   badge: { alignSelf: 'flex-start', alignItems: 'flex-start', maxWidth: '100%' },
   noMargin: { marginRight: 0, marginBottom: 2 },
-  legendRow: { flexDirection: 'row', justifyContent: 'center', gap: spacing.md },
+  legendRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.md },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   calRow: { flexDirection: 'row' },

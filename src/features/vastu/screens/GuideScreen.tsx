@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { AppText, Card, Chip, IconBadge, Segmented, useBottomInset } from '@core/components/ui';
+import { AppText, Button, Card, Chip, IconBadge, Segmented, useBottomInset } from '@core/components/ui';
 import { ROOMS } from '../data/rooms';
 import { DIRECTION_INFO, ZONE_BY_ID } from '../data/zones';
 import { useLang } from '@core/hooks/useLang';
@@ -24,6 +24,10 @@ export default function GuideScreen() {
 
   return (
     <ScrollView contentContainerStyle={[styles.container, { paddingBottom: bottomInset }]}>
+      <Card style={styles.tools}>
+        <Button title={t('traditional.manaiyadi')} icon="ruler" variant="outline" onPress={() => navigation.navigate('Manaiyadi')} />
+        <Button title={t('traditional.vastuDays')} icon="calendar-outline" variant="outline" onPress={() => navigation.navigate('VastuDays')} />
+      </Card>
       <Segmented
         value={section}
         onChange={setSection}
@@ -75,6 +79,7 @@ export default function GuideScreen() {
 
 const styles = StyleSheet.create({
   container: { padding: spacing.md, gap: spacing.md, backgroundColor: colors.bg },
+  tools: { gap: spacing.sm },
   flex: { flex: 1 },
   pressed: { opacity: 0.85, transform: [{ scale: 0.985 }] },
   roomCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm + 2 },

@@ -2,10 +2,12 @@ import { BAD_NAKSHATRAS, BAD_YOGAS, MILD_BAD_TITHI_POSITIONS, STRONG_BAD_TITHI_P
 import { daySummary, isVishti, karanaIndexAt, moonRashiAt, nakshatraIndexAt, tithiIndexAt, tithiPosition, yogaIndexAt, type DaySummary, type TamilDate } from '@core/astro/panchang';
 import { specialDays, type SpecialDay } from '@core/astro/specialDays';
 import type { Place } from '@core/astro/sunrise';
-import { julianDay, weekdayOf, type CivilDate } from '@core/astro/time';
+import { addDays, localInstant, julianDay, weekdayOf, type CivilDate } from '@core/astro/time';
 import type { Bilingual } from '@core/i18n';
 import { NAKSHATRAS, RASHIS, TAMIL_MONTHS, WEEKDAYS, YOGAS, karanaName, tithiName } from '@core/astro/names';
 
+import { weddingDay, type WeddingDay } from '../porutham/muhurtham';
+import { eclipsePeaks } from '../porutham/planets';
 import type { Purpose } from './data/purposes';
 
 
@@ -29,6 +31,7 @@ export type DayVerdict = {
   nakshatra: number;
   yoga: number;
   karana: number;
+  wedding?: WeddingDay;
   score: number;
   grade: Grade;
   reasons: Reason[];
@@ -42,7 +45,8 @@ export const gradeOf = (score: number): Grade =>
 /** Tarabalam: 1-based count from the birth star, folded into groups of nine. */
 const TARA_BAD = [1, 3, 5, 7];
 
-export function judgeDay(
+/** Morning-only model, retained for comparison with historical printed lists. */
+export function judgeMorning(
   panchang: DaySummary,
   purpose: Purpose,
   profile: Profile,
@@ -148,6 +152,26 @@ export function judgeDay(
   };
 }
 
+export function judgeDay(
+  panchang: DaySummary, purpose: Purpose, profile: Profile,
+  observances: SpecialDay[] = specialDays(panchang), publicDay?: WeddingDay,
+): DayVerdict {
+  if (purpose.id !== 'marriage') return judgeMorning(panchang, purpose, profile, observances);
+  // The calendar shows general wedding windows. A single saved profile
+  // cannot describe the couple. Personal checks belong in the planner.
+  const { date, place } = panchang;
+  const wedding = publicDay ?? weddingDay(date, place, null,
+    eclipsePeaks(localInstant(date, 0, place), localInstant(addDays(date, 1), 0, place)));
+  const best = wedding.best;
+  const base = judgeMorning(panchang, purpose, { birthNakshatra: null, birthRashi: null }, observances);
+  // Keep the legacy numeric rank inside the corresponding grade band for
+  // callers sorting days. Only the actual window verdict is shown or shared.
+  const score = best?.status === 'good' ? Math.max(60, base.score)
+    : best?.status === 'caution' ? Math.min(59, Math.max(40, base.score)) : Math.min(30, base.score);
+  return { ...base, wedding, score, grade: gradeOf(score),
+    tithi: best?.tithi ?? base.tithi, nakshatra: best?.star ?? base.nakshatra };
+}
+
 export type MonthDay = { panchang: DaySummary; specials: SpecialDay[] };
 
 /** The sun times, Tamil date and observance days of every day of a month. Independent of purpose, so it can be reused. */
@@ -159,8 +183,8 @@ export function monthDays(year: number, month: number, place: Place): MonthDay[]
   });
 }
 
-export const judgeMonthDays = (days: MonthDay[], purpose: Purpose, profile: Profile): DayVerdict[] =>
-  days.map((d) => judgeDay(d.panchang, purpose, profile, d.specials));
+export const judgeMonthDays = (days: MonthDay[], purpose: Purpose, profile: Profile, weddings?: WeddingDay[]): DayVerdict[] =>
+  days.map((d, i) => judgeDay(d.panchang, purpose, profile, d.specials, weddings?.[i]));
 
 export function judgeMonth(year: number, month: number, place: Place, purpose: Purpose, profile: Profile): DayVerdict[] {
   return judgeMonthDays(monthDays(year, month, place), purpose, profile);

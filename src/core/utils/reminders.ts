@@ -7,6 +7,7 @@ import { RASHIS, SPECIAL_DAYS } from '../astro/names';
 import { daySummary, moonRashiAt } from '../astro/panchang';
 import { specialDays, type SpecialId } from '../astro/specialDays';
 import type { Place } from '../astro/sunrise';
+import { planVastuReminders, type VastuBooking } from '../../features/vastu/utils/reminders';
 import { dailyTimings, type DayPartBasis } from '../../features/nalla-neram/logic';
 import { addDays, formatClock, julianDay, localInstant, toLocal } from '../astro/time';
 import type { Lang } from '../i18n';
@@ -102,30 +103,41 @@ export function planReminders(
 let pending = Promise.resolve();
 export function syncReminders(
   enabled: boolean, place: Place, birthRashi: number | null, lang: Lang, selectedIds: readonly SpecialId[],
-  morning?: Morning,
+  morning?: Morning, bookings: readonly VastuBooking[] = [],
 ) {
   const run = async () => {
     if (Platform.OS === 'web') return;
-    if (!enabled && !morning) {
+    const now = new Date();
+    const vastu = planVastuReminders(bookings, lang, +now);
+    if (!enabled && !morning && !vastu.length) {
       await Notifications.cancelAllScheduledNotificationsAsync();
       return;
     }
     await ensureChannel();
-    if (!(await Notifications.getPermissionsAsync()).granted) throw new Error('permission');
-    const planned = planReminders(place, enabled ? birthRashi : null, lang, enabled ? selectedIds : [], new Date(), morning);
-    const remaining = new Map(planned.map(item => [item.date.getTime(), item]));
+    const granted = (await Notifications.getPermissionsAsync()).granted;
+    const regular = enabled || morning
+      ? planReminders(place, enabled ? birthRashi : null, lang, enabled ? selectedIds : [], now, morning)
+      : [];
+    // Reserve slots for explicitly chosen dates, then fill the rolling daily horizon.
+    const remaining = new Map<string, Reminder>();
+    for (const item of vastu) remaining.set(item.key, item);
+    for (const item of regular.slice(0, 60 - remaining.size)) {
+      remaining.set('daily:' + item.date.getTime(), item);
+    }
     for (const request of await Notifications.getAllScheduledNotificationsAsync()) {
-      const key = Number(request.content.data?.scheduledAt);
+      const scheduledAt = Number(request.content.data?.scheduledAt);
+      const key = String(request.content.data?.reminderKey ?? ('daily:' + scheduledAt));
       const item = remaining.get(key);
-      if (item && item.title === request.content.title && item.body === request.content.body) {
+      if (item && +item.date === scheduledAt && item.title === request.content.title && item.body === request.content.body) {
         remaining.delete(key);
       } else {
         await Notifications.cancelScheduledNotificationAsync(request.identifier);
       }
     }
-    for (const { date, title, body } of remaining.values()) {
+    if (!granted) throw new Error('permission');
+    for (const [reminderKey, { date, title, body }] of remaining) {
       await Notifications.scheduleNotificationAsync({
-        content: { title, body, data: { scheduledAt: date.getTime() } },
+        content: { title, body, data: { reminderKey, scheduledAt: date.getTime() } },
         trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date, channelId: 'daily' },
       });
     }

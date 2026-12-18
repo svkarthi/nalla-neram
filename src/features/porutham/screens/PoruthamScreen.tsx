@@ -1,8 +1,13 @@
+import type { RootStackParamList } from '@core/navigation/types';
+import ExpandableSection from '@core/components/ExpandableSection';
+import type { RouteProp } from '@react-navigation/native';
+import WeddingPlanner, { useWeddingDraft } from './WeddingPlanner';
+import { labels } from '../weddingLabels';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { NAKSHATRAS, RASHIS } from '@core/astro/names';
 import BottomSheet from '@core/components/BottomSheet';
 import ScoreRing from '@core/components/ScoreRing';
-import { AppText, Button, Card, Chip, IconBadge, SectionHeader, useBottomInset, type IconName } from '@core/components/ui';
+import { AppText, Button, Card, Chip, IconBadge, Segmented, SectionHeader, useBottomInset, type IconName } from '@core/components/ui';
 import { useLang } from '@core/hooks/useLang';
 import { colors, spacing } from '@core/theme';
 import { hapticTap } from '@core/utils/haptics';
@@ -11,8 +16,8 @@ import { Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import {
-  defaultRashiForNakshatra,
   evaluatePorutham,
+  findMatchingStars,
   PORUTHAM_NAMES,
   rashisForNakshatra,
   type MatchStatus,
@@ -65,7 +70,7 @@ function PersonPicker({
               {title}
             </AppText>
             <AppText size={13} color={colors.muted}>
-              {nakshatra < 0 ? t('chooseStar') : `${tr(NAKSHATRAS[nakshatra])} · ${tr(RASHIS[rashi])}`}
+              {nakshatra < 0 ? t('chooseStar') : `${tr(NAKSHATRAS[nakshatra])} · ${rashi < 0 ? tr(labels.chooseRasi) : tr(RASHIS[rashi])}`}
             </AppText>
           </View>
           <MaterialCommunityIcons name="chevron-right" size={22} color={tint} />
@@ -117,7 +122,8 @@ function PersonPicker({
                 onPress={() => {
                   hapticTap();
                   onSelectNakshatra(i);
-                  onSelectRashi(defaultRashiForNakshatra(i));
+                  const signs = rashisForNakshatra(i);
+                  onSelectRashi(signs.length === 1 ? signs[0] : i === nakshatra ? rashi : -1);
                   setOpen(false);
                 }}
                 style={({ pressed }) => [
@@ -139,7 +145,7 @@ function PersonPicker({
   );
 }
 
-export default function PoruthamScreen() {
+export default function PoruthamScreen({ route }: { route?: RouteProp<RootStackParamList, 'Porutham'> } = {}) {
   const { t } = useTranslation('porutham');
   const { tr } = useLang();
   const bottomInset = useBottomInset();
@@ -149,6 +155,27 @@ export default function PoruthamScreen() {
   const [groomRashi, setGroomRashi] = useState(-1);
 
   const [checked, setChecked] = useState(false);
+  const [shareText, setShareText] = useState<string | null>(null);
+  const entry = route?.params;
+  const weddingEntryKey = entry
+    ? `${route?.key}/${entry.venueId}/${entry.weddingDate.y}-${entry.weddingDate.m}-${entry.weddingDate.d}`
+    : undefined;
+  const [tab, setTab] = useState<'match' | 'lookup' | 'wedding'>(entry ? 'wedding' : 'match');
+
+  const draft = useWeddingDraft(entry);
+  const [previousEntryKey, setPreviousEntryKey] = useState(weddingEntryKey);
+  if (previousEntryKey !== weddingEntryKey) {
+    setPreviousEntryKey(weddingEntryKey);
+    draft.reset();
+    setChecked(false);
+    setShareText(null);
+    setBrideNak(-1);
+    setBrideRashi(-1);
+    setGroomNak(-1);
+    setGroomRashi(-1);
+    setTab(weddingEntryKey ? 'wedding' : 'match');
+  }
+
   const change = (set: (value: number) => void) => (value: number) => {
     setChecked(false);
     set(value);
@@ -165,7 +192,7 @@ export default function PoruthamScreen() {
         ? colors.ok
         : colors.bad;
 
-  const shareResult = () => {
+  const shareResult = async () => {
     if (!result) return;
     const lines = [
       `💍 ${t('title')}`,
@@ -177,15 +204,17 @@ export default function PoruthamScreen() {
         (i) => `${i.status === 'good' ? '✅' : i.status === 'moderate' ? '⚠️' : '❌'} ${tr(PORUTHAM_NAMES[i.id])}: ${t(`status.${i.status}`)}`,
       ),
     ];
-    void Share.share({ message: lines.join('\n') });
+    const message = lines.join('\n');
+    try {
+      await Share.share({ message });
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') return;
+      setShareText(message);
+    }
   };
 
-  return (
-    <ScrollView contentContainerStyle={[styles.container, { paddingBottom: bottomInset }]}>
-      <AppText size={13} color={colors.muted}>
-        {t('subtitle')}
-      </AppText>
-
+  const [person, setPerson] = useState<'bride' | 'groom'>('bride');
+  const bridePicker = (
       <PersonPicker
         title={t('bride')}
         icon="face-woman"
@@ -196,6 +225,8 @@ export default function PoruthamScreen() {
         onSelectNakshatra={change(setBrideNak)}
         onSelectRashi={change(setBrideRashi)}
       />
+  );
+  const groomPicker = (
       <PersonPicker
         title={t('groom')}
         icon="face-man"
@@ -206,9 +237,43 @@ export default function PoruthamScreen() {
         onSelectNakshatra={change(setGroomNak)}
         onSelectRashi={change(setGroomRashi)}
       />
+  );
+  const pickers = <>{bridePicker}{groomPicker}</>;
 
+  return (
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.container, { paddingBottom: bottomInset }]}>
+      <Segmented value={tab} onChange={next => {
+        if (next === 'lookup' && (brideNak < 0) !== (groomNak < 0)) setPerson(brideNak < 0 ? 'groom' : 'bride');
+        setTab(next);
+      }} options={[
+        { value: 'match', label: tr(labels.match) }, { value: 'lookup', label: tr(labels.lookup) }, { value: 'wedding', label: tr(labels.wedding) },
+      ]} />
+      {tab === 'wedding' ? (
+        <WeddingPlanner key={weddingEntryKey} draft={draft} manual={{
+          bride: { nakshatra: brideNak, rashi: brideRashi },
+          groom: { nakshatra: groomNak, rashi: groomRashi },
+        }}>{pickers}</WeddingPlanner>
+      ) : tab === 'lookup' ? <>
+        <AppText size={13} color={colors.muted}>{tr(labels.lookupHint)}</AppText>
+        <Segmented value={person} onChange={setPerson} options={[
+          { value: 'bride', label: t('bride') }, { value: 'groom', label: t('groom') },
+        ]} />
+        {person === 'bride' ? bridePicker : groomPicker}
+        <MatchingResults person={person} nakshatra={person === 'bride' ? brideNak : groomNak}
+          rashi={person === 'bride' ? brideRashi : groomRashi} onSelect={(star, sign) => {
+            if (person === 'bride') { setGroomNak(star); setGroomRashi(sign); }
+            else { setBrideNak(star); setBrideRashi(sign); }
+            setChecked(true);
+            setTab('match');
+          }} />
+      </> : <>
+      <AppText size={13} color={colors.muted}>
+        {t('subtitle')}
+      </AppText>
+
+      {pickers}
       {!result ? (
-        <Button title={t('check')} disabled={brideNak < 0 || groomNak < 0} onPress={() => setChecked(true)} />
+        <Button title={t('check')} disabled={brideNak < 0 || groomNak < 0 || brideRashi < 0 || groomRashi < 0} onPress={() => setChecked(true)} />
       ) : (
         <>
           <Card style={[styles.center, { borderColor: verdictColor, borderWidth: 1.5, backgroundColor: verdictColor + '0D' }]}>
@@ -232,6 +297,7 @@ export default function PoruthamScreen() {
             />
           </Card>
 
+          <Button title={tr(labels.search)} variant="outline" onPress={() => { draft.setMode('basic'); setTab('wedding'); }} />
           <SectionHeader icon="format-list-checks" title={t('breakdown')} color="#AD1457" bg="#FCE4EC" />
           <Card style={styles.gap}>
             {result.items.map((item) => {
@@ -253,8 +319,44 @@ export default function PoruthamScreen() {
       <AppText size={12} color={colors.muted}>
         {t('note')}
       </AppText>
+      </>}
+      {shareText !== null && (
+        <BottomSheet visible title={t('shareCopyTitle')} onClose={() => setShareText(null)}>
+          <ScrollView contentContainerStyle={styles.gap}>
+            <AppText size={13} color={colors.muted}>{t('shareCopyHint')}</AppText>
+            <AppText selectable>{shareText}</AppText>
+          </ScrollView>
+          <Button title={t('common.close', { ns: 'translation' })} variant="outline" onPress={() => setShareText(null)} />
+        </BottomSheet>
+      )}
     </ScrollView>
   );
+}
+
+function MatchingResults({ person, nakshatra, rashi, onSelect }: {
+  person: 'bride' | 'groom'; nakshatra: number; rashi: number; onSelect: (star: number, sign: number) => void;
+}) {
+  const { t } = useTranslation('porutham');
+  const { tr } = useLang();
+  const matches = useMemo(() => nakshatra < 0 || rashi < 0 ? [] : findMatchingStars(person, nakshatra, rashi),
+    [person, nakshatra, rashi]);
+  const groups = (['excellent', 'good', 'caution', 'avoid'] as const)
+    .map(verdict => ({ verdict, rows: matches.filter(match => match.result.verdict === verdict) }))
+    .filter(group => group.rows.length > 0);
+  return groups.map(({ verdict, rows }, index) => {
+    return <ExpandableSection key={`${person}-${nakshatra}-${rashi}-${verdict}`}
+      title={t(`verdict.${verdict}`) + ' (' + rows.length + ')'} defaultOpen={index === 0}>
+      <Card style={styles.gap}>
+        {rows.map(({ star, sign, result }) => {
+          const flags = result.items.filter(item => (item.id === 'rajju' || item.id === 'vedhai') && item.status === 'bad');
+          return <Pressable key={star + '-' + sign} accessibilityRole="button" onPress={() => onSelect(star, sign)} style={styles.matchRow}>
+            <AppText bold>{tr(NAKSHATRAS[star])} · {tr(RASHIS[sign])} · {result.score}/10</AppText>
+            {flags.length > 0 && <AppText size={12} color={colors.bad}>{flags.map(item => tr(PORUTHAM_NAMES[item.id])).join(' · ')}</AppText>}
+          </Pressable>;
+        })}
+      </Card>
+    </ExpandableSection>;
+  });
 }
 
 const styles = StyleSheet.create({
@@ -267,6 +369,7 @@ const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', flex: 1 },
   chipOnText: { color: '#fff' },
   noMargin: { marginRight: 0, marginBottom: 0 },
+  matchRow: { minHeight: 44, justifyContent: 'center', paddingVertical: 4 },
   sheetGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingBottom: spacing.xs },
   starCell: {
     width: '31%',

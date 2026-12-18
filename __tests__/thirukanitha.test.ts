@@ -246,6 +246,25 @@ describe('10-year Tamil festival accuracy (2026–2035, Chennai)', () => {
     'hanumanJayanthi',
   ];
 
+  it.each(['thaiPoosam', 'mahaShivaratri'] as const)('finds %s exactly once in each year', id => {
+    const years = tenYearFestivals[id]?.map(date => Number(date.slice(0, 4)));
+    expect(years).toEqual(Array.from({ length: 10 }, (_, i) => 2026 + i));
+  });
+
+  it('includes the short Chaturdashi in 2031 and only the first qualifying Poosam in Thai 2033', () => {
+    expect(tenYearFestivals.mahaShivaratri?.filter(d => d.startsWith('2031-'))).toEqual(['2031-02-20']);
+    expect(tenYearFestivals.thaiPoosam?.filter(d => d.startsWith('2033-'))).toEqual(['2033-01-16']);
+  });
+
+  it('prefers the sunrise Poosam when the earlier candidate only starts after sunrise', () => {
+    expect(scanYear(2025).festivals.thaiPoosam).toEqual(['2025-02-11']);
+  });
+
+  it('handles a Poosam between afternoon and the following noon in Sydney', () => {
+    const day = dayPanchang({ y: 2027, m: 1, d: 22 }, placeById('sydney'));
+    expect(specialDays(day).map(s => s.id)).toContain('thaiPoosam');
+  });
+
   it('detects every major annual Tamil festival ~10 times across 2026–2035 with no duplicate adjacent days', () => {
     for (const id of ANNUAL_FESTIVALS) {
       const dates = tenYearFestivals[id] ?? [];

@@ -1,5 +1,6 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
+import type { VastuBooking } from '../../features/vastu/utils/reminders';
 import type { SpecialId } from '../astro/specialDays';
 import { DEFAULT_LANG, type Lang } from '../i18n';
 import { resetAll } from './actions';
@@ -11,6 +12,7 @@ export type SettingsState = {
   morningMinutes: number;
   summaryRahu: boolean;
   plannerView: 'list' | 'calendar';
+  vastuReminders?: VastuBooking[];
   reminders: boolean;
   /** Specific observance days (e.g. pournami, shashti, pradosham) the user booked reminders for. */
   reminderDays: SpecialId[];
@@ -23,6 +25,7 @@ const initialState: SettingsState = {
   morningMinutes: 420,
   summaryRahu: true,
   plannerView: 'list',
+  vastuReminders: [],
   reminders: false,
   reminderDays: [],
 };
@@ -49,6 +52,9 @@ const settingsSlice = createSlice({
     setVoice(state, action: PayloadAction<boolean>) {
       state.voice = action.payload;
     },
+    setVastuReminders(state, action: PayloadAction<VastuBooking[]>) {
+      state.vastuReminders = action.payload;
+    },
     setReminders(state, action: PayloadAction<boolean>) {
       state.reminders = action.payload;
     },
@@ -66,5 +72,5 @@ const settingsSlice = createSlice({
   },
 });
 
-export const { setMorningSummary, setMorningMinutes, setSummaryRahu, setPlannerView, setLanguage, setVoice, setReminders, toggleReminderDay, setReminderDays } = settingsSlice.actions;
+export const { setVastuReminders, setMorningSummary, setMorningMinutes, setSummaryRahu, setPlannerView, setLanguage, setVoice, setReminders, toggleReminderDay, setReminderDays } = settingsSlice.actions;
 export default settingsSlice.reducer;

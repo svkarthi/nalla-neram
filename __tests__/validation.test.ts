@@ -10,7 +10,7 @@ import { placeById } from '../src/core/astro/places';
 import { specialDays, type SpecialId } from '../src/core/astro/specialDays';
 import { addDays, type CivilDate } from '../src/core/astro/time';
 import { PURPOSE_BY_ID } from '../src/features/nalla-naal/data/purposes';
-import { judgeDay } from '../src/features/nalla-naal/logic';
+import { judgeMorning } from '../src/features/nalla-naal/logic';
 import { nallaNeramDay } from '../src/features/nalla-neram/logic';
 
 const chennai = placeById('chennai');
@@ -78,12 +78,12 @@ describe('2026 observance days vs tamildailycalendar.com', () => {
   });
 });
 
-describe('2026 muhurtham dates vs Nalla Naal marriage rules', () => {
+describe('2026 printed muhurtham dates vs the historical morning-only scoring model', () => {
   const marriage = PURPOSE_BY_ID.marriage;
   const none = { birthNakshatra: null, birthRashi: null };
   const verdict = (id: string) => {
     const d = year.find((x) => x.id === id)!;
-    return judgeDay(d.panchang, marriage, none, specialDays(d.panchang));
+    return judgeMorning(d.panchang, marriage, none, specialDays(d.panchang));
   };
 
   it('rates most of the listed wedding dates as fair or better, and none as Amavasai', () => {
@@ -112,7 +112,7 @@ describe('2026 muhurtham dates vs Nalla Naal marriage rules', () => {
   });
 
   it('is more selective than the site list is permissive: under a third of the year is rated good', () => {
-    const good = year.filter((d) => judgeDay(d.panchang, marriage, none, specialDays(d.panchang)).score >= 60);
+    const good = year.filter((d) => judgeMorning(d.panchang, marriage, none, specialDays(d.panchang)).score >= 60);
     expect(good.length / year.length).toBeLessThan(0.45);
   });
 });

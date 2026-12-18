@@ -20,7 +20,7 @@ const IDEAL_FILL = 'rgba(46,125,50,0.55)';
 const OK_FILL = 'rgba(183,121,31,0.5)';
 const AVOID_FILL = 'rgba(198,40,40,0.5)';
 
-export default function RoomDetailScreen({ route }: Props) {
+export default function RoomDetailScreen({ route, navigation: stack }: Props) {
   const { t } = useTranslation('vastu');
   const { lang, tr } = useLang();
   const navigation = useNavigation();
@@ -74,6 +74,8 @@ export default function RoomDetailScreen({ route }: Props) {
         </AppText>
       </View>
 
+      <Button title={t('traditional.manaiyadi')} icon="ruler" variant="outline"
+        onPress={() => stack.navigate('Manaiyadi', { roomId: room.id })} />
       <View style={styles.center}>
         <ZoneMap
           size={Math.min(width - spacing.md * 2, 300)}

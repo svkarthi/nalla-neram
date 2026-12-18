@@ -2,6 +2,8 @@ import type { RoomId } from '../data/rooms';
 
 export type VastuStackParamList = {
   VastuTabs: undefined;
+  Manaiyadi: { roomId?: RoomId } | undefined;
+  VastuDays: undefined;
   RoomDetail: { roomId: RoomId };
 };
 
