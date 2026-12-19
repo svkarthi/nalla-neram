@@ -86,6 +86,50 @@ export default function GuideScreen() {
           <MaterialCommunityIcons name="chevron-right" size={20} color={colors.muted} />
         </Card>
       </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('plot.title')}
+        onPress={() => {
+          hapticTap();
+          navigation.navigate('PlotGuide');
+        }}
+        style={({ pressed }) => pressed && styles.pressed}
+      >
+        <Card style={styles.roomCard}>
+          <IconBadge icon="vector-polygon" size={42} color={colors.ok} bg={colors.okBg} />
+          <View style={styles.flex}>
+            <AppText bold color={colors.primaryDark}>
+              {t('guide.plotShort')}
+            </AppText>
+            <AppText size={12} color={colors.muted}>
+              {t('guide.plotSub')}
+            </AppText>
+          </View>
+          <MaterialCommunityIcons name="chevron-right" size={20} color={colors.muted} />
+        </Card>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('checklist.title')}
+        onPress={() => {
+          hapticTap();
+          navigation.navigate('HomeChecklist');
+        }}
+        style={({ pressed }) => pressed && styles.pressed}
+      >
+        <Card style={styles.roomCard}>
+          <IconBadge icon="clipboard-check-outline" size={42} color={colors.good} bg={colors.goodBg} />
+          <View style={styles.flex}>
+            <AppText bold color={colors.primaryDark}>
+              {t('guide.checklistShort')}
+            </AppText>
+            <AppText size={12} color={colors.muted}>
+              {t('guide.checklistSub')}
+            </AppText>
+          </View>
+          <MaterialCommunityIcons name="chevron-right" size={20} color={colors.muted} />
+        </Card>
+      </Pressable>
       <Segmented
         value={section}
         onChange={setSection}

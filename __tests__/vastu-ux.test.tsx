@@ -15,8 +15,12 @@ import * as headingHook from '../src/features/vastu/hooks/useHeading';
 import CompassScreen from '../src/features/vastu/screens/CompassScreen';
 import EntranceFinderScreen from '../src/features/vastu/screens/EntranceFinderScreen';
 import GuideScreen from '../src/features/vastu/screens/GuideScreen';
+import HomeChecklistScreen from '../src/features/vastu/screens/HomeChecklistScreen';
+import PlotGuideScreen from '../src/features/vastu/screens/PlotGuideScreen';
 import ReportScreen from '../src/features/vastu/screens/ReportScreen';
+import { checklistForFacing, checklistGrade } from '../src/features/vastu/data/checklist';
 import { FACING_ORDER, FACING_WALLS } from '../src/features/vastu/data/entrances';
+import { PLOT_SHAPES, VEEDHI_SHOOLA } from '../src/features/vastu/data/plot';
 import { analyse } from '../src/features/vastu/utils/scoring';
 
 const mockNavigate = jest.fn();
@@ -134,5 +138,49 @@ describe('Vastu UX polish', () => {
     await render(<Provider store={makeStore()}><GuideScreen /></Provider>);
     await fireEvent.press(screen.getByLabelText('தலைவாசல் · உச்சம் / நீச்சம்'));
     expect(mockNavigate).toHaveBeenCalledWith('EntranceFinder');
+  });
+
+  it('validates Plot Shape & Veedhi Shoola data, toggles tabs, and navigates from Guide', async () => {
+    expect(new Set(PLOT_SHAPES.map((s) => s.id)).size).toBe(PLOT_SHAPES.length);
+    const goodRoads = VEEDHI_SHOOLA.filter((v) => v.verdict === 'good').map((v) => v.id).sort();
+    const avoidRoads = VEEDHI_SHOOLA.filter((v) => v.verdict === 'avoid').map((v) => v.id).sort();
+    expect(goodRoads).toEqual(['ENE', 'NNE', 'SSE', 'WNW']);
+    expect(avoidRoads).toEqual(['ESE', 'NNW', 'SSW', 'WSW']);
+
+    await render(<Provider store={makeStore()}><PlotGuideScreen /></Provider>);
+    expect(screen.getAllByText('சதுர மனை').length).toBeGreaterThan(0);
+    await fireEvent.press(screen.getByLabelText(/^வடகிழக்கு குறைந்த மனை/));
+    expect(screen.getAllByText('வடகிழக்கு குறைந்த மனை').length).toBeGreaterThan(0);
+    await fireEvent.press(screen.getByText('தெருக்கூத்து'));
+    expect(screen.getByText('NNE · வடக்கு ஈசான்யத் தெருக்கூத்து')).toBeTruthy();
+    await fireEvent.press(screen.getByText('தெற்கு நைருதித் தெருக்கூத்து'));
+    expect(screen.getByText('SSW · தெற்கு நைருதித் தெருக்கூத்து')).toBeTruthy();
+
+    await render(<Provider store={makeStore()}><GuideScreen /></Provider>);
+    await fireEvent.press(screen.getByLabelText('மனை வடிவம் & தெருக்கூத்து'));
+    expect(mockNavigate).toHaveBeenCalledWith('PlotGuide');
+  });
+
+  it('tracks Ready-Home checklist progress, switches facings, links to EntranceFinder, and opens from Guide', async () => {
+    expect(checklistForFacing('E')).toHaveLength(6);
+    expect(checklistForFacing('S')[0].check.en).toContain('S3');
+    expect(checklistGrade(0, 6)).toBe('review');
+    expect(checklistGrade(3, 6)).toBe('good');
+    expect(checklistGrade(5, 6)).toBe('great');
+
+    await render(<Provider store={makeStore()}><HomeChecklistScreen /></Provider>);
+    expect(screen.getByText('0 / 6 பொருந்துகின்றன')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText(/^தலைவாசல் \(கிழக்கு\)/));
+    expect(screen.getByText('1 / 6 பொருந்துகின்றன')).toBeTruthy();
+    await fireEvent.press(screen.getByText('வடக்கு'));
+    expect(screen.getByText('தலைவாசல் (வடக்கு)')).toBeTruthy();
+    await fireEvent.press(screen.getByText('8-நிலை வாசல் வழிகாட்டி'));
+    expect(mockNavigate).toHaveBeenCalledWith('EntranceFinder', { facing: 'N' });
+    await fireEvent.press(screen.getByText('மீட்டமை'));
+    expect(screen.getByText('0 / 6 பொருந்துகின்றன')).toBeTruthy();
+
+    await render(<Provider store={makeStore()}><GuideScreen /></Provider>);
+    await fireEvent.press(screen.getByLabelText('வீடு வாங்கும் / வாடகைச் சரிபார்ப்பு'));
+    expect(mockNavigate).toHaveBeenCalledWith('HomeChecklist');
   });
 });

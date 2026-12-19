@@ -11,6 +11,8 @@ import { useTranslation } from 'react-i18next';
 
 import CompassScreen from '../screens/CompassScreen';
 import EntranceFinderScreen from '../screens/EntranceFinderScreen';
+import HomeChecklistScreen from '../screens/HomeChecklistScreen';
+import PlotGuideScreen from '../screens/PlotGuideScreen';
 import { ManaiyadiScreen, VastuDaysScreen } from '../screens/TraditionalTools';
 import GuideScreen from '../screens/GuideScreen';
 import PlanScreen from '../screens/PlanScreen';
@@ -84,6 +86,8 @@ export default function VastuNavigator() {
       <Stack.Screen name="Manaiyadi" component={ManaiyadiScreen} options={{ title: t('traditional.manaiyadi') }} />
       <Stack.Screen name="VastuDays" component={VastuDaysScreen} options={{ title: t('traditional.vastuDays') }} />
       <Stack.Screen name="EntranceFinder" component={EntranceFinderScreen} options={{ title: t('entrance.title') }} />
+      <Stack.Screen name="PlotGuide" component={PlotGuideScreen} options={{ title: t('plot.title') }} />
+      <Stack.Screen name="HomeChecklist" component={HomeChecklistScreen} options={{ title: t('checklist.title') }} />
       <Stack.Screen name="RoomDetail" component={RoomDetailScreen} />
     </Stack.Navigator>
   );

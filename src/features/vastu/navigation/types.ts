@@ -6,6 +6,8 @@ export type VastuStackParamList = {
   Manaiyadi: { roomId?: RoomId } | undefined;
   VastuDays: undefined;
   EntranceFinder: { facing?: FacingDirection } | undefined;
+  PlotGuide: undefined;
+  HomeChecklist: { facing?: FacingDirection } | undefined;
   RoomDetail: { roomId: RoomId };
 };
 
