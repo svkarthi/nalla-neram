@@ -13,8 +13,11 @@ import { formatClock, formatClockRange, sameDate, toLocal, type CivilDate } from
 import { FEATURES, type FeatureTile } from '../../features/registry';
 import { nallaNeramDay } from '../../features/nalla-neram/logic';
 import { todayPadhigamRecommendation } from '../../features/padhigam/data';
+import MangalyamIcon from '../components/MangalyamIcon';
 import ObservanceIcon from '../components/ObservanceIcon';
 import PlacePicker from '../components/PlacePicker';
+import RasiChakraIcon from '../components/RasiChakraIcon';
+import VastuIcon from '../components/VastuIcon';
 import { AppText, Card, IconBadge, SectionHeader, useBottomInset } from '../components/ui';
 import { useLang } from '../hooks/useLang';
 import { useNow } from '../hooks/useNow';
@@ -210,7 +213,35 @@ export default function HomeScreen() {
             >
               <Card style={styles.tile}>
                 <View style={styles.tileHead}>
-                  <IconBadge icon={f.icon} color={f.tint} bg={f.tintBg} size={42} />
+                  {f.customIcon === 'lamp' ? (
+                    <View
+                      style={{
+                        width: 42,
+                        height: 42,
+                        borderRadius: 12,
+                        backgroundColor: f.tintBg,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <ObservanceIcon id="karthigaiDeepam" size={30} />
+                    </View>
+                  ) : f.customIcon === 'rasiChakra' ? (
+                    <View
+                      style={{
+                        width: 42,
+                        height: 42,
+                        borderRadius: 12,
+                        backgroundColor: f.tintBg,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <RasiChakraIcon size={24} color={f.tint} />
+                    </View>
+                  ) : (
+                    <IconBadge icon={f.icon} color={f.tint} bg={f.tintBg} size={42} />
+                  )}
                   <MaterialCommunityIcons name="chevron-right" size={18} color={colors.border} />
                 </View>
                 <AppText bold size={15} color={colors.primaryDark}>
@@ -262,7 +293,35 @@ export default function HomeScreen() {
                 style={({ pressed }) => [styles.toolCell, width / fontScale < 325 && { width: '50%' }, pressed && styles.pressed]}
               >
                 <Card style={styles.toolTile}>
-                  <IconBadge icon={f.icon} color={f.tint} bg={f.tintBg} size={38} />
+                  {f.customIcon === 'muhurtham' ? (
+                    <View
+                      style={{
+                        width: 38,
+                        height: 38,
+                        borderRadius: 12,
+                        backgroundColor: f.tintBg,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <MangalyamIcon size={28} />
+                    </View>
+                  ) : f.customIcon === 'vastu' ? (
+                    <View
+                      style={{
+                        width: 38,
+                        height: 38,
+                        borderRadius: 12,
+                        backgroundColor: f.tintBg,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <VastuIcon size={26} color={f.tint} />
+                    </View>
+                  ) : (
+                    <IconBadge icon={f.icon} color={f.tint} bg={f.tintBg} size={38} />
+                  )}
                   <AppText bold size={12} color={colors.primaryDark} center>
                     {tr(f.title)}
                   </AppText>

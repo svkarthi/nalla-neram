@@ -6,6 +6,8 @@ import { colors } from '@core/theme';
 export type FeatureTile = {
   id: string;
   icon: IconName;
+  /** Optional custom SVG emblem for Home tiles (falls back to `icon`). */
+  customIcon?: 'lamp' | 'rasiChakra' | 'muhurtham' | 'vastu';
   tint: string;
   tintBg: string;
   title: Bilingual;
@@ -24,7 +26,7 @@ export const FEATURES: FeatureTile[] = [
     icon: 'clock-check-outline',
     tint: colors.primary,
     tintBg: colors.primaryBg,
-    title: { ta: 'பஞ்சாங்கம்', en: 'Panchangam' },
+    title: { ta: 'நல்ல நேரம்', en: 'Nalla Neram' },
     route: 'NallaNeram',
     group: 'daily',
   },
@@ -39,7 +41,8 @@ export const FEATURES: FeatureTile[] = [
   },
   {
     id: 'viratha-naatkal',
-    icon: 'candle',
+    icon: 'fire',
+    customIcon: 'lamp',
     tint: '#9C4221',
     tintBg: '#FEF3E2',
     title: { ta: 'விரத நாட்கள்', en: 'Viratha Naatkal' },
@@ -49,7 +52,8 @@ export const FEATURES: FeatureTile[] = [
   },
   {
     id: 'rasi-palan',
-    icon: 'zodiac-leo',
+    icon: 'star-circle-outline',
+    customIcon: 'rasiChakra',
     tint: colors.indigo,
     tintBg: '#F3E8FF',
     title: { ta: 'இராசி பலன்', en: 'Rasi Palan' },
@@ -59,6 +63,7 @@ export const FEATURES: FeatureTile[] = [
   {
     id: 'vastu',
     icon: 'compass-rose',
+    customIcon: 'vastu',
     tint: colors.ok,
     tintBg: colors.okBg,
     title: { ta: 'வாஸ்து', en: 'Vastu' },
@@ -68,6 +73,7 @@ export const FEATURES: FeatureTile[] = [
   {
     id: 'porutham',
     icon: 'heart-multiple-outline',
+    customIcon: 'muhurtham',
     tint: colors.rose,
     tintBg: '#FCE4EC',
     title: { ta: 'திருமணப் பொருத்தம்', en: '10 Porutham' },
