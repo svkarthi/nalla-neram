@@ -88,8 +88,6 @@ export const OBSERVANCE_COLOR: Record<SpecialId, string> = {
   karinaal: colors.bad,
 };
 
-export const MUHURTHAM_COLOR = '#B45309';
-
 type Props = {
   id: SpecialId;
   size?: number;

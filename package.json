@@ -1,6 +1,6 @@
 {
   "name": "nalla-neram",
-  "version": "1.13.0",
+  "version": "1.13.1",
   "main": "index.ts",
   "dependencies": {
     "@expo-google-fonts/noto-sans-tamil": "^0.4.3",
@@ -50,7 +50,6 @@
     "eslint-config-expo": "~58.0.4",
     "jest": "^30.5.2",
     "jest-expo": "~58.0.15",
-    "react-test-renderer": "^19.3.0",
     "typescript": "~6.0.3"
   },
   "scripts": {

@@ -6,8 +6,8 @@ import { useMemo, useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import BottomSheet from '@core/components/BottomSheet';
 import ScoreRing from '@core/components/ScoreRing';
+import ShareTextSheet from '@core/components/ShareTextSheet';
 import { AppText, Button, Card, Chip, EmptyState, IconBadge, useBottomInset } from '@core/components/ui';
 import { ROOM_BY_ID } from '../data/rooms';
 import { ZONE_BY_ID } from '../data/zones';
@@ -186,13 +186,12 @@ export default function ReportScreen() {
         {t('report.disclaimer')}
       </AppText>
       {shareText !== null && (
-        <BottomSheet visible title={t('report.copyTitle')} onClose={() => setShareText(null)}>
-          <ScrollView contentContainerStyle={styles.finding}>
-            <AppText size={13} color={colors.muted}>{t('report.copyHint')}</AppText>
-            <AppText selectable>{shareText}</AppText>
-          </ScrollView>
-          <Button title={t('common.close', { ns: 'translation' })} variant="outline" onPress={() => setShareText(null)} />
-        </BottomSheet>
+        <ShareTextSheet
+          title={t('report.copyTitle')}
+          hint={t('report.copyHint')}
+          text={shareText}
+          onClose={() => setShareText(null)}
+        />
       )}
     </ScrollView>
   );

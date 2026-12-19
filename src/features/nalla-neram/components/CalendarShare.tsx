@@ -1,6 +1,6 @@
 import { holidaysOn } from '@core/astro/holidays';
 import { NAKSHATRAS, SPECIAL_DAYS, TAMIL_MONTHS, TAMIL_YEARS, tithiName } from '@core/astro/names';
-import { formatClock } from '@core/astro/time';
+import { formatClockRange } from '@core/astro/time';
 import BottomSheet from '@core/components/BottomSheet';
 import { AppText, Button } from '@core/components/ui';
 import { useLang } from '@core/hooks/useLang';
@@ -24,8 +24,6 @@ export default function CalendarShare({ day, heading, onClose, onText }: Props) 
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const { tamil, place, date, nakshatra, tithi } = day.panchang;
-  const clock = (ms: number) => formatClock(new Date(ms), place);
-  const range = (w: { start: number; end: number }) => `${clock(w.start)} – ${clock(w.end)}`;
   const { morning, evening } = day.calendarNallaNeram;
   const events = new Set([
     ...holidaysOn(date, day.specials.map(s => s.id)).map(h => tr(h.name)),
@@ -85,11 +83,11 @@ export default function CalendarShare({ day, heading, onClose, onText }: Props) 
             </AppText>
             <View style={styles.times}>
               <AppText center bold size={14} color={colors.good}>{t('good.nallaNeram')}</AppText>
-              {morning && <AppText center bold size={18}>{range(morning)}</AppText>}
-              {evening && <AppText center bold size={18}>{range(evening)}</AppText>}
+              {morning && <AppText center bold size={18}>{formatClockRange(morning, place)}</AppText>}
+              {evening && <AppText center bold size={18}>{formatClockRange(evening, place)}</AppText>}
             </View>
             <AppText center size={14} bold color={colors.bad}>{t('avoid.rahu')}</AppText>
-            <AppText center bold size={17}>{range(day.rahu)}</AppText>
+            <AppText center bold size={17}>{formatClockRange(day.rahu, place)}</AppText>
             {events.size > 0 && (
               <AppText center size={14} bold color={colors.primaryDark}>
                 {Array.from(events).join(' · ')}

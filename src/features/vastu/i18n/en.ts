@@ -37,7 +37,6 @@ const en: typeof ta = {
     favourable: 'Listed as favourable in this tradition',
     unfavourable: 'Classed as unfavourable by this table',
     unmapped: 'No exact entry for this size',
-    nearby: 'Nearby listed sizes in feet · {{sizes}}',
     nearbyLabel: 'Nearby listed sizes (ft):',
     feetRequired: 'Enter feet first.',
     summaryTitle: 'Room summary',
@@ -62,7 +61,6 @@ const en: typeof ta = {
     fixedSource: 'Uses the traditional clock table without a sunrise adjustment. The last 36 minutes are for pooja. Confirm locally.',
     timingSource: 'The traditional Vastu Purusha waking schedule is adjusted to local sunrise. The last 36 minutes are shown as the pooja window. Confirm locally before scheduling.',
   },
-  title: 'Vastu',
   tabs: {
     compass: 'Compass',
     guide: 'Guide',

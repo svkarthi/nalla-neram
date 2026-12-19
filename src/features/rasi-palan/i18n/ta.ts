@@ -6,7 +6,6 @@ const ta = {
   chandrashtamaLine: 'இன்று சந்திராஷ்டமம்: {{rashi}}',
   yourRashi: 'உங்கள் ராசி',
   setMine: 'என் ராசியாக அமை',
-  houseLabel: '{{house}}ஆம் இடம்',
   luckyColor: 'நிறம்',
   luckyNumber: 'எண்',
   luckyDirection: 'திசை',

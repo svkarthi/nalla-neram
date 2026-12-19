@@ -5,9 +5,9 @@ import { useMemo, useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import BottomSheet from '@core/components/BottomSheet';
 import ScoreRing from '@core/components/ScoreRing';
-import { AppText, Button, Card, IconBadge, PillButton, Segmented, useBottomInset } from '@core/components/ui';
+import ShareTextSheet from '@core/components/ShareTextSheet';
+import { AppText, Card, IconBadge, PillButton, Segmented, useBottomInset } from '@core/components/ui';
 import { useLang } from '@core/hooks/useLang';
 import { colors, spacing } from '@core/theme';
 import { hapticTap } from '@core/utils/haptics';
@@ -163,13 +163,12 @@ export default function HomeChecklistScreen({ route }: Props = {}) {
       </AppText>
 
       {shareText !== null && (
-        <BottomSheet visible title={t('checklist.copyTitle')} onClose={() => setShareText(null)}>
-          <ScrollView contentContainerStyle={styles.sheetGap}>
-            <AppText size={13} color={colors.muted}>{t('checklist.copyHint')}</AppText>
-            <AppText selectable>{shareText}</AppText>
-          </ScrollView>
-          <Button title={t('common.close', { ns: 'translation' })} variant="outline" onPress={() => setShareText(null)} />
-        </BottomSheet>
+        <ShareTextSheet
+          title={t('checklist.copyTitle')}
+          hint={t('checklist.copyHint')}
+          text={shareText}
+          onClose={() => setShareText(null)}
+        />
       )}
     </ScrollView>
   );
@@ -182,6 +181,5 @@ const styles = StyleSheet.create({
   itemCard: { gap: spacing.xs + 2 },
   itemChecked: { borderColor: colors.good, borderWidth: 1.5, backgroundColor: '#F7FCF7' },
   itemToggle: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  sheetGap: { gap: spacing.sm },
   flex: { flex: 1 },
 });

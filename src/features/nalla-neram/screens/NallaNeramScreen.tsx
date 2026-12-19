@@ -4,7 +4,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { AYANA, chandrashtamaRashi, DAY_YOGA_NAMES, dayYoga, DIRECTION_NAMES, isDakshinayana, PARIHARAM, ritu, sakaYear } from '@core/astro/dayExtras';
 import { HOLIDAY_KIND_LABEL, holidaysOn } from '@core/astro/holidays';
 import { GREGORIAN_MONTHS, PLANETS, RASHIS, SPECIAL_DAYS, TAMIL_MONTHS, TAMIL_YEARS, WEEKDAYS } from '@core/astro/names';
-import { addDays, daysInMonth, formatClock, sameDate, toLocal, type CivilDate } from '@core/astro/time';
+import { addDays, daysInMonth, formatClock, formatClockRange, sameDate, toLocal, type CivilDate } from '@core/astro/time';
 import BottomSheet from '@core/components/BottomSheet';
 import ExpandableSection from '@core/components/ExpandableSection';
 import PlacePicker from '@core/components/PlacePicker';
@@ -58,8 +58,6 @@ export default function NallaNeramScreen() {
     [day, birthRashi, localHour],
   );
 
-  const clock = (ms: number | Date) => formatClock(new Date(ms), place);
-  const range = (i: { start: number; end: number }) => `${clock(i.start)} – ${clock(i.end)}`;
   const { tamil } = day.panchang;
   const heading = t('date.weekdayFull', {
     weekday: tr(WEEKDAYS[day.weekday]),
@@ -75,14 +73,14 @@ export default function NallaNeramScreen() {
       : status.kind === 'neutral'
         ? { fg: colors.muted, bg: colors.surface, border: colors.border }
         : { fg: colors.bad, bg: colors.badBg, border: colors.bad };
-  const statusText = !status ? '' : t(`now.${status.kind}`, { time: 'until' in status ? clock(status.until) : '' });
+  const statusText = !status ? '' : t(`now.${status.kind}`, { time: 'until' in status ? formatClock(status.until, place) : '' });
   const myChandrashtama =
     birthRashi !== null ? day.moonRashi.find((s) => chandrashtamaRashi(s.index) === birthRashi) : undefined;
   const myChandrashtamaUntil = myChandrashtama
     ? sameDate(toLocal(myChandrashtama.end, place).date, date)
-      ? t('panchang.until', { time: clock(myChandrashtama.end) })
+      ? t('panchang.until', { time: formatClock(myChandrashtama.end, place) })
       : t('panchang.untilNext', {
-          time: clock(myChandrashtama.end),
+          time: formatClock(myChandrashtama.end, place),
           nextDay: t('datetime.nextDay', { ns: 'translation' }),
         })
     : '';
@@ -93,10 +91,10 @@ export default function NallaNeramScreen() {
       month: tr(TAMIL_MONTHS[tamil.month]),
       day: tamil.day,
     });
-    const nnM = day.calendarNallaNeram.morning ? range(day.calendarNallaNeram.morning) : '—';
-    const nnE = day.calendarNallaNeram.evening ? range(day.calendarNallaNeram.evening) : '—';
-    const gM = day.gowriNallaNeram.morning ? range(day.gowriNallaNeram.morning) : '—';
-    const gE = day.gowriNallaNeram.evening ? range(day.gowriNallaNeram.evening) : '—';
+    const nnM = day.calendarNallaNeram.morning ? formatClockRange(day.calendarNallaNeram.morning, place) : '—';
+    const nnE = day.calendarNallaNeram.evening ? formatClockRange(day.calendarNallaNeram.evening, place) : '—';
+    const gM = day.gowriNallaNeram.morning ? formatClockRange(day.gowriNallaNeram.morning, place) : '—';
+    const gE = day.gowriNallaNeram.evening ? formatClockRange(day.gowriNallaNeram.evening, place) : '—';
     const dy = dayYoga(day.weekday, day.panchang.nakshatra[0].index);
     const lines = [
       `📅 ${heading} (${tr(place.name)})`,
@@ -106,16 +104,16 @@ export default function NallaNeramScreen() {
         : []),
       ...(day.specials.length > 0 ? [`🪔 ${day.specials.map((s) => tr(SPECIAL_DAYS[s.id])).join(', ')}`] : []),
       '',
-      `🌅 ${t('good.brahmaMuhurtham')}: ${range(day.brahmaMuhurtham)}`,
+      `🌅 ${t('good.brahmaMuhurtham')}: ${formatClockRange(day.brahmaMuhurtham, place)}`,
       `✅ ${t('good.nallaNeram')}: ${t('good.morning')} ${nnM} | ${t('good.evening')} ${nnE}`,
       `✅ ${t('good.gowriNallaNeram')}: ${t('good.morning')} ${gM} | ${t('good.evening')} ${gE}`,
       ...(day.muhurthaWindows.length > 0
-        ? [`🪔 ${t('good.muhurtham')}: ${day.muhurthaWindows.map(range).join(', ')}`]
+        ? [`🪔 ${t('good.muhurtham')}: ${day.muhurthaWindows.map((w) => formatClockRange(w, place)).join(', ')}`]
         : []),
       '',
-      `⛔ ${t('avoid.rahu')}: ${range(day.rahu)}`,
-      `⛔ ${t('avoid.yama')}: ${range(day.yama)}`,
-      `⛔ ${t('avoid.kuligai')}: ${range(day.kuligai)}`,
+      `⛔ ${t('avoid.rahu')}: ${formatClockRange(day.rahu, place)}`,
+      `⛔ ${t('avoid.yama')}: ${formatClockRange(day.yama, place)}`,
+      `⛔ ${t('avoid.kuligai')}: ${formatClockRange(day.kuligai, place)}`,
       `🧭 ${t('sulam.title')}: ${tr(DIRECTION_NAMES[day.sulam.direction])} (${tr(PARIHARAM[day.sulam.remedy])})`,
     ];
     void Share.share({ message: lines.join('\n') });
@@ -170,13 +168,13 @@ export default function NallaNeramScreen() {
           <View style={styles.sunPill}>
             <MaterialCommunityIcons name="weather-sunset-up" size={15} color={colors.heroAccent} />
             <AppText size={12} color={colors.heroText}>
-              {t('date.sunrise')} {clock(day.panchang.sunrise)}
+              {t('date.sunrise')} {formatClock(day.panchang.sunrise, place)}
             </AppText>
           </View>
           <View style={styles.sunPill}>
             <MaterialCommunityIcons name="weather-sunset-down" size={15} color={colors.heroAccent} />
             <AppText size={12} color={colors.heroText}>
-              {t('date.sunset')} {clock(day.panchang.sunset)}
+              {t('date.sunset')} {formatClock(day.panchang.sunset, place)}
             </AppText>
           </View>
         </View>
@@ -283,7 +281,7 @@ export default function NallaNeramScreen() {
                   {tr(PLANETS[h.planet])}
                 </AppText>
                 <AppText size={12} color={colors.muted} style={styles.horaTime}>
-                  {range(h)}
+                  {formatClockRange(h, place)}
                 </AppText>
               </View>
               <Chip

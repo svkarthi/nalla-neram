@@ -25,7 +25,6 @@ const en: typeof ta = {
   },
   good: {
     title: 'Good times',
-    calendarTitle: 'Daily Nalla Neram (Calendar)',
     nallaNeram: 'Nalla Neram',
     gowriNallaNeram: 'Gowri Nalla Neram',
     morning: 'Morning',
@@ -33,9 +32,6 @@ const en: typeof ta = {
     muhurtham: 'Muhurtha Neram',
     muhurthamHint: 'Morning auspicious windows excluding Rahu, Yamagandam, Kuligai and Thiyajyam (with Lagna).',
     muhurthamNone: 'No clear morning muhurtham window today.',
-    horaTitle: 'Hora good times',
-    hint: 'Auspicious horas with Rahu Kalam, Yamagandam and Kuligai removed.',
-    none: 'No suitable good time today.',
     abhijit: 'Abhijit Muhurta',
     abhijitNote: 'The strong midday muhurta',
     wednesdayNote: 'There is no Abhijit Muhurta on Wednesdays.',

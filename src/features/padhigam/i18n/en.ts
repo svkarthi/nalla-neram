@@ -4,9 +4,7 @@ type Translation = typeof ta;
 
 const en: Translation = {
   title: 'Tamil Vedhath Thirattu',
-  subtitle: 'Thevaram, Thiruvasagam, Vinayagar, Murugan, Abirami Andhadhi & Perumal Hymns',
   todayBanner: {
-    heading: 'Today’s Suggested Padhigam',
     readNow: 'Recite now ›',
     nallaNeramTitle: 'Today’s Padhigam',
   },
@@ -33,10 +31,8 @@ const en: Translation = {
     empty: 'No Padhigams match your search or filter.',
     emptyFavorites: 'You haven’t bookmarked any Padhigams yet.',
     resetFilters: 'Reset filters',
-    catalogueNote: 'Tamil Vedhath Thirattu — Thevaram, Thiruvasagam, Vinayagar, Murugan, Abirami Andhadhi & Divya Prabandham ({{count}} hymns).',
   },
   reader: {
-    blessingHeading: 'Blessing & Relief',
     howToRecite: 'How to recite',
     shrineLabel: 'Shrine',
     verseLabel: 'Verse {{number}} / {{total}}',
@@ -57,7 +53,6 @@ const en: Translation = {
     markRecited: 'Mark today’s recitation complete',
     recitedDone: 'Recited today ✓',
     recitedHint: 'Tap again to undo',
-    closingInvocation: 'Thiruchitrambalam',
     notFound: 'Padhigam not found.',
     more: 'More',
   },

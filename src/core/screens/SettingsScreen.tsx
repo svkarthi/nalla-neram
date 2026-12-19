@@ -7,9 +7,8 @@ import { useTranslation } from 'react-i18next';
 
 import { formatClock } from '../astro/time';
 import { usePlace } from '../hooks/usePlace';
-import { NAKSHATRAS, RASHIS, SPECIAL_DAYS } from '../astro/names';
 import type { SpecialId } from '../astro/specialDays';
-import ObservanceIcon, { OBSERVANCE_COLOR } from '../components/ObservanceIcon';
+import ReminderDayChip from '../components/ReminderDayChip';
 import { AppText, Button, Card, SectionHeader, Segmented, Stepper, useBottomInset } from '../components/ui';
 import { useLang } from '../hooks/useLang';
 import type { Lang } from '../i18n';
@@ -19,6 +18,7 @@ import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { setMorningMinutes, setMorningSummary, setSummaryRahu, setLanguage, setReminderDays, setReminders, setVoice } from '../store/settingsSlice';
 import { colors, spacing } from '../theme';
 import { hapticTap } from '../utils/haptics';
+import { formatProfileSummary } from '../utils/profile';
 import { REMINDABLE_SPECIALS, allowReminders } from '../utils/reminders';
 
 export default function SettingsScreen() {
@@ -34,12 +34,7 @@ export default function SettingsScreen() {
   const birthNakshatra = useAppSelector((s) => s.profile.birthNakshatra);
   const birthRashi = useAppSelector((s) => s.profile.birthRashi);
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const profileSummary = [
-    birthNakshatra !== null ? tr(NAKSHATRAS[birthNakshatra]) : null,
-    birthRashi !== null ? tr(RASHIS[birthRashi]) : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const profileSummary = formatProfileSummary(birthNakshatra, birthRashi, tr);
   const bottomInset = useBottomInset();
 
   const toggleReminders = async (enabled: boolean, daily = false) => {
@@ -56,7 +51,6 @@ export default function SettingsScreen() {
   };
 
   const toggleDay = (id: SpecialId) => {
-    hapticTap();
     const next = reminderDays.includes(id) ? reminderDays.filter(day => day !== id) : [...reminderDays, id];
     dispatch(setReminderDays(next));
     if (!next.length) dispatch(setReminders(false));
@@ -141,27 +135,14 @@ export default function SettingsScreen() {
         </AppText>
         {reminders && Platform.OS !== 'web' ? (
           <View style={styles.wrap}>
-            {REMINDABLE_SPECIALS.map((id) => {
-              const selected = reminderDays.includes(id);
-              const c = OBSERVANCE_COLOR[id];
-              return (
-                <Pressable
-                  key={id}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
-                  onPress={() => void toggleDay(id)}
-                  style={[
-                    styles.dayChip,
-                    selected && { backgroundColor: c + '1A', borderColor: c },
-                  ]}
-                >
-                  <ObservanceIcon id={id} size={14} />
-                  <AppText size={12} bold={selected} color={selected ? c : colors.muted}>
-                    {tr(SPECIAL_DAYS[id])}
-                  </AppText>
-                </Pressable>
-              );
-            })}
+            {REMINDABLE_SPECIALS.map((id) => (
+              <ReminderDayChip
+                key={id}
+                id={id}
+                selected={reminderDays.includes(id)}
+                onPress={() => toggleDay(id)}
+              />
+            ))}
           </View>
         ) : null}
       </Card>
@@ -220,16 +201,4 @@ const styles = StyleSheet.create({
   profileCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: 12 },
   flex: { flex: 1 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
-  dayChip: {
-    minHeight: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
 });

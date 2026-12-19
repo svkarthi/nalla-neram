@@ -4,7 +4,6 @@
  * fixtures/swisseph-chennai-2026.json; the app's own Meeus-based engine must stay close.
  */
 import fixture from './fixtures/swisseph-chennai-2026.json';
-import { dayPanchang } from '../src/core/astro/panchang';
 import { placeById } from '../src/core/astro/places';
 import { toLocal } from '../src/core/astro/time';
 import { nallaNeramDay } from '../src/features/nalla-neram/logic';

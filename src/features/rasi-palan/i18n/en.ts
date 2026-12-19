@@ -8,7 +8,6 @@ const en: typeof ta = {
   chandrashtamaLine: 'Chandrashtamam today: {{rashi}}',
   yourRashi: 'Your Rashi',
   setMine: 'Set as my Rashi',
-  houseLabel: 'House {{house}}',
   luckyColor: 'Colour',
   luckyNumber: 'Number',
   luckyDirection: 'Direction',

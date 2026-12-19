@@ -21,7 +21,7 @@ type Props = {
   accessibilityLabel?: string;
 };
 
-export function scoreColor(percent: number): string {
+function scoreColor(percent: number): string {
   if (percent >= 65) return colors.good;
   if (percent >= 40) return colors.ok;
   return colors.bad;

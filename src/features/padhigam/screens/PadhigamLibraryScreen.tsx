@@ -400,15 +400,6 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 999,
   },
-  heroReasonBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: colors.heroSurface,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -446,5 +437,4 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.surface,
   },
-  footerNote: { paddingHorizontal: spacing.sm, marginTop: spacing.xs },
 });

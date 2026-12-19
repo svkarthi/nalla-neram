@@ -9,7 +9,7 @@ import { specialDays, type SpecialId } from '../astro/specialDays';
 import type { Place } from '../astro/sunrise';
 import { planVastuReminders, type VastuBooking } from '../../features/vastu/utils/reminders';
 import { dailyTimings, type DayPartBasis } from '../../features/nalla-neram/logic';
-import { addDays, formatClock, julianDay, localInstant, toLocal } from '../astro/time';
+import { addDays, formatClockRange, julianDay, localInstant, toLocal } from '../astro/time';
 import type { Lang } from '../i18n';
 
 /** Observance days users can individually book reminders for. */
@@ -79,12 +79,10 @@ export function planReminders(
     // Merge daily and observance notices so there is only one request per date.
     if (morning) {
       const { calendarNallaNeram, rahu } = dailyTimings(summary, morning.basis);
-      const range = (w: { start: number; end: number }) =>
-        `${formatClock(new Date(w.start), place)} – ${formatClock(new Date(w.end), place)}`;
       const times = [calendarNallaNeram.morning, calendarNallaNeram.evening]
-        .flatMap(w => w ? [range(w)] : []);
+        .flatMap(w => w ? [formatClockRange(w, place)] : []);
       parts.push(place.name[lang], times.join(', '));
-      if (morning.rahu) parts.push(`${lang === 'ta' ? 'ராகு காலம்' : 'Rahu Kalam'} ${range(rahu)}`);
+      if (morning.rahu) parts.push(`${lang === 'ta' ? 'ராகு காலம்' : 'Rahu Kalam'} ${formatClockRange(rahu, place)}`);
     }
     const triggerDate = morning
       ? localInstant(date, morning.minutes, place)

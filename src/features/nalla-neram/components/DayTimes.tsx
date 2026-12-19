@@ -4,7 +4,7 @@ import { BAD_NAKSHATRAS, isBadYoga, tithiSeverity, type Severity } from '@core/a
 import { karanaName, NAKSHATRAS, RASHIS, SPECIAL_DAYS, tithiName, YOGAS } from '@core/astro/names';
 import { isVishti, pakshaOf, type Span } from '@core/astro/panchang';
 import type { Place } from '@core/astro/sunrise';
-import { formatClock, sameDate, toLocal, type CivilDate } from '@core/astro/time';
+import { formatClock, formatClockRange, sameDate, toLocal, type CivilDate } from '@core/astro/time';
 import ExpandableSection from '@core/components/ExpandableSection';
 import InfoNote from '@core/components/InfoNote';
 import ObservanceIcon, { OBSERVANCE_COLOR } from '@core/components/ObservanceIcon';
@@ -44,11 +44,8 @@ export default function DayTimes({ day, date, place, compact = false, nowMs = nu
   const spanLabelStyle = [styles.spanLabel, stackedText && styles.spanLabelStacked];
   const spanValueStyle = stackedText ? styles.spanValueStacked : styles.flex;
 
-  const clock = (ms: number | Date) => formatClock(new Date(ms), place);
-  const range = (i: { start: number; end: number }) => `${clock(i.start)} – ${clock(i.end)}`;
-
   const untilText = (span: Span) => {
-    const time = clock(span.end);
+    const time = formatClock(span.end, place);
     const sameDay = sameDate(toLocal(span.end, place).date, date);
     return sameDay
       ? t('panchang.until', { time })
@@ -106,7 +103,7 @@ export default function DayTimes({ day, date, place, compact = false, nowMs = nu
               <AppText size={14} color={colors.muted} style={stackedText ? undefined : styles.flex}>
                 {t(`good.${key}`)}
               </AppText>
-              <AppText bold size={16} color={colors.good}>{range(window)}</AppText>
+              <AppText bold size={16} color={colors.good}>{formatClockRange(window, place)}</AppText>
             </View>
           );
         })}
@@ -126,10 +123,10 @@ export default function DayTimes({ day, date, place, compact = false, nowMs = nu
               {t(`avoid.${k}`)}
             </AppText>
             <AppText bold size={12} color={colors.bad} center>
-              {clock(day[k].start)}
+              {formatClock(day[k].start, place)}
             </AppText>
             <AppText size={12} color={colors.bad} center>
-              {clock(day[k].end)}
+              {formatClock(day[k].end, place)}
             </AppText>
           </View>
         ))}
@@ -153,7 +150,7 @@ export default function DayTimes({ day, date, place, compact = false, nowMs = nu
                 <AppText bold size={14} color={OBSERVANCE_COLOR[s.id]} style={styles.flex}>
                   {tr(SPECIAL_DAYS[s.id])}
                 </AppText>
-                {s.window ? <AppText size={12} color={colors.muted}>{range(s.window)}</AppText> : null}
+                {s.window ? <AppText size={12} color={colors.muted}>{formatClockRange(s.window, place)}</AppText> : null}
               </View>
             ))}
           </Card>
@@ -281,7 +278,7 @@ export default function DayTimes({ day, date, place, compact = false, nowMs = nu
         <Card style={styles.gap}>
           {(['morning', 'evening'] as const).map(key => {
             const window = day.gowriNallaNeram[key];
-            return <AppText key={key} size={14}>{t(`good.${key}`)} · {window ? range(window) : '—'}</AppText>;
+            return <AppText key={key} size={14}>{t(`good.${key}`)} · {window ? formatClockRange(window, place) : '—'}</AppText>;
           })}
         </Card>
       </ExpandableSection>
@@ -294,7 +291,7 @@ export default function DayTimes({ day, date, place, compact = false, nowMs = nu
                 {t('avoid.thiyajyam')}
               </AppText>
               <AppText bold size={13} color={colors.bad}>
-                {range(w)}
+                {formatClockRange(w, place)}
               </AppText>
             </View>
           ))}
@@ -325,7 +322,7 @@ export default function DayTimes({ day, date, place, compact = false, nowMs = nu
               return (
                 <View key={w.start} style={styles.row}>
                   <AppText bold size={14} color={colors.good} style={styles.flex}>
-                    {range(w)}
+                    {formatClockRange(w, place)}
                   </AppText>
                   {activeLagna ? (
                     <Chip label={tr(RASHIS[activeLagna.index])} color={colors.primary} style={styles.noMargin} />
@@ -341,7 +338,7 @@ export default function DayTimes({ day, date, place, compact = false, nowMs = nu
               {t('good.brahmaMuhurtham')}
             </AppText>
             <AppText bold size={13} color={colors.good}>
-              {range(day.brahmaMuhurtham)}
+              {formatClockRange(day.brahmaMuhurtham, place)}
             </AppText>
             <InfoNote title={t('good.brahmaMuhurtham')} text={t('good.brahmaMuhurthamNote')} />
           </View>
@@ -353,7 +350,7 @@ export default function DayTimes({ day, date, place, compact = false, nowMs = nu
             </AppText>
             {day.abhijit ? (
               <AppText bold size={13} color={colors.good}>
-                {range(day.abhijit)}
+                {formatClockRange(day.abhijit, place)}
               </AppText>
             ) : null}
             <InfoNote
@@ -373,7 +370,6 @@ const styles = StyleSheet.create({
   gap: { gap: spacing.sm },
   gapXs: { gap: 4 },
   flex: { flex: 1 },
-  mtXs: { marginTop: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   spanItem: { gap: 4 },
   spanRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },

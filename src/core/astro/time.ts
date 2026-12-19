@@ -24,7 +24,7 @@ export const weekdayOf = ({ y, m, d }: CivilDate): number => new Date(Date.UTC(y
 
 export const daysInMonth = (y: number, m: number): number => new Date(Date.UTC(y, m, 0)).getUTCDate();
 
-type Zone = number | { timeZone?: string; utcOffsetMin: number };
+export type Zone = number | { timeZone?: string; utcOffsetMin: number };
 const formatters = new Map<string, Intl.DateTimeFormat>();
 
 export function offsetAt(instant: Date, zone: Zone): number {
@@ -69,14 +69,19 @@ export function toLocal(instant: Date, zone: Zone): { date: CivilDate; minutes: 
 }
 
 /** "6:12 AM"-style time in the selected zone, independent of the device time zone. */
-export function formatClock(instant: Date, zone: Zone): string {
-  const { minutes } = toLocal(instant, zone);
+export function formatClock(instant: Date | number, zone: Zone): string {
+  const { minutes } = toLocal(typeof instant === 'number' ? new Date(instant) : instant, zone);
   const total = Math.floor(minutes + 1e-6);
   const h24 = Math.floor(total / 60) % 24;
   const mm = total % 60;
   const suffix = h24 >= 12 ? 'PM' : 'AM';
   const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
   return `${h12}:${String(mm).padStart(2, '0')} ${suffix}`;
+}
+
+/** Start–end clock range in the selected zone. */
+export function formatClockRange(range: { start: Date | number; end: Date | number }, zone: Zone): string {
+  return `${formatClock(range.start, zone)} – ${formatClock(range.end, zone)}`;
 }
 
 export const normalize360 = (deg: number): number => ((deg % 360) + 360) % 360;

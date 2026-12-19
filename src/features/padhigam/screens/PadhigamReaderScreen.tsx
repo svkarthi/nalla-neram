@@ -631,7 +631,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   toolBtnActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  nightBtnActive: { backgroundColor: NIGHT.accentBg, borderColor: NIGHT.accent },
   toolDisabled: { opacity: 0.4 },
   iconOnlyBtn: {
     width: 32,

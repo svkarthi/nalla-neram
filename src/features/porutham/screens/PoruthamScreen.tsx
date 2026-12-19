@@ -7,6 +7,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { NAKSHATRAS, RASHIS } from '@core/astro/names';
 import BottomSheet from '@core/components/BottomSheet';
 import ScoreRing from '@core/components/ScoreRing';
+import ShareTextSheet from '@core/components/ShareTextSheet';
 import { AppText, Button, Card, Chip, EmptyState, IconBadge, Segmented, SectionHeader, useBottomInset, type IconName } from '@core/components/ui';
 import { useLang } from '@core/hooks/useLang';
 import { useAppSelector } from '@core/store/hooks';
@@ -277,7 +278,7 @@ export default function PoruthamScreen({ route }: { route?: RouteProp<RootStackP
       <PersonPicker
         title={t('bride')}
         icon="face-woman"
-        tint="#AD1457"
+        tint={colors.rose}
         tintBg="#FCE4EC"
         nakshatra={brideNak}
         rashi={brideRashi}
@@ -387,7 +388,7 @@ export default function PoruthamScreen({ route }: { route?: RouteProp<RootStackP
           </Card>
 
           <Button title={tr(labels.search)} variant="outline" onPress={() => { draft.setMode('basic'); setTab('wedding'); }} />
-          <SectionHeader icon="format-list-checks" title={t('breakdown')} color="#AD1457" bg="#FCE4EC" />
+          <SectionHeader icon="format-list-checks" title={t('breakdown')} color={colors.rose} bg="#FCE4EC" />
           <AppText size={12} color={colors.muted}>{t('breakdownHint')}</AppText>
           <Card style={styles.gap}>
             {result.items.map((item) => {
@@ -411,13 +412,12 @@ export default function PoruthamScreen({ route }: { route?: RouteProp<RootStackP
       </AppText>
       </>}
       {shareText !== null && (
-        <BottomSheet visible title={t(shareKind === 'muhurtham' ? 'shareCopyMuhurthamTitle' : 'shareCopyTitle')} onClose={() => setShareText(null)}>
-          <ScrollView contentContainerStyle={styles.gap}>
-            <AppText size={13} color={colors.muted}>{t('shareCopyHint')}</AppText>
-            <AppText selectable>{shareText}</AppText>
-          </ScrollView>
-          <Button title={t('common.close', { ns: 'translation' })} variant="outline" onPress={() => setShareText(null)} />
-        </BottomSheet>
+        <ShareTextSheet
+          title={t(shareKind === 'muhurtham' ? 'shareCopyMuhurthamTitle' : 'shareCopyTitle')}
+          hint={t('shareCopyHint')}
+          text={shareText}
+          onClose={() => setShareText(null)}
+        />
       )}
     </ScrollView>
   );

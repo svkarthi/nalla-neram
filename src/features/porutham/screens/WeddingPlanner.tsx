@@ -3,7 +3,7 @@ import { GREGORIAN_MONTHS, NAKSHATRAS, PAKSHA, RASHIS, WEEKDAYS, tithiName } fro
 import { pakshaOf } from '@core/astro/panchang';
 import { placeById } from '@core/astro/places';
 import type { Place } from '@core/astro/sunrise';
-import { addDays, daysBetween, daysInMonth, formatClock, localInstant, toLocal, weekdayOf, type CivilDate } from '@core/astro/time';
+import { addDays, daysBetween, daysInMonth, formatClockRange, localInstant, toLocal, weekdayOf, type CivilDate } from '@core/astro/time';
 import ExpandableSection from '@core/components/ExpandableSection';
 import PlacePicker from '@core/components/PlacePicker';
 import { AppText, Button, Card, Segmented } from '@core/components/ui';
@@ -118,8 +118,7 @@ function DayResult({ day, place, single, publicDate, onShare }: {
   </Card>;
 
   const verdict = (status: WeddingWindow['status']) => tr(publicDate && status === 'good' ? l.generalGood : l[status]);
-  const clock = (ms: number) => formatClock(new Date(ms), place);
-  const times = (w: WeddingWindow) => clock(w.from) + ' – ' + clock(w.until);
+  const times = (w: WeddingWindow) => formatClockRange({ start: w.from, end: w.until }, place);
   const explain = (list: Reason[]) => list.map(key => tr(reasons[key])).join(', ');
   const shareWindow = (w: WeddingWindow, label: string) => {
     const lines = [

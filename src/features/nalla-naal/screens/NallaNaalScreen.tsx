@@ -1,17 +1,18 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { GREGORIAN_MONTHS, NAKSHATRAS, PAKSHA, RASHIS, SPECIAL_DAYS, TAMIL_MONTHS, WEEKDAYS, YOGAS, karanaName, tithiName } from '@core/astro/names';
+import { GREGORIAN_MONTHS, NAKSHATRAS, PAKSHA, SPECIAL_DAYS, TAMIL_MONTHS, WEEKDAYS, YOGAS, karanaName, tithiName } from '@core/astro/names';
 import { HOLIDAY_KIND_LABEL, holidaysOn } from '@core/astro/holidays';
 import { tithiSeverity } from '@core/astro/inauspicious';
 import { pakshaOf } from '@core/astro/panchang';
 import type { SpecialId } from '@core/astro/specialDays';
 import type { Place } from '@core/astro/sunrise';
-import { addDays, daysBetween, formatClock, localInstant, toLocal } from '@core/astro/time';
+import { addDays, daysBetween, formatClockRange, localInstant, toLocal } from '@core/astro/time';
 import { NavigationContext } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import BottomSheet from '@core/components/BottomSheet';
 import ExpandableSection from '@core/components/ExpandableSection';
 import ObservanceIcon, { MuhurthamIcon, OBSERVANCE_COLOR, primaryObservance } from '@core/components/ObservanceIcon';
 import PlacePicker from '@core/components/PlacePicker';
+import ReminderDayChip from '@core/components/ReminderDayChip';
 import { AppText, Button, Card, Chip, EmptyState, PillButton, Segmented, Stepper, useBottomInset } from '@core/components/ui';
 import { useLang } from '@core/hooks/useLang';
 import { useNow } from '@core/hooks/useNow';
@@ -21,6 +22,7 @@ import { useAppDispatch, useAppSelector } from '@core/store/hooks';
 import { setPlannerView, setReminderDays, setReminders } from '@core/store/settingsSlice';
 import { colors, spacing } from '@core/theme';
 import { hapticSuccess, hapticTap } from '@core/utils/haptics';
+import { formatProfileSummary } from '@core/utils/profile';
 import { REMINDABLE_SPECIALS, allowReminders } from '@core/utils/reminders';
 import { useContext, useEffect, useMemo, useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
@@ -54,14 +56,11 @@ function DayDetail({ verdict, place, purposeName }: { verdict: DayVerdict; place
   const basis = useAppSelector((s) => s.profile.dayPartBasis) ?? 'sun';
   const day = useMemo(() => verdict.wedding ? null : nallaNeramDay(verdict.date, place, basis), [verdict, place, basis]);
 
-  const clock = (ms: number | Date) => formatClock(new Date(ms), place);
-  const range = (i: { start: number; end: number }) => `${clock(i.start)} – ${clock(i.end)}`;
-
   const wedding = verdict.wedding;
   const best = wedding?.best;
   const status = !best ? weddingLabels.noWindows : best.status === 'good' ? weddingLabels.generalGood : weddingLabels[best.status];
   const details = [
-    best && best.status !== 'avoid' && clock(best.from) + ' – ' + clock(best.until),
+    best && best.status !== 'avoid' && formatClockRange({ start: best.from, end: best.until }, place),
     ...(best?.status === 'avoid' ? best.avoid.filter(reason => wedding?.windows.every(w => w.avoid.includes(reason)))
       : best?.caution ?? []).map(reason => tr(weddingReasons[reason])),
   ].filter(Boolean).join(' · ');
@@ -75,9 +74,9 @@ function DayDetail({ verdict, place, purposeName }: { verdict: DayVerdict; place
       `📜 ${tr(tithiName(verdict.tithi))} (${paksha}) · ${tr(NAKSHATRAS[verdict.nakshatra])}`,
       ...(verdict.specials.length > 0 ? [`🪔 ${verdict.specials.map((s) => tr(SPECIAL_DAYS[s.id])).join(', ')}`] : []),
       ...(day && day.muhurthaWindows.length > 0
-        ? [`🪔 ${tn('good.muhurtham')}: ${day.muhurthaWindows.map(range).join(', ')}`]
+        ? [`🪔 ${tn('good.muhurtham')}: ${day.muhurthaWindows.map((w) => formatClockRange(w, place)).join(', ')}`]
         : []),
-      day ? `⛔ ${tn('avoid.rahu')}: ${range(day.rahu)}` : tr(weddingLabels.publicNote),
+      day ? `⛔ ${tn('avoid.rahu')}: ${formatClockRange(day.rahu, place)}` : tr(weddingLabels.publicNote),
     ];
     void Share.share({ message: lines.join('\n') }).catch(() => {});
   };
@@ -133,7 +132,6 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
   };
 
   const toggleDraftReminder = (id: SpecialId) => {
-    hapticTap();
     setDraftReminders((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   };
 
@@ -237,19 +235,13 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
     const best = v.wedding?.best;
     return tr(!best ? weddingLabels.noWindows : best.status === 'good' ? weddingLabels.generalGood : weddingLabels[best.status]);
   };
-  const profileSummary = [
-    birthNakshatra !== null ? tr(NAKSHATRAS[birthNakshatra]) : null,
-    birthRashi !== null ? tr(RASHIS[birthRashi]) : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const profileSummary = formatProfileSummary(birthNakshatra, birthRashi, tr);
 
   const renderCard = (v: DayVerdict, forceOpen = false) => {
     if (viratham) {
       const days = daysBetween(todayLocal, v.date);
       const when = days === 0 ? t('datetime.today') : days === 1 ? t('tomorrow') :
         days > 1 ? t('daysAway', { days }) : '';
-      const clock = (ms: number) => formatClock(new Date(ms), place);
       const events = v.specials.filter(s => s.id !== 'karinaal');
       if (!events.length) return null;
       return (
@@ -262,7 +254,7 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
               <ObservanceIcon id={id} size={28} />
               <View style={styles.flex}>
                 <AppText bold color={colors.primaryDark}>{tr(SPECIAL_DAYS[id])}</AppText>
-                {window && <AppText size={13}>{clock(window.start)} – {clock(window.end)}</AppText>}
+                {window && <AppText size={13}>{formatClockRange(window, place)}</AppText>}
               </View>
               {REMINDABLE_SPECIALS.includes(id) && (
                 <PillButton
@@ -686,33 +678,16 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
             {Platform.OS === 'web' ? t('settings.webAlerts', { ns: 'translation' }) : t('reminders.subtitle')}
           </AppText>
           <ScrollView style={styles.remScroll} contentContainerStyle={styles.remGrid} showsVerticalScrollIndicator>
-            {REMINDABLE_SPECIALS.map((id) => {
-              const selected = draftReminders.includes(id);
-              const c = OBSERVANCE_COLOR[id];
-              return (
-                <Pressable
-                  key={id}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
-                  disabled={Platform.OS === 'web'}
-                  onPress={() => toggleDraftReminder(id)}
-                  style={[
-                    styles.remItem,
-                    selected && { backgroundColor: c + '1A', borderColor: c },
-                  ]}
-                >
-                  <ObservanceIcon id={id} size={22} />
-                  <AppText size={12} bold={selected} color={selected ? c : colors.text} style={styles.flex}>
-                    {tr(SPECIAL_DAYS[id])}
-                  </AppText>
-                  <MaterialCommunityIcons
-                    name={selected ? 'bell-ring' : 'bell-outline'}
-                    size={15}
-                    color={selected ? c : colors.muted}
-                  />
-                </Pressable>
-              );
-            })}
+            {REMINDABLE_SPECIALS.map((id) => (
+              <ReminderDayChip
+                key={id}
+                id={id}
+                selected={draftReminders.includes(id)}
+                disabled={Platform.OS === 'web'}
+                onPress={() => toggleDraftReminder(id)}
+                variant="gridItem"
+              />
+            ))}
           </ScrollView>
           {Platform.OS === 'web' ? (
             <Button title={t('common.close')} onPress={() => setReminderSheetOpen(false)} />
@@ -780,20 +755,6 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingBottom: 4,
   },
-  remItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    width: '48.5%',
-    flexGrow: 1,
-    minWidth: 155,
-    paddingHorizontal: 10,
-    paddingVertical: 9,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
   remActions: {
     flexDirection: 'row',
     gap: spacing.sm,
@@ -843,9 +804,7 @@ const styles = StyleSheet.create({
   tapHintText: { opacity: 0.72 },
   flex: { flex: 1 },
   gap: { gap: spacing.sm },
-  gapXs: { gap: 4 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  profileCard: { paddingVertical: 11, gap: spacing.sm },
   dateBox: { width: 78, paddingVertical: 4, paddingHorizontal: 4, borderRadius: 12, alignItems: 'center' },
   badge: { alignSelf: 'flex-start', alignItems: 'flex-start', maxWidth: '100%' },
   noMargin: { marginRight: 0, marginBottom: 2 },

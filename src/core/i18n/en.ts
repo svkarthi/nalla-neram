@@ -3,7 +3,6 @@ import type ta from './ta';
 type Translation = typeof ta;
 
 const en: Translation = {
-  appName: 'Nalla Neram',
   common: {
     cancel: 'Cancel',
     ok: 'OK',
@@ -23,10 +22,7 @@ const en: Translation = {
     hours: '{{h}}h {{m}}m',
     minutes: '{{m}} min',
     setRasi: 'Choose your Rasi',
-    nextGood: 'Next · {{date}}',
     title: 'Nalla Neram',
-    subtitle: 'Everyday Tamil tools in one place',
-    comingSoon: 'Coming soon',
     openSettings: 'Settings',
     back: 'Home',
     viewDay: 'View full day ›',
@@ -48,7 +44,6 @@ const en: Translation = {
     nakshatra: 'Birth nakshatra',
     rashi: 'Birth rashi',
     clear: 'Clear selection',
-    edit: 'Edit',
   },
   settings: {
     morning: 'Morning summary',

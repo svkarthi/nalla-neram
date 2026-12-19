@@ -258,7 +258,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 999,
   },
-  chandraPill: { backgroundColor: '#5C1111' },
+  chandraPill: { backgroundColor: colors.heroAlertBg },
   rashiCard: { gap: spacing.sm },
   mineCard: { borderColor: colors.primary, borderWidth: 2, backgroundColor: '#FFFDF8' },
   cautionCard: { borderColor: colors.bad + '55' },

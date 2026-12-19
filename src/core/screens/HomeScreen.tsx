@@ -9,13 +9,13 @@ import { chandrashtamaRashi } from '../astro/dayExtras';
 import { HOLIDAY_KIND_LABEL, holidaysOn } from '../astro/holidays';
 import { GREGORIAN_MONTHS, NAKSHATRAS, RASHIS, SPECIAL_DAYS, TAMIL_MONTHS, TAMIL_YEARS, WEEKDAYS, tithiName } from '../astro/names';
 import { upcoming } from '../../features/nalla-neram/upcoming';
-import { formatClock, sameDate, toLocal, type CivilDate } from '../astro/time';
+import { formatClock, formatClockRange, sameDate, toLocal, type CivilDate } from '../astro/time';
 import { FEATURES, type FeatureTile } from '../../features/registry';
 import { nallaNeramDay } from '../../features/nalla-neram/logic';
 import { todayPadhigamRecommendation } from '../../features/padhigam/data';
 import ObservanceIcon from '../components/ObservanceIcon';
 import PlacePicker from '../components/PlacePicker';
-import { AppText, Card, Chip, IconBadge, SectionHeader, useBottomInset } from '../components/ui';
+import { AppText, Card, IconBadge, SectionHeader, useBottomInset } from '../components/ui';
 import { useLang } from '../hooks/useLang';
 import { useNow } from '../hooks/useNow';
 import { usePlace } from '../hooks/usePlace';
@@ -45,20 +45,18 @@ export default function HomeScreen() {
     [y, m, d, day.specials],
   );
 
-  const clock = (ms: number | Date) => formatClock(new Date(ms), place);
-  const range = (i: { start: number; end: number }) => `${clock(i.start)} – ${clock(i.end)}`;
   const { tamil } = day.panchang;
 
   const myChandrashtama =
     birthRashi !== null ? day.moonRashi.find((s) => chandrashtamaRashi(s.index) === birthRashi) : undefined;
   const myChandrashtamaUntil = myChandrashtama
     ? sameDate(toLocal(myChandrashtama.end, place).date, today)
-      ? tn('panchang.until', { time: clock(myChandrashtama.end) })
-      : tn('panchang.untilNext', { time: clock(myChandrashtama.end), nextDay: t('datetime.nextDay') })
+      ? tn('panchang.until', { time: formatClock(myChandrashtama.end, place) })
+      : tn('panchang.untilNext', { time: formatClock(myChandrashtama.end, place), nextDay: t('datetime.nextDay') })
     : '';
 
-  const nnMorning = day.calendarNallaNeram.morning ? range(day.calendarNallaNeram.morning) : '—';
-  const nnEvening = day.calendarNallaNeram.evening ? range(day.calendarNallaNeram.evening) : '—';
+  const nnMorning = day.calendarNallaNeram.morning ? formatClockRange(day.calendarNallaNeram.morning, place) : '—';
+  const nnEvening = day.calendarNallaNeram.evening ? formatClockRange(day.calendarNallaNeram.evening, place) : '—';
 
   const todayStar = tr(NAKSHATRAS[day.panchang.nakshatra[0].index]);
   const todayTithi = tr(tithiName(day.panchang.tithi[0].index));
@@ -88,7 +86,6 @@ export default function HomeScreen() {
   };
 
   const openFeature = (f: FeatureTile) => {
-    if (!f.route) return;
     if (f.route === 'NallaNaal') {
       navigation.navigate('NallaNaal', f.params ?? { initialFilter: 'all' });
     } else {
@@ -154,13 +151,13 @@ export default function HomeScreen() {
               {tn('avoid.rahu')}
             </AppText>
             <AppText bold size={15} color={colors.heroText}>
-              {range(day.rahu)}
+              {formatClockRange(day.rahu, place)}
             </AppText>
           </View>
         </Pressable>
 
         {next && <AppText size={13} bold color={colors.heroAccent}>
-          {remaining <= 0 ? t('home.activeTime', { time: clock(next.end) }) : t('home.nextTime', { duration })}
+          {remaining <= 0 ? t('home.activeTime', { time: formatClock(next.end, place) }) : t('home.nextTime', { duration })}
         </AppText>}
 
         {day.specials.length > 0 || todayHolidays.length > 0 ? (
@@ -203,21 +200,18 @@ export default function HomeScreen() {
 
       <View style={styles.grid}>
         {gridTiles.map((f) => {
-          const route = f.route;
           const preview = livePreview[f.id];
           return (
             <Pressable
               key={f.id}
               accessibilityRole="button"
-              accessibilityState={{ disabled: route === null }}
-              disabled={route === null}
               onPress={() => openFeature(f)}
               style={({ pressed }) => [styles.cell, { width: tileWidth }, pressed && styles.pressed]}
             >
-              <Card style={[styles.tile, route === null && styles.disabled]}>
+              <Card style={styles.tile}>
                 <View style={styles.tileHead}>
                   <IconBadge icon={f.icon} color={f.tint} bg={f.tintBg} size={42} />
-                  {route ? <MaterialCommunityIcons name="chevron-right" size={18} color={colors.border} /> : null}
+                  <MaterialCommunityIcons name="chevron-right" size={18} color={colors.border} />
                 </View>
                 <AppText bold size={15} color={colors.primaryDark}>
                   {tr(f.title)}
@@ -229,7 +223,6 @@ export default function HomeScreen() {
                     </AppText>
                   </View>
                 ) : null}
-                {route === null ? <Chip label={t('home.comingSoon')} color={colors.neutral} /> : null}
               </Card>
             </Pressable>
           );
@@ -239,7 +232,6 @@ export default function HomeScreen() {
       {bannerTile ? (
         <Pressable
           accessibilityRole="button"
-          disabled={bannerTile.route === null}
           onPress={() => openFeature(bannerTile)}
           style={({ pressed }) => pressed && styles.pressed}
         >
@@ -266,12 +258,10 @@ export default function HomeScreen() {
               <Pressable
                 key={f.id}
                 accessibilityRole="button"
-                accessibilityState={{ disabled: f.route === null }}
-                disabled={f.route === null}
                 onPress={() => openFeature(f)}
                 style={({ pressed }) => [styles.toolCell, width / fontScale < 325 && { width: '50%' }, pressed && styles.pressed]}
               >
-                <Card style={[styles.toolTile, f.route === null && styles.disabled]}>
+                <Card style={styles.toolTile}>
                   <IconBadge icon={f.icon} color={f.tint} bg={f.tintBg} size={38} />
                   <AppText bold size={12} color={colors.primaryDark} center>
                     {tr(f.title)}
@@ -310,7 +300,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#5C1111',
+    backgroundColor: colors.heroAlertBg,
     borderRadius: 10,
     paddingVertical: 6,
     paddingHorizontal: 10,
@@ -325,7 +315,7 @@ const styles = StyleSheet.create({
   stacked: { flexDirection: 'column', gap: 8 },
   heroRow: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', justifyContent: 'space-between', gap: 4 },
   heroCol: { flex: 1, gap: 2 },
-  heroDivider: { width: 1, backgroundColor: '#913838' },
+  heroDivider: { width: 1, backgroundColor: colors.heroDivider },
   heroChip: {
     maxWidth: '100%',
     flexDirection: 'row',
@@ -356,5 +346,4 @@ const styles = StyleSheet.create({
   toolsGrid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -spacing.xs },
   toolCell: { width: '33.333%', padding: spacing.xs },
   toolTile: { flexGrow: 1, alignItems: 'center', gap: 6, paddingVertical: spacing.sm + 2, paddingHorizontal: spacing.xs },
-  disabled: { opacity: 0.6 },
 });

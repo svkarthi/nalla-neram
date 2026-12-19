@@ -1,5 +1,4 @@
 const ta = {
-  appName: 'நல்ல நேரம்',
   common: {
     cancel: 'ரத்து',
     ok: 'சரி',
@@ -19,10 +18,7 @@ const ta = {
     hours: '{{h}} மணி {{m}} நிமிடம்',
     minutes: '{{m}} நிமிடம்',
     setRasi: 'ராசியைத் தேர்வு செய்க',
-    nextGood: 'அடுத்து · {{date}}',
     title: 'நல்ல நேரம்',
-    subtitle: 'தினசரி தமிழ் பயன்பாடுகள் ஒரே இடத்தில்',
-    comingSoon: 'விரைவில்',
     openSettings: 'அமைப்புகள்',
     back: 'முகப்பு',
     viewDay: 'முழு விவரம் பார்க்க ›',
@@ -44,7 +40,6 @@ const ta = {
     nakshatra: 'ஜன்ம நட்சத்திரம்',
     rashi: 'ஜன்ம ராசி',
     clear: 'தேர்வை நீக்கு',
-    edit: 'திருத்து',
   },
   settings: {
     morning: 'காலைச் சுருக்கம்',

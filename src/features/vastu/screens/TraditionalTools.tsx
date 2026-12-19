@@ -2,8 +2,9 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { GREGORIAN_MONTHS, TAMIL_MONTHS, WEEKDAYS } from '@core/astro/names';
 import { placeById } from '@core/astro/places';
 import { useNow } from '@core/hooks/useNow';
-import { daysBetween, formatClock, toLocal, weekdayOf } from '@core/astro/time';
+import { daysBetween, formatClock, formatClockRange, toLocal, weekdayOf } from '@core/astro/time';
 import BottomSheet from '@core/components/BottomSheet';
+import ShareTextSheet from '@core/components/ShareTextSheet';
 import { useAppDispatch, useAppSelector } from '@core/store/hooks';
 import { setVastuReminders } from '@core/store/settingsSlice';
 import { allowReminders } from '@core/utils/reminders';
@@ -210,7 +211,7 @@ function LeadOptions({ selected, now, busy, saveReminder }: {
   const leads: Lead[] = times.day > +now ? ['day', 'hour', 'both'] : ['hour'];
   return <>{leads.map(lead => {
     const title = lead === 'both' ? t('traditional.both')
-      : t(`traditional.${lead}`) + ' · ' + formatClock(new Date(times[lead]), placeById(selected.city));
+      : t(`traditional.${lead}`) + ' · ' + formatClock(times[lead], placeById(selected.city));
     return <Button key={lead} title={title} accessibilityLabel={`${eventLabel(selected, lang)} · ${title}`}
       variant="outline" disabled={busy} onPress={() => void saveReminder(lead)} />;
   })}</>;
@@ -279,7 +280,6 @@ export function VastuDaysScreen() {
     ? [...vastuDays(today.y, place, basis), ...vastuDays(today.y + 1, place, basis)]
     : vastuDays(year, place, basis), [place, today.y, view, year, basis]);
   const shown = view === 'year' ? days : upcomingVastuDays(days, now);
-  const clock = (instant: Date) => formatClock(instant, place);
 
   const shareDay = async ({ date, tamil, pooja, waking, end }: VastuDay) => {
     const lines = [
@@ -287,8 +287,8 @@ export function VastuDaysScreen() {
       `${tr(WEEKDAYS[weekdayOf(date)])} · ${date.d} ${tr(GREGORIAN_MONTHS[date.m - 1])} ${date.y}`,
       `${tr(TAMIL_MONTHS[tamil.month])} ${tamil.day}`,
       tr(place.name),
-      `${t('traditional.pooja')} · ${clock(pooja)} – ${clock(end)}`,
-      `${t('traditional.waking')} · ${clock(waking)} – ${clock(end)}`,
+      `${t('traditional.pooja')} · ${formatClockRange({ start: pooja, end }, place)}`,
+      `${t('traditional.waking')} · ${formatClockRange({ start: waking, end }, place)}`,
     ];
     const message = lines.join('\n');
     try {
@@ -355,19 +355,18 @@ export function VastuDaysScreen() {
             <MaterialCommunityIcons name="share-variant-outline" size={18} color={colors.primary} />
           </Pressable>
         </View>
-        <AppText bold color={colors.primaryDark}>{t('traditional.pooja')} · {clock(pooja)} – {clock(end)}</AppText>
-        <AppText size={13} color={colors.muted}>{t('traditional.waking')} · {clock(waking)} – {clock(end)}</AppText>
+        <AppText bold color={colors.primaryDark}>{t('traditional.pooja')} · {formatClockRange({ start: pooja, end }, place)}</AppText>
+        <AppText size={13} color={colors.muted}>{t('traditional.waking')} · {formatClockRange({ start: waking, end }, place)}</AppText>
         <ReminderButton event={event} saved={saved} now={now} select={(next) => { setNotice(null); select(next); }} />
       </Card>;
     })}
     {shareText !== null && (
-      <BottomSheet visible title={t('traditional.copyTitle')} onClose={() => setShareText(null)}>
-        <ScrollView contentContainerStyle={styles.stack}>
-          <AppText size={13} color={colors.muted}>{t('traditional.copyHint')}</AppText>
-          <AppText selectable>{shareText}</AppText>
-        </ScrollView>
-        <Button title={t('common.close', { ns: 'translation' })} variant="outline" onPress={() => setShareText(null)} />
-      </BottomSheet>
+      <ShareTextSheet
+        title={t('traditional.copyTitle')}
+        hint={t('traditional.copyHint')}
+        text={shareText}
+        onClose={() => setShareText(null)}
+      />
     )}
     <BottomSheet visible={!!selected || listing} title={t(selected ? 'traditional.remind' : 'traditional.saved')}
       onClose={() => { if (!busy) close(); }}>

@@ -76,11 +76,6 @@ export function moonMeanTrueLongitude(jdUt: number): number {
   return normalize360(Lp + sum / 1e6);
 }
 
-/** Apparent tropical longitude of the Moon, degrees. */
-export function moonLongitude(jdUt: number): number {
-  return normalize360(moonMeanTrueLongitude(jdUt) + nutationLongitude(centuries(jdUt)));
-}
-
 /** Mean Lahiri ayanamsa, degrees. J2000 reference from Swiss Ephemeris SIDM_LAHIRI. */
 export function lahiriAyanamsa(jdUt: number): number {
   const T = centuries(jdUt);

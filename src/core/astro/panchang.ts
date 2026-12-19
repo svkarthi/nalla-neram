@@ -99,26 +99,6 @@ export const karanaSpans = (from: Date, until: Date) => spansBetween(elongation,
 export const nakshatraSpans = (from: Date, until: Date) => spansBetween(moonAngle, NAKSHATRA_WIDTH, 27, from, until);
 export const yogaSpans = (from: Date, until: Date) => spansBetween(yogaAngle, NAKSHATRA_WIDTH, 27, from, until);
 
-/**
- * The span that covers most of [from, until]. Used to pick the tithi or
- * nakshatra that "belongs" to a daytime.
- */
-export function dominantSpan(spans: Span[], from: Date, until: Date): Span {
-  let best = spans[0];
-  let bestLength = -1;
-  let cursor = from.getTime();
-  for (const span of spans) {
-    const end = Math.min(span.end.getTime(), until.getTime());
-    const length = end - cursor;
-    if (length > bestLength) {
-      best = span;
-      bestLength = length;
-    }
-    cursor = Math.max(cursor, end);
-  }
-  return best;
-}
-
 export const rashiAt = (jd: number): number => Math.floor(siderealSun(jd) / 30) % 12;
 export const moonRashiAt = (jd: number): number => Math.floor(siderealMoon(jd) / 30) % 12;
 

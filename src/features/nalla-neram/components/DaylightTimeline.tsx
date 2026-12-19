@@ -40,8 +40,6 @@ export default function DaylightTimeline({ day, place, nowMs }: Props) {
   const total = end - start;
   if (total <= 0) return null;
 
-  const clock = (ms: number) => formatClock(new Date(ms), place);
-
   const goodIntervals: Interval[] = [
     ...day.goodWindows,
     ...(day.calendarNallaNeram.morning ? [day.calendarNallaNeram.morning] : []),
@@ -132,13 +130,13 @@ export default function DaylightTimeline({ day, place, nowMs }: Props) {
 
       <View style={styles.ticks}>
         <AppText size={11} color={colors.muted}>
-          {clock(start)}
+          {formatClock(start, place)}
         </AppText>
         <AppText size={11} color={colors.muted}>
-          {clock((start + end) / 2)}
+          {formatClock((start + end) / 2, place)}
         </AppText>
         <AppText size={11} color={colors.muted}>
-          {clock(end)}
+          {formatClock(end, place)}
         </AppText>
       </View>
     </Card>
