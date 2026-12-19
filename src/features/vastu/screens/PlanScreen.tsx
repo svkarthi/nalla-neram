@@ -40,6 +40,16 @@ const VERDICT_COLOR: Record<Verdict, string> = {
 };
 const SEVERITY: Verdict[] = ['ideal', 'acceptable', 'neutral', 'avoid'];
 
+function removeOwnedImage(uri: string | null, keepUri?: string | null) {
+  if (!uri || uri === keepUri || !uri.startsWith(Paths.document.uri)) return;
+  try {
+    const file = new File(uri);
+    if (file.exists) file.delete();
+  } catch {
+    // The image may already be gone; replacing it should still succeed.
+  }
+}
+
 export default function PlanScreen() {
   const { t } = useTranslation('vastu');
   const { lang, tr } = useLang();
@@ -77,13 +87,16 @@ export default function PlanScreen() {
       });
       if (!result.canceled && result.assets[0]) {
         const pickedUri = result.assets[0].uri;
+        let nextUri = pickedUri;
         try {
           const dest = new File(Paths.document, `floor-plan-${Date.now()}.jpg`);
-          new File(pickedUri).copy(dest);
-          dispatch(setImage(dest.uri));
+          await new File(pickedUri).copy(dest);
+          nextUri = dest.uri;
         } catch {
-          dispatch(setImage(pickedUri));
+          // Fall back to the picker URI if copying into app storage fails.
         }
+        removeOwnedImage(imageUri, nextUri);
+        dispatch(setImage(nextUri));
       }
     } catch {
       Alert.alert(t('plan.pickFailed'));
@@ -98,11 +111,23 @@ export default function PlanScreen() {
 
   const nudge = (delta: number) => dispatch(setRotation(rotation + delta));
 
+  const changeMode = (next: PlanMode) => {
+    if (next === mode) return;
+    if (Object.keys(placements).length === 0) {
+      dispatch(setMode(next));
+      return;
+    }
+    Alert.alert(t('plan.switchModeConfirm'), t('plan.switchModeConfirmBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('plan.switchModeAction'), style: 'destructive', onPress: () => dispatch(setMode(next)) },
+    ]);
+  };
+
   return (
     <ScrollView contentContainerStyle={[styles.container, { paddingBottom: bottomInset }]}>
       <Segmented<PlanMode>
         value={mode}
-        onChange={(m) => dispatch(setMode(m))}
+        onChange={changeMode}
         options={[
           { value: '16', label: t('plan.mode16') },
           { value: '9', label: t('plan.mode9') },
@@ -126,11 +151,29 @@ export default function PlanScreen() {
       <AppText size={13} color={colors.muted} center>
         {t('plan.tapZone')}
       </AppText>
+      <View style={styles.legend}>
+        {SEVERITY.map((verdict) => (
+          <View key={verdict} style={styles.legendItem}>
+            <View style={[styles.legendDot, { backgroundColor: VERDICT_COLOR[verdict] }]} />
+            <AppText size={12} color={colors.muted}>
+              {t(`report.verdict.${verdict}`)}
+            </AppText>
+          </View>
+        ))}
+      </View>
 
       <View style={styles.row}>
         <Button title={t('plan.pickImage')} onPress={pickImage} style={styles.flex} />
         {imageUri ? (
-          <Button title={t('plan.removeImage')} variant="outline" onPress={() => dispatch(setImage(null))} style={styles.flex} />
+          <Button
+            title={t('plan.removeImage')}
+            variant="outline"
+            onPress={() => {
+              removeOwnedImage(imageUri);
+              dispatch(setImage(null));
+            }}
+            style={styles.flex}
+          />
         ) : null}
       </View>
 
@@ -180,9 +223,15 @@ export default function PlanScreen() {
                 const placedAt = placements[item.id];
                 const here = placedAt === activeZone;
                 const verdict = verdictFor(ROOM_BY_ID[item.id], activeZone);
+                const label = `${tr(item.name)} · ${t(`report.verdict.${verdict}`)}${
+                  here ? ` · ${t('plan.placedHere')}` : placedAt ? ` · ${t('plan.placedElsewhere')}` : ''
+                }`;
                 return (
                   <Pressable
                     accessibilityRole="button"
+                    accessibilityLabel={label}
+                    accessibilityState={{ selected: here }}
+                    accessibilityHint={here ? t('plan.removeRoomHint') : t('plan.placeRoomHint')}
                     onPress={() => {
                       hapticImpact();
                       dispatch(here ? removeRoom(item.id) : placeRoom({ roomId: item.id, zone: activeZone }));
@@ -210,6 +259,7 @@ export default function PlanScreen() {
               <Button
                 title={t('plan.clearZone')}
                 variant="outline"
+                disabled={!Object.values(placements).includes(activeZone)}
                 onPress={() => dispatch(clearZone(activeZone))}
                 style={styles.flex}
               />
@@ -227,6 +277,9 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center' },
   row: { flexDirection: 'row', gap: spacing.sm },
   flex: { flex: 1 },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.sm },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  legendDot: { width: 10, height: 10, borderRadius: 5 },
   rotation: { gap: spacing.sm },
   rotateRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   list: { flexGrow: 0 },
@@ -238,5 +291,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     borderRadius: 12,
   },
-  optionActive: { backgroundColor: '#E8F5E9' },
+  optionActive: { backgroundColor: colors.goodBg },
 });

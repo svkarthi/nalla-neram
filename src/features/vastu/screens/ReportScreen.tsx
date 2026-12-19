@@ -1,8 +1,9 @@
-import { useNavigation } from '@react-navigation/native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useNavigation, type NavigationProp } from '@react-navigation/native';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { useMemo, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import ScoreRing from '@core/components/ScoreRing';
@@ -13,8 +14,11 @@ import { useLang } from '@core/hooks/useLang';
 import { useAppSelector } from '@core/store/hooks';
 import { colors, spacing } from '@core/theme';
 import { hapticSuccess } from '@core/utils/haptics';
+import type { VastuStackParamList, VastuTabParamList } from '../navigation/types';
 import { buildReportHtml } from '../utils/reportHtml';
 import { analyse, gradeFor, type Verdict } from '../utils/scoring';
+
+type Navigation = NavigationProp<VastuStackParamList & VastuTabParamList>;
 
 const VERDICT_COLOR: Record<Verdict, string> = {
   ideal: colors.good,
@@ -26,7 +30,7 @@ const VERDICT_COLOR: Record<Verdict, string> = {
 export default function ReportScreen() {
   const { t } = useTranslation('vastu');
   const { lang, tr } = useLang();
-  const navigation = useNavigation();
+  const navigation = useNavigation<Navigation>();
   const placements = useAppSelector((s) => s.plan.placements);
   const analysis = useMemo(() => analyse(placements), [placements]);
   const [busy, setBusy] = useState(false);
@@ -55,18 +59,29 @@ export default function ReportScreen() {
           icon="floor-plan"
           message={t('report.noData')}
           actionLabel={t('report.goToPlan')}
-          onAction={() => navigation.navigate('Plan' as never)}
+          onAction={() => navigation.navigate('Plan')}
         />
       </View>
     );
   }
 
+  const score = analysis.score;
+  const grade = gradeFor(score);
+  const openRoom = (roomId: keyof typeof ROOM_BY_ID) =>
+    navigation.navigate('RoomDetail', { roomId });
+
   return (
     <ScrollView contentContainerStyle={[styles.container, { paddingBottom: bottomInset }]}>
       <Card style={styles.scoreCard}>
-        <ScoreRing score={analysis.score} />
+        <ScoreRing
+          score={score}
+          accessibilityLabel={t('report.scoreA11y', { score, grade: t(`report.grade.${grade}`) })}
+        />
         <AppText bold size={20} color={colors.primaryDark}>
-          {t(`report.grade.${gradeFor(analysis.score)}`)}
+          {t(`report.grade.${grade}`)}
+        </AppText>
+        <AppText size={13} color={colors.muted} center>
+          {t('report.scoreHint')}
         </AppText>
       </Card>
 
@@ -77,23 +92,38 @@ export default function ReportScreen() {
         const room = ROOM_BY_ID[f.roomId];
         const color = VERDICT_COLOR[f.verdict];
         return (
-          <Card key={f.roomId} style={styles.finding}>
-            <View style={styles.findingHead}>
-              <IconBadge icon={room.icon} size={40} color={color} bg={color + '1A'} />
-              <View style={styles.flex}>
-                <AppText bold>{tr(room.name)}</AppText>
-                <AppText size={13} color={colors.muted}>
-                  {t('report.placedIn', { zone: tr(ZONE_BY_ID[f.zone].name) })}
-                </AppText>
+          <Pressable
+            key={f.roomId}
+            accessibilityRole="button"
+            accessibilityLabel={`${tr(room.name)} · ${t('report.placedIn', { zone: tr(ZONE_BY_ID[f.zone].name) })} · ${t(`report.verdict.${f.verdict}`)}`}
+            accessibilityHint={t('report.openRoomHint')}
+            onPress={() => openRoom(room.id)}
+            style={({ pressed }) => pressed && styles.pressed}
+          >
+            <Card style={styles.finding}>
+              <View style={styles.findingHead}>
+                <IconBadge icon={room.icon} size={40} color={color} bg={color + '1A'} />
+                <View style={styles.flex}>
+                  <AppText bold>{tr(room.name)}</AppText>
+                  <AppText size={13} color={colors.muted}>
+                    {t('report.placedIn', { zone: tr(ZONE_BY_ID[f.zone].name) })}
+                  </AppText>
+                </View>
+                <Chip label={t(`report.verdict.${f.verdict}`)} color={color} style={styles.noMargin} />
+                <MaterialCommunityIcons name="chevron-right" size={20} color={colors.muted} />
               </View>
-              <Chip label={t(`report.verdict.${f.verdict}`)} color={color} style={styles.noMargin} />
-            </View>
-            {f.verdict === 'avoid' || f.verdict === 'neutral' ? (
-              <AppText size={14} color={colors.muted}>
-                {tr(room.remedy)}
-              </AppText>
-            ) : null}
-          </Card>
+              {f.verdict === 'avoid' || f.verdict === 'neutral' ? (
+                <View style={styles.remedy}>
+                  <AppText bold size={13} color={colors.primaryDark}>
+                    {t('guide.remedy')}
+                  </AppText>
+                  <AppText size={14} color={colors.muted}>
+                    {tr(room.remedy)}
+                  </AppText>
+                </View>
+              ) : null}
+            </Card>
+          </Pressable>
         );
       })}
 
@@ -103,9 +133,21 @@ export default function ReportScreen() {
             {t('report.unplaced')}
           </AppText>
           <View style={styles.wrap}>
-            {analysis.unplaced.map((id) => (
-              <Chip key={id} label={tr(ROOM_BY_ID[id].name)} color={colors.neutral} />
-            ))}
+            {analysis.unplaced.map((id) => {
+              const room = ROOM_BY_ID[id];
+              return (
+                <Pressable
+                  key={id}
+                  accessibilityRole="button"
+                  accessibilityLabel={tr(room.name)}
+                  accessibilityHint={t('report.openRoomHint')}
+                  onPress={() => openRoom(id)}
+                  style={({ pressed }) => pressed && styles.pressed}
+                >
+                  <Chip label={tr(room.name)} color={colors.neutral} />
+                </Pressable>
+              );
+            })}
           </View>
         </>
       ) : null}
@@ -124,7 +166,9 @@ const styles = StyleSheet.create({
   scoreCard: { alignItems: 'center', gap: spacing.sm },
   finding: { gap: spacing.sm },
   findingHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  remedy: { gap: 2 },
   flex: { flex: 1 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap' },
   noMargin: { marginRight: 0, marginBottom: 0 },
+  pressed: { opacity: 0.75 },
 });

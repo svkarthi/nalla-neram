@@ -25,7 +25,7 @@ type Result = {
  * location permission, gives true north and works at any tilt) and falls back
  * to the raw magnetometer, corrected by `declination`, when that is unavailable.
  */
-export function useHeading(enabled: boolean, declination: number): Result {
+export function useHeading(enabled: boolean, declination: number, retryKey = 0): Result {
   const [raw, setRaw] = useState<number | null>(null);
   const [source, setSource] = useState<HeadingSource | null>(null);
   const [accuracy, setAccuracy] = useState<number | null>(null);
@@ -36,6 +36,7 @@ export function useHeading(enabled: boolean, declination: number): Result {
     if (!enabled) return;
     let cancelled = false;
     let remove: (() => void) | undefined;
+    smoothed.current = null;
 
     const push = (degrees: number, alpha: number) => {
       smoothed.current = smoothHeading(smoothed.current, degrees, alpha);
@@ -94,7 +95,7 @@ export function useHeading(enabled: boolean, declination: number): Result {
       remove?.();
       smoothed.current = null;
     };
-  }, [enabled]);
+  }, [enabled, retryKey]);
 
   return {
     heading: raw === null ? null : source === 'magnetometer' ? normalizeDegrees(raw + declination) : normalizeDegrees(raw),

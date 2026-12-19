@@ -124,15 +124,19 @@ type ButtonProps = {
   icon?: IconName;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
+  accessibilityLabel?: string;
+  accessibilityHint?: string;
 };
 
-export function Button({ title, onPress, variant = 'primary', icon, disabled, style }: ButtonProps) {
+export function Button({ title, onPress, variant = 'primary', icon, disabled, style, accessibilityLabel, accessibilityHint }: ButtonProps) {
   const filled = variant !== 'outline';
   const tint = variant === 'danger' ? colors.bad : colors.primary;
   const fg = filled ? '#fff' : tint;
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
@@ -342,24 +346,34 @@ export function Segmented<T extends string>({ options, value, onChange }: Segmen
   );
 }
 
-type StepperProps = { label: string; onPrev: () => void; onNext: () => void; onReset?: () => void; resetLabel?: string };
+type StepperProps = {
+  label: string;
+  onPrev: () => void;
+  onNext: () => void;
+  prevDisabled?: boolean;
+  nextDisabled?: boolean;
+  onReset?: () => void;
+  resetLabel?: string;
+};
 
 /** ‹ label › control for stepping through days or months. */
-export function Stepper({ label, onPrev, onNext, onReset, resetLabel }: StepperProps) {
+export function Stepper({ label, onPrev, onNext, prevDisabled = false, nextDisabled = false, onReset, resetLabel }: StepperProps) {
   const { t } = useTranslation();
   return (
     <View style={styles.stepper}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('common.previous')}
+        accessibilityState={{ disabled: prevDisabled }}
+        disabled={prevDisabled}
         onPress={() => {
           hapticTap();
           onPrev();
         }}
         hitSlop={10}
-        style={({ pressed }) => [styles.stepButton, pressed && { opacity: 0.6 }]}
+        style={({ pressed }) => [styles.stepButton, prevDisabled && styles.stepButtonDisabled, pressed && !prevDisabled && { opacity: 0.6 }]}
       >
-        <MaterialCommunityIcons name="chevron-left" size={26} color={colors.primary} />
+        <MaterialCommunityIcons name="chevron-left" size={26} color={prevDisabled ? colors.muted : colors.primary} />
       </Pressable>
       <Pressable
         accessibilityRole={onReset ? 'button' : undefined}
@@ -384,14 +398,16 @@ export function Stepper({ label, onPrev, onNext, onReset, resetLabel }: StepperP
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('common.next')}
+        accessibilityState={{ disabled: nextDisabled }}
+        disabled={nextDisabled}
         onPress={() => {
           hapticTap();
           onNext();
         }}
         hitSlop={10}
-        style={({ pressed }) => [styles.stepButton, pressed && { opacity: 0.6 }]}
+        style={({ pressed }) => [styles.stepButton, nextDisabled && styles.stepButtonDisabled, pressed && !nextDisabled && { opacity: 0.6 }]}
       >
-        <MaterialCommunityIcons name="chevron-right" size={26} color={colors.primary} />
+        <MaterialCommunityIcons name="chevron-right" size={26} color={nextDisabled ? colors.muted : colors.primary} />
       </Pressable>
     </View>
   );
@@ -417,6 +433,7 @@ const styles = StyleSheet.create({
     ...shadows.card,
   },
   stepButton: { paddingHorizontal: spacing.sm + 2, paddingVertical: spacing.sm },
+  stepButtonDisabled: { opacity: 0.55 },
   stepLabel: { flex: 1, alignItems: 'center', paddingVertical: 4 },
   button: {
     minHeight: 44,

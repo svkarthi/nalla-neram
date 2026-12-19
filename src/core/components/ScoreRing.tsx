@@ -17,6 +17,8 @@ type Props = {
   color?: string;
   /** Optional center label override (e.g. `"8/10"`). Defaults to `String(score)`. */
   label?: string;
+  /** Optional screen-reader summary for the whole ring. */
+  accessibilityLabel?: string;
 };
 
 export function scoreColor(percent: number): string {
@@ -26,7 +28,7 @@ export function scoreColor(percent: number): string {
 }
 
 /** Animated circular score ring shared by Vastu Report and 10 Porutham. */
-export default function ScoreRing({ score, max = 100, size = 140, color, label }: Props) {
+export default function ScoreRing({ score, max = 100, size = 140, color, label, accessibilityLabel }: Props) {
   const stroke = Math.max(9, Math.round(size * 0.085));
   const r = (size - stroke) / 2;
   const circumference = 2 * Math.PI * r;
@@ -50,7 +52,12 @@ export default function ScoreRing({ score, max = 100, size = 140, color, label }
   const textSize = text.length > 3 ? Math.round(size * 0.21) : Math.round(size * 0.26);
 
   return (
-    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+    <View
+      accessible={Boolean(accessibilityLabel)}
+      accessibilityRole={accessibilityLabel ? 'image' : undefined}
+      accessibilityLabel={accessibilityLabel}
+      style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}
+    >
       <Svg width={size} height={size} style={{ position: 'absolute' }}>
         <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.border} strokeWidth={stroke} fill="none" />
         <AnimatedCircle

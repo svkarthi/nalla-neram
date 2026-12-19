@@ -1,6 +1,6 @@
 import { useIsFocused } from '@react-navigation/native';
-import { useState } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { AppState, FlatList, Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import CompassDial from '../components/CompassDial';
@@ -36,13 +36,26 @@ export default function CompassScreen() {
   const bottomInset = useBottomInset();
   const voice = useAppSelector((s) => s.settings.voice);
   const { declination, history } = useAppSelector((s) => s.compass);
-  const { heading, available, source, accuracy } = useHeading(focused, declination);
+  const [retryKey, setRetryKey] = useState(0);
+  const { heading, available, source, accuracy } = useHeading(focused, declination, retryKey);
   const [message, setMessage] = useState<string | null>(null);
   const [assignOpen, setAssignOpen] = useState(false);
+
+  const retry = () => setRetryKey((key) => key + 1);
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') setRetryKey((key) => key + 1);
+    });
+    return () => sub.remove();
+  }, []);
 
   const dial = Math.min(width - spacing.md * 2, 320);
   const zone = heading === null ? null : zoneForHeading(heading);
   const cardinal = heading === null ? null : cardinalOf(heading);
+  const dialLabel = heading === null || zone === null
+    ? t('compass.calibrating')
+    : t('compass.dialLabel', { zone: tr(zone.name), deg: Math.round(heading) });
 
   const lock = (at: number) => {
     if (heading === null || zone === null) return;
@@ -67,13 +80,33 @@ export default function CompassScreen() {
   return (
     <ScrollView contentContainerStyle={[styles.container, { paddingBottom: bottomInset }]}>
       {available === false ? (
-        <Card>
+        <Card style={styles.stack}>
           <AppText color={colors.bad}>{t('compass.unavailable')}</AppText>
+          <View style={styles.row}>
+            <Button title={t('compass.retry')} icon="refresh" variant="outline" onPress={retry} style={styles.flex} />
+            <Button
+              title={t('compass.openSettings')}
+              icon="cog-outline"
+              variant="outline"
+              onPress={() => void Linking.openSettings()}
+              style={styles.flex}
+            />
+          </View>
         </Card>
       ) : (
         <>
           <View style={styles.center}>
-            <CompassDial size={dial} heading={heading ?? 0} lang={lang} />
+            <View accessible accessibilityRole="image" accessibilityLabel={dialLabel}>
+              <CompassDial size={dial} heading={heading ?? 0} lang={lang} />
+            </View>
+            <AppText size={12} color={colors.muted} center>
+              {t('compass.holdFlat')}
+            </AppText>
+            {accuracy !== null && accuracy <= 1 ? (
+              <AppText size={13} color={colors.bad} accessibilityLiveRegion="polite" center>
+                {t('compass.lowAccuracy')}
+              </AppText>
+            ) : null}
           </View>
 
           <Card style={styles.center}>
@@ -87,6 +120,28 @@ export default function CompassScreen() {
               {heading === null ? '' : t('common.degrees', { value: Math.round(heading) })}
             </AppText>
           </Card>
+
+          {source === 'magnetometer' ? (
+            <Card variant="tinted" style={styles.stack}>
+              <SectionHeader icon="crosshairs-gps" title={t('compass.fallbackTitle')} />
+              <AppText size={13} color={colors.muted}>
+                {t('compass.fallback')}
+              </AppText>
+              <AppText size={13} color={colors.muted}>
+                {t('compass.calibrate')}
+              </AppText>
+              <View style={styles.row}>
+                <Button title={t('compass.retry')} icon="refresh" variant="outline" onPress={retry} style={styles.flex} />
+                <Button
+                  title={t('compass.openSettings')}
+                  icon="cog-outline"
+                  variant="outline"
+                  onPress={() => void Linking.openSettings()}
+                  style={styles.flex}
+                />
+              </View>
+            </Card>
+          ) : null}
 
           {cardinal ? (
             <Card variant="tinted" style={styles.declination}>
@@ -118,13 +173,8 @@ export default function CompassScreen() {
           />
 
           {message ? (
-            <AppText size={14} color={colors.good}>
+            <AppText size={14} color={colors.good} accessibilityLiveRegion="polite">
               {message}
-            </AppText>
-          ) : null}
-          {accuracy !== null && accuracy <= 1 ? (
-            <AppText size={13} color={colors.bad}>
-              {t('compass.lowAccuracy')}
             </AppText>
           ) : null}
         </>
@@ -154,9 +204,6 @@ export default function CompassScreen() {
             </View>
             <AppText size={12} color={colors.muted}>
               {t('compass.declinationHint')}
-            </AppText>
-            <AppText size={13} color={colors.ok}>
-              {t('compass.fallback')}
             </AppText>
             <AppText size={13} color={colors.muted}>
               {t('compass.calibrate')}
@@ -205,6 +252,7 @@ export default function CompassScreen() {
               renderItem={({ item }) => (
                 <Pressable
                   accessibilityRole="button"
+                  accessibilityLabel={`${tr(item.name)} · ${tr(zone.name)}`}
                   onPress={() => {
                     hapticSuccess();
                     dispatch(placeRoom({ roomId: item.id, zone: zone.id }));
@@ -230,7 +278,8 @@ export default function CompassScreen() {
 
 const styles = StyleSheet.create({
   container: { padding: spacing.md, gap: spacing.md, backgroundColor: colors.bg },
-  center: { alignItems: 'center' },
+  center: { alignItems: 'center', gap: spacing.xs },
+  stack: { gap: spacing.sm },
   row: { flexDirection: 'row', gap: spacing.sm },
   flex: { flex: 1 },
   declination: { gap: spacing.sm },

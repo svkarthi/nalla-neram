@@ -1,3 +1,4 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import {
@@ -9,6 +10,7 @@ import {
 } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import { useTranslation } from 'react-i18next';
 
 import { GRID_9, ZONE_BY_ID, ZONES, type ZoneId } from '../data/zones';
 import type { Lang } from '@core/i18n';
@@ -50,10 +52,13 @@ export default function ZoneMap({
   interactive = false,
   onRotateBy,
 }: Props) {
+  const { t } = useTranslation('vastu');
   const cx = size / 2;
   const cy = size / 2;
   const outer = size / 2 - 2;
   const inner = outer * 0.17;
+  const zoneLabel = (id: ZoneId) =>
+    `${ZONE_BY_ID[id].name[lang]}${labels[id] ? ` · ${labels[id]}` : ''}`;
 
   const scale = useSharedValue(1);
   const savedScale = useSharedValue(1);
@@ -189,6 +194,8 @@ export default function ZoneMap({
                     fill={fills[z.id] ?? EMPTY_FILL}
                     stroke={colors.primary}
                     strokeWidth={1}
+                    accessible={Boolean(onPressZone)}
+                    accessibilityLabel={onPressZone ? `${zoneLabel(z.id)}. ${t('plan.zoneHint')}` : undefined}
                     onPress={onPressZone ? () => { hapticTap(); onPressZone(z.id); } : undefined}
                   />
                 ))}
@@ -199,6 +206,8 @@ export default function ZoneMap({
                   fill={fills.C ?? EMPTY_FILL}
                   stroke={colors.primary}
                   strokeWidth={1}
+                  accessible={Boolean(onPressZone)}
+                  accessibilityLabel={onPressZone ? `${zoneLabel('C')}. ${t('plan.zoneHint')}` : undefined}
                   onPress={onPressZone ? () => { hapticTap(); onPressZone('C'); } : undefined}
                 />
               </>
@@ -214,6 +223,8 @@ export default function ZoneMap({
                     fill={fills[id] ?? EMPTY_FILL}
                     stroke={colors.primary}
                     strokeWidth={1}
+                    accessible={Boolean(onPressZone)}
+                    accessibilityLabel={onPressZone ? `${zoneLabel(id)}. ${t('plan.zoneHint')}` : undefined}
                     onPress={onPressZone ? () => { hapticTap(); onPressZone(id); } : undefined}
                   />
                 )),
@@ -247,7 +258,15 @@ export default function ZoneMap({
         </Animated.View>
       </Animated.View>
       {interactive && zoomed ? (
-        <Pressable accessibilityRole="button" onPress={resetZoom} style={styles.resetPill}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('plan.resetZoom')}
+          accessibilityHint={t('plan.resetZoomHint')}
+          hitSlop={6}
+          onPress={resetZoom}
+          style={({ pressed }) => [styles.resetPill, pressed && { opacity: 0.75 }]}
+        >
+          <MaterialCommunityIcons name="refresh" size={16} color="#fff" />
           <AppText size={11} bold color="#fff">
             1×
           </AppText>
@@ -267,9 +286,14 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: 8,
     bottom: 8,
+    minWidth: 44,
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
     backgroundColor: colors.heroBg,
     paddingHorizontal: 10,
-    paddingVertical: 3,
     borderRadius: 999,
   },
 });

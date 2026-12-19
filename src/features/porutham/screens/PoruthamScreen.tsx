@@ -7,8 +7,9 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { NAKSHATRAS, RASHIS } from '@core/astro/names';
 import BottomSheet from '@core/components/BottomSheet';
 import ScoreRing from '@core/components/ScoreRing';
-import { AppText, Button, Card, Chip, IconBadge, Segmented, SectionHeader, useBottomInset, type IconName } from '@core/components/ui';
+import { AppText, Button, Card, Chip, EmptyState, IconBadge, Segmented, SectionHeader, useBottomInset, type IconName } from '@core/components/ui';
 import { useLang } from '@core/hooks/useLang';
+import { useAppSelector } from '@core/store/hooks';
 import { colors, spacing } from '@core/theme';
 import { hapticTap } from '@core/utils/haptics';
 import { useMemo, useState } from 'react';
@@ -38,6 +39,7 @@ function PersonPicker({
   rashi,
   onSelectNakshatra,
   onSelectRashi,
+  onUseProfile,
 }: {
   title: string;
   icon: IconName;
@@ -47,22 +49,28 @@ function PersonPicker({
   rashi: number;
   onSelectNakshatra: (n: number) => void;
   onSelectRashi: (r: number) => void;
+  onUseProfile?: () => void;
 }) {
   const { t } = useTranslation('porutham');
   const { tr } = useLang();
   const [open, setOpen] = useState(false);
   const possibleRashis = nakshatra < 0 ? [] : rashisForNakshatra(nakshatra);
+  const current = nakshatra < 0
+    ? t('chooseStar')
+    : `${tr(NAKSHATRAS[nakshatra])} · ${rashi < 0 ? tr(labels.chooseRasi) : tr(RASHIS[rashi])}`;
 
   return (
     <>
       <Card style={styles.gap}>
         <Pressable
           accessibilityRole="button"
+          accessibilityLabel={`${title}: ${current}`}
+          accessibilityHint={t('changeStarHint')}
           onPress={() => {
             hapticTap();
             setOpen(true);
           }}
-          style={({ pressed }) => [styles.row, pressed && { opacity: 0.78 }]}
+          style={({ pressed }) => [styles.row, styles.pickerTrigger, pressed && { opacity: 0.78 }]}
         >
           <IconBadge icon={icon} color={tint} bg={tintBg} size={42} />
           <View style={styles.flex}>
@@ -70,7 +78,7 @@ function PersonPicker({
               {title}
             </AppText>
             <AppText size={13} color={colors.muted}>
-              {nakshatra < 0 ? t('chooseStar') : `${tr(NAKSHATRAS[nakshatra])} · ${rashi < 0 ? tr(labels.chooseRasi) : tr(RASHIS[rashi])}`}
+              {current}
             </AppText>
           </View>
           <MaterialCommunityIcons name="chevron-right" size={22} color={tint} />
@@ -81,12 +89,15 @@ function PersonPicker({
             <AppText size={11} bold color={colors.muted}>
               {t('rashi')}:
             </AppText>
-            <View style={styles.wrap}>
+            <View style={styles.rashiList}>
               {possibleRashis.map((r) => (
                 <Pressable
                   key={r}
                   accessibilityRole="button"
+                  accessibilityLabel={tr(RASHIS[r])}
                   accessibilityState={{ selected: rashi === r }}
+                  hitSlop={6}
+                  style={styles.rashiOption}
                   onPress={() => {
                     hapticTap();
                     onSelectRashi(r);
@@ -95,13 +106,29 @@ function PersonPicker({
                   <Chip
                     label={tr(RASHIS[r])}
                     color={rashi === r ? tint : colors.neutral}
-                    style={rashi === r ? { backgroundColor: tint, borderColor: tint } : undefined}
+                    style={[styles.rashiChip, rashi === r && { backgroundColor: tint, borderColor: tint }]}
                     textStyle={rashi === r ? styles.chipOnText : undefined}
                   />
                 </Pressable>
               ))}
             </View>
           </View>
+        ) : null}
+
+        {onUseProfile ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${title}: ${t('useProfile')}`}
+            hitSlop={6}
+            onPress={() => {
+              hapticTap();
+              onUseProfile();
+            }}
+            style={({ pressed }) => [styles.profileUse, pressed && { opacity: 0.72 }]}
+          >
+            <MaterialCommunityIcons name="account-check-outline" size={16} color={tint} />
+            <AppText size={12} bold color={tint}>{t('useProfile')}</AppText>
+          </Pressable>
         ) : null}
       </Card>
 
@@ -118,6 +145,7 @@ function PersonPicker({
               <Pressable
                 key={i}
                 accessibilityRole="button"
+                accessibilityLabel={tr(n)}
                 accessibilityState={{ selected: active }}
                 onPress={() => {
                   hapticTap();
@@ -154,8 +182,12 @@ export default function PoruthamScreen({ route }: { route?: RouteProp<RootStackP
   const [groomNak, setGroomNak] = useState(-1);
   const [groomRashi, setGroomRashi] = useState(-1);
 
+  const savedNak = useAppSelector(s => s.profile.birthNakshatra);
+  const savedRashi = useAppSelector(s => s.profile.birthRashi);
+  const savedProfile = savedNak !== null && savedRashi !== null ? { nakshatra: savedNak, rashi: savedRashi } : null;
   const [checked, setChecked] = useState(false);
   const [shareText, setShareText] = useState<string | null>(null);
+  const [shareKind, setShareKind] = useState<'porutham' | 'muhurtham'>('porutham');
   const entry = route?.params;
   const weddingEntryKey = entry
     ? `${route?.key}/${entry.venueId}/${entry.weddingDate.y}-${entry.weddingDate.m}-${entry.weddingDate.d}`
@@ -180,6 +212,30 @@ export default function PoruthamScreen({ route }: { route?: RouteProp<RootStackP
     setChecked(false);
     set(value);
   };
+  const applyProfile = (setNak: (value: number) => void, setRashi: (value: number) => void) => () => {
+    if (!savedProfile) return;
+    setChecked(false);
+    setNak(savedProfile.nakshatra);
+    setRashi(savedProfile.rashi);
+  };
+  const swapPeople = () => {
+    hapticTap();
+    setBrideNak(groomNak);
+    setBrideRashi(groomRashi);
+    setGroomNak(brideNak);
+    setGroomRashi(brideRashi);
+  };
+  const clearPeople = () => {
+    hapticTap();
+    setChecked(false);
+    setShareText(null);
+    setBrideNak(-1);
+    setBrideRashi(-1);
+    setGroomNak(-1);
+    setGroomRashi(-1);
+  };
+  const missingInput = brideNak < 0 || brideRashi < 0 || groomNak < 0 || groomRashi < 0;
+  const hasSelection = brideNak >= 0 || brideRashi >= 0 || groomNak >= 0 || groomRashi >= 0;
   const result = useMemo(
     () => checked ? evaluatePorutham(brideNak, brideRashi, groomNak, groomRashi) : null,
     [checked, brideNak, brideRashi, groomNak, groomRashi],
@@ -192,6 +248,15 @@ export default function PoruthamScreen({ route }: { route?: RouteProp<RootStackP
         ? colors.ok
         : colors.bad;
 
+  const shareMessage = async (message: string, kind: 'porutham' | 'muhurtham' = 'porutham') => {
+    try {
+      await Share.share({ message });
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') return;
+      setShareKind(kind);
+      setShareText(message);
+    }
+  };
   const shareResult = async () => {
     if (!result) return;
     const lines = [
@@ -201,16 +266,10 @@ export default function PoruthamScreen({ route }: { route?: RouteProp<RootStackP
       `✨ ${t('score', { score: result.score })} — ${t(`verdict.${result.verdict}`)}`,
       '',
       ...result.items.map(
-        (i) => `${i.status === 'good' ? '✅' : i.status === 'moderate' ? '⚠️' : '❌'} ${tr(PORUTHAM_NAMES[i.id])}: ${t(`status.${i.status}`)}`,
+        (i) => `${i.status === 'good' ? '✅' : i.status === 'moderate' ? '⚠️' : '❌'} ${tr(PORUTHAM_NAMES[i.id])}${i.critical ? ' ★' : ''}: ${t(`status.${i.status}`)}`,
       ),
     ];
-    const message = lines.join('\n');
-    try {
-      await Share.share({ message });
-    } catch (error) {
-      if (error instanceof Error && error.name === 'AbortError') return;
-      setShareText(message);
-    }
+    await shareMessage(lines.join('\n'));
   };
 
   const [person, setPerson] = useState<'bride' | 'groom'>('bride');
@@ -224,6 +283,7 @@ export default function PoruthamScreen({ route }: { route?: RouteProp<RootStackP
         rashi={brideRashi}
         onSelectNakshatra={change(setBrideNak)}
         onSelectRashi={change(setBrideRashi)}
+        onUseProfile={savedProfile ? applyProfile(setBrideNak, setBrideRashi) : undefined}
       />
   );
   const groomPicker = (
@@ -236,9 +296,33 @@ export default function PoruthamScreen({ route }: { route?: RouteProp<RootStackP
         rashi={groomRashi}
         onSelectNakshatra={change(setGroomNak)}
         onSelectRashi={change(setGroomRashi)}
+        onUseProfile={savedProfile ? applyProfile(setGroomNak, setGroomRashi) : undefined}
       />
   );
-  const pickers = <>{bridePicker}{groomPicker}</>;
+  const pickers = <>
+    {bridePicker}
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t('swap')}
+      onPress={swapPeople}
+      style={({ pressed }) => [styles.swapRow, pressed && { opacity: 0.7 }]}
+    >
+      <MaterialCommunityIcons name="swap-vertical" size={18} color={colors.primary} />
+      <AppText size={12} bold color={colors.primary}>{t('swap')}</AppText>
+    </Pressable>
+    {groomPicker}
+  </>;
+  const clearAction = hasSelection ? (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t('clear')}
+      onPress={clearPeople}
+      style={({ pressed }) => [styles.clearAction, pressed && { opacity: 0.7 }]}
+    >
+      <MaterialCommunityIcons name="close-circle-outline" size={16} color={colors.muted} />
+      <AppText size={12} bold color={colors.muted}>{t('clear')}</AppText>
+    </Pressable>
+  ) : null;
 
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.container, { paddingBottom: bottomInset }]}>
@@ -249,7 +333,7 @@ export default function PoruthamScreen({ route }: { route?: RouteProp<RootStackP
         { value: 'match', label: tr(labels.match) }, { value: 'lookup', label: tr(labels.lookup) }, { value: 'wedding', label: tr(labels.wedding) },
       ]} />
       {tab === 'wedding' ? (
-        <WeddingPlanner key={weddingEntryKey} draft={draft} manual={{
+        <WeddingPlanner key={weddingEntryKey} draft={draft} onShare={message => shareMessage(message, 'muhurtham')} manual={{
           bride: { nakshatra: brideNak, rashi: brideRashi },
           groom: { nakshatra: groomNak, rashi: groomRashi },
         }}>{pickers}</WeddingPlanner>
@@ -259,6 +343,7 @@ export default function PoruthamScreen({ route }: { route?: RouteProp<RootStackP
           { value: 'bride', label: t('bride') }, { value: 'groom', label: t('groom') },
         ]} />
         {person === 'bride' ? bridePicker : groomPicker}
+        {clearAction}
         <MatchingResults person={person} nakshatra={person === 'bride' ? brideNak : groomNak}
           rashi={person === 'bride' ? brideRashi : groomRashi} onSelect={(star, sign) => {
             if (person === 'bride') { setGroomNak(star); setGroomRashi(sign); }
@@ -272,8 +357,12 @@ export default function PoruthamScreen({ route }: { route?: RouteProp<RootStackP
       </AppText>
 
       {pickers}
+      {clearAction}
       {!result ? (
-        <Button title={t('check')} disabled={brideNak < 0 || groomNak < 0 || brideRashi < 0 || groomRashi < 0} onPress={() => setChecked(true)} />
+        <>
+          <Button title={t('check')} disabled={missingInput} onPress={() => setChecked(true)} />
+          {missingInput ? <AppText size={12} color={colors.muted} center>{t('checkHint')}</AppText> : null}
+        </>
       ) : (
         <>
           <Card style={[styles.center, { borderColor: verdictColor, borderWidth: 1.5, backgroundColor: verdictColor + '0D' }]}>
@@ -299,6 +388,7 @@ export default function PoruthamScreen({ route }: { route?: RouteProp<RootStackP
 
           <Button title={tr(labels.search)} variant="outline" onPress={() => { draft.setMode('basic'); setTab('wedding'); }} />
           <SectionHeader icon="format-list-checks" title={t('breakdown')} color="#AD1457" bg="#FCE4EC" />
+          <AppText size={12} color={colors.muted}>{t('breakdownHint')}</AppText>
           <Card style={styles.gap}>
             {result.items.map((item) => {
               const color = STATUS_COLOR[item.status];
@@ -321,7 +411,7 @@ export default function PoruthamScreen({ route }: { route?: RouteProp<RootStackP
       </AppText>
       </>}
       {shareText !== null && (
-        <BottomSheet visible title={t('shareCopyTitle')} onClose={() => setShareText(null)}>
+        <BottomSheet visible title={t(shareKind === 'muhurtham' ? 'shareCopyMuhurthamTitle' : 'shareCopyTitle')} onClose={() => setShareText(null)}>
           <ScrollView contentContainerStyle={styles.gap}>
             <AppText size={13} color={colors.muted}>{t('shareCopyHint')}</AppText>
             <AppText selectable>{shareText}</AppText>
@@ -340,23 +430,47 @@ function MatchingResults({ person, nakshatra, rashi, onSelect }: {
   const { tr } = useLang();
   const matches = useMemo(() => nakshatra < 0 || rashi < 0 ? [] : findMatchingStars(person, nakshatra, rashi),
     [person, nakshatra, rashi]);
+  if (nakshatra < 0) return <EmptyState icon="star-outline" message={t('lookupEmptyStar')} />;
+  if (rashi < 0) return <EmptyState icon="star-outline" message={t('lookupEmptyRasi')} />;
   const groups = (['excellent', 'good', 'caution', 'avoid'] as const)
     .map(verdict => ({ verdict, rows: matches.filter(match => match.result.verdict === verdict) }))
     .filter(group => group.rows.length > 0);
-  return groups.map(({ verdict, rows }, index) => {
-    return <ExpandableSection key={`${person}-${nakshatra}-${rashi}-${verdict}`}
-      title={t(`verdict.${verdict}`) + ' (' + rows.length + ')'} defaultOpen={index === 0}>
-      <Card style={styles.gap}>
-        {rows.map(({ star, sign, result }) => {
-          const flags = result.items.filter(item => (item.id === 'rajju' || item.id === 'vedhai') && item.status === 'bad');
-          return <Pressable key={star + '-' + sign} accessibilityRole="button" onPress={() => onSelect(star, sign)} style={styles.matchRow}>
-            <AppText bold>{tr(NAKSHATRAS[star])} · {tr(RASHIS[sign])} · {result.score}/10</AppText>
-            {flags.length > 0 && <AppText size={12} color={colors.bad}>{flags.map(item => tr(PORUTHAM_NAMES[item.id])).join(' · ')}</AppText>}
-          </Pressable>;
-        })}
-      </Card>
-    </ExpandableSection>;
-  });
+  return <>
+    <AppText size={13} bold color={colors.primaryDark}>
+      {t(person === 'bride' ? 'matchForBride' : 'matchForGroom', {
+        star: tr(NAKSHATRAS[nakshatra]),
+        rashi: tr(RASHIS[rashi]),
+      })}
+    </AppText>
+    {groups.map(({ verdict, rows }, index) => (
+      <ExpandableSection key={`${person}-${nakshatra}-${rashi}-${verdict}`}
+        title={t(`verdict.${verdict}`) + ' (' + rows.length + ')'} defaultOpen={index === 0}>
+        <Card style={styles.gap}>
+          {rows.map(({ star, sign, result }) => {
+            const flags = result.items.filter(item => (item.id === 'rajju' || item.id === 'vedhai') && item.status === 'bad');
+            const flagText = flags.map(item => tr(PORUTHAM_NAMES[item.id])).join(' · ');
+            return (
+              <Pressable
+                key={star + '-' + sign}
+                accessibilityRole="button"
+                accessibilityLabel={`${tr(NAKSHATRAS[star])} · ${tr(RASHIS[sign])} · ${result.score}/10${flagText ? ' · ' + flagText : ''}`}
+                accessibilityHint={t('matchRowHint')}
+                onPress={() => onSelect(star, sign)}
+                style={({ pressed }) => [styles.matchRow, pressed && { opacity: 0.72 }]}
+              >
+                <View style={styles.matchInfo}>
+                  <AppText bold>{tr(NAKSHATRAS[star])} · {tr(RASHIS[sign])}</AppText>
+                  {flags.length > 0 && <AppText size={12} color={colors.bad}>{flagText}</AppText>}
+                </View>
+                <AppText bold size={14} color={colors.primaryDark}>{result.score}/10</AppText>
+                <MaterialCommunityIcons name="chevron-right" size={20} color={colors.muted} />
+              </Pressable>
+            );
+          })}
+        </Card>
+      </ExpandableSection>
+    ))}
+  </>;
 }
 
 const styles = StyleSheet.create({
@@ -366,13 +480,35 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   rashiRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingTop: 2 },
   flex: { flex: 1 },
-  wrap: { flexDirection: 'row', flexWrap: 'wrap', flex: 1 },
+  pickerTrigger: { minHeight: 44 },
+  rashiList: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 },
+  rashiOption: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 2 },
+  rashiChip: { marginRight: 0, marginBottom: 0, paddingVertical: 6, paddingHorizontal: 12 },
+  profileUse: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, alignSelf: 'flex-start', paddingRight: 8 },
+  swapRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    minHeight: 44,
+    alignSelf: 'center',
+    paddingHorizontal: spacing.md,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
+  },
+  clearAction: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 44, alignSelf: 'center', paddingHorizontal: spacing.sm },
   chipOnText: { color: '#fff' },
   noMargin: { marginRight: 0, marginBottom: 0 },
-  matchRow: { minHeight: 44, justifyContent: 'center', paddingVertical: 4 },
+  matchRow: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: 6 },
+  matchInfo: { flex: 1, gap: 2 },
   sheetGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingBottom: spacing.xs },
   starCell: {
     width: '31%',
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
     paddingVertical: 8,
     paddingHorizontal: 6,
     borderRadius: 10,

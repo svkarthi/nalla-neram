@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Alert, Share } from 'react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { Alert, Linking, Share } from 'react-native';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 
@@ -11,16 +11,19 @@ import { daySummary } from '../src/core/astro/panchang';
 import { nearestPlace, placeById } from '../src/core/astro/places';
 import { specialDays, type SpecialId } from '../src/core/astro/specialDays';
 import ObservanceIcon, { primaryObservance } from '../src/core/components/ObservanceIcon';
-import profile from '../src/core/store/profileSlice';
+import profile, { setBirthNakshatra, setBirthRashi } from '../src/core/store/profileSlice';
 import * as nowHook from '../src/core/hooks/useNow';
 import * as weddingEngine from '../src/features/porutham/muhurtham';
 import settings, { setPlannerView } from '../src/core/store/settingsSlice';
 import compass from '../src/features/vastu/store/compassSlice';
-import plan from '../src/features/vastu/store/planSlice';
+import plan, { placeRoom } from '../src/features/vastu/store/planSlice';
 import { computeBirthStar } from '../src/features/birth-star/logic';
 import * as reminderUtils from '../src/core/utils/reminders';
 import { ManaiyadiScreen, VastuDaysScreen } from '../src/features/vastu/screens/TraditionalTools';
-import { ROOMS } from '../src/features/vastu/data/rooms';
+import PlanScreen from '../src/features/vastu/screens/PlanScreen';
+import { ROOMS, ROOM_BY_ID } from '../src/features/vastu/data/rooms';
+import { analyse } from '../src/features/vastu/utils/scoring';
+import { buildReportHtml } from '../src/features/vastu/utils/reportHtml';
 import BirthStarScreen from '../src/features/birth-star/screens/BirthStarScreen';
 import NallaNaalScreen from '../src/features/nalla-naal/screens/NallaNaalScreen';
 import NallaNeramScreen from '../src/features/nalla-neram/screens/NallaNeramScreen';
@@ -93,15 +96,27 @@ describe('new feature screens', () => {
     const store = makeStore();
     const permission = jest.spyOn(reminderUtils, 'allowReminders').mockResolvedValue(false);
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    const openSettings = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined);
     try {
       await render(<Provider store={store}><VastuDaysScreen /></Provider>);
       await fireEvent.press(screen.getAllByText('நினைவூட்டு').at(-1)!);
       await fireEvent.press(screen.getByText(/ஒரு மணி நேரம் முன்பு ·/));
       expect(store.getState().settings.vastuReminders).toEqual([]);
-      expect(alert).toHaveBeenCalledWith(i18n.t('settings.alertError'));
+      expect(alert).toHaveBeenCalledWith(
+        i18n.t('traditional.permissionTitle', { ns: 'vastu' }),
+        i18n.t('traditional.permissionMessage', { ns: 'vastu' }),
+        expect.any(Array),
+      );
+      const actions = alert.mock.calls[0][2] as { text: string; onPress?: () => void }[];
+      expect(actions.map((action) => action.text)).toContain(i18n.t('traditional.openSettings', { ns: 'vastu' }));
+      await act(async () => {
+        actions.find((action) => action.text === i18n.t('traditional.openSettings', { ns: 'vastu' }))?.onPress?.();
+      });
+      expect(openSettings).toHaveBeenCalledTimes(1);
     } finally {
       permission.mockRestore();
       alert.mockRestore();
+      openSettings.mockRestore();
     }
   });
 
@@ -114,14 +129,79 @@ describe('new feature screens', () => {
       expect(permission).not.toHaveBeenCalled();
       await fireEvent.press(screen.getByText('இரண்டு நேரங்களிலும்'));
       expect(store.getState().settings.vastuReminders).toMatchObject([{ basis: 'sunrise', lead: 'both' }]);
+      expect(await screen.findByText('நினைவூட்டல் சேமிக்கப்பட்டது.')).toBeTruthy();
       await fireEvent.press(screen.getByText(/சேமித்த நினைவூட்டல்கள் \(1\)/));
       await fireEvent.press(screen.getByRole('button', { name: /^இரண்டு நேரங்களிலும் ·/ }));
       await fireEvent.press(screen.getByText('நினைவூட்டலை நீக்கு'));
       expect(store.getState().settings.vastuReminders).toEqual([]);
+      expect(await screen.findByText('நினைவூட்டல் நீக்கப்பட்டது.')).toBeTruthy();
       expect(permission).toHaveBeenCalledTimes(1);
     } finally {
       permission.mockRestore();
     }
+  });
+
+  it('shares a Vastu day with its Tamil date and timings', async () => {
+    const store = makeStore();
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' } as never);
+    try {
+      await render(<Provider store={store}><VastuDaysScreen /></Provider>);
+      const buttons = screen.getAllByLabelText(/^பகிர் ·/);
+      await fireEvent.press(buttons[0]);
+      expect(share).toHaveBeenCalledTimes(1);
+      const message = share.mock.calls[0][0].message;
+      expect(message).toContain('பூமி பூஜை');
+      expect(message).toContain('வாஸ்து புருஷன் விழிப்பு நேரம்');
+      expect(message).toContain('சென்னை');
+    } finally {
+      share.mockRestore();
+    }
+  });
+
+  it('asks before switching plan modes and keeps placements on cancel', async () => {
+    const store = makeStore();
+    store.dispatch(placeRoom({ roomId: 'kitchen', zone: 'NE' }));
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    try {
+      await render(<Provider store={store}><PlanScreen /></Provider>);
+      await fireEvent.press(screen.getByText('9 கட்டம்'));
+      expect(store.getState().plan.mode).toBe('16');
+      expect(store.getState().plan.placements).toEqual({ kitchen: 'NE' });
+      expect(alert).toHaveBeenCalledWith('வரைபட முறையை மாற்றவா?', '16 மண்டலம் மற்றும் 9 கட்டத்துக்கு இடையே மாறினால் எல்லா அறை இடங்களும் அழிக்கப்படும்.', expect.any(Array));
+      const buttons = alert.mock.calls[0][2] as { text: string; onPress?: () => void }[];
+      await act(async () => {
+        buttons.find((button) => button.text === 'மாற்றி அழி')?.onPress?.();
+      });
+      expect(store.getState().plan.mode).toBe('9');
+      expect(store.getState().plan.placements).toEqual({});
+    } finally {
+      alert.mockRestore();
+    }
+  });
+
+  it('lists verdict and remedy columns in the Vastu PDF report', async () => {
+    await i18n.changeLanguage('ta');
+    const analysis = analyse({ pooja: 'SW' });
+    const html = buildReportHtml(analysis, 'ta', '19/12/2026');
+    expect(html).toContain('<th>திசை</th>');
+    expect(html).toContain('<th>முடிவு</th>');
+    expect(html).toContain('<th>பரிகாரம் / குறிப்பு</th>');
+    expect(html).toContain(`<td class="tip">${ROOM_BY_ID.pooja.remedy.ta}</td>`);
+  });
+
+  it('makes plan zones and room options accessible and guards an empty zone clear', async () => {
+    const store = makeStore();
+    await render(<Provider store={store}><PlanScreen /></Provider>);
+    expect(screen.getByText(/பெரிதாக்க இரண்டு விரல்களால் பிஞ்ச் செய்யவும்/)).toBeTruthy();
+    expect(screen.getByText('சிறந்தது')).toBeTruthy();
+    expect(screen.getByText('தவிர்க்கவும்')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText(/^வடகிழக்கு \(ஈசான்யம்\)/));
+    expect(screen.getByText('இந்த மண்டலத்தை காலி செய்')).toBeDisabled();
+    const option = screen.getByLabelText(/^சமையலறை/);
+    expect(option.props.accessibilityState).toMatchObject({ selected: false });
+    await fireEvent.press(option);
+    expect(store.getState().plan.placements).toEqual({ kitchen: 'NE' });
+    expect(screen.getByLabelText(/^சமையலறை.*இங்கே உள்ளது/).props.accessibilityState).toMatchObject({ selected: true });
   });
 
   it('renders PoruthamScreen in Tamil with ScoreRing and BottomSheet star picker', async () => {
@@ -159,6 +239,88 @@ describe('new feature screens', () => {
     expect(screen.getAllByText(/\/10$/).length).toBeGreaterThan(0);
   });
 
+  it('uses the saved profile, swaps the couple, and clears couple selections', async () => {
+    const store = makeStore();
+    store.dispatch(setBirthNakshatra(3));
+    store.dispatch(setBirthRashi(1));
+    await render(<Provider store={store}><PoruthamScreen /></Provider>);
+    expect(screen.getByText('பொருத்தம் பார்க்க')).toBeDisabled();
+    expect(screen.getAllByText('என் சுயவிவரத்தைப் பயன்படுத்து')).toHaveLength(2);
+
+    await fireEvent.press(screen.getByLabelText('பெண் (மணமகள்): என் சுயவிவரத்தைப் பயன்படுத்து'));
+    expect(screen.getByLabelText('பெண் (மணமகள்): ரோகிணி · ரிஷபம்')).toBeTruthy();
+
+    await fireEvent.press(screen.getByText('மாப்பிள்ளை (மணமகன்)'));
+    await fireEvent.press(screen.getByText('உத்திராடம்'));
+    await fireEvent.press(screen.getByText('மகரம்'));
+    await fireEvent.press(screen.getByText('பொருத்தம் பார்க்க'));
+    expect(screen.getByText('10 பொருத்த விவரம்')).toBeTruthy();
+
+    await fireEvent.press(screen.getByLabelText('பெண் ↔ மாப்பிள்ளை மாற்று'));
+    expect(screen.getByLabelText('பெண் (மணமகள்): உத்திராடம் · மகரம்')).toBeTruthy();
+    expect(screen.getByLabelText('மாப்பிள்ளை (மணமகன்): ரோகிணி · ரிஷபம்')).toBeTruthy();
+    expect(screen.getByText('10 பொருத்த விவரம்')).toBeTruthy();
+
+    await fireEvent.press(screen.getByLabelText('நீக்கு'));
+    expect(screen.getByLabelText('பெண் (மணமகள்): நட்சத்திரத்தைத் தேர்வு செய்க')).toBeTruthy();
+    expect(screen.getByLabelText('மாப்பிள்ளை (மணமகன்): நட்சத்திரத்தைத் தேர்வு செய்க')).toBeTruthy();
+    expect(screen.getByText('பொருத்தம் பார்க்க')).toBeDisabled();
+    expect(screen.queryByText('10 பொருத்த விவரம்')).toBeNull();
+  });
+
+  it('explains lookup empty states and labels the direction of matching stars', async () => {
+    await render(<Provider store={makeStore()}><PoruthamScreen /></Provider>);
+    await fireEvent.press(screen.getByText('பொருந்தும் நட்சத்திரங்கள்'));
+    expect(screen.getByText('பொருந்தும் நட்சத்திரங்களைப் பார்க்க மேலே ஒருவரின் நட்சத்திரம், ராசியைத் தேர்வு செய்யவும்.')).toBeTruthy();
+
+    await fireEvent.press(screen.getByText('நட்சத்திரத்தைத் தேர்வு செய்க'));
+    await fireEvent.press(screen.getByText('மிருகசீரிடம்'));
+    expect(screen.getByText('பொருந்தும் நட்சத்திரங்களைப் பார்க்க இந்த நட்சத்திரத்தின் ராசியைத் தேர்வு செய்யவும்.')).toBeTruthy();
+
+    await fireEvent.press(screen.getByText('மிதுனம்'));
+    expect(screen.getByText('பெண் மிருகசீரிடம் · மிதுனம் — பொருந்தும் மாப்பிள்ளை நட்சத்திரங்கள்')).toBeTruthy();
+    expect(screen.getAllByLabelText(/\/10/)[0]).toBeTruthy();
+  });
+
+  it('sanitizes dates, shows per-field errors, and explains why searching is disabled', async () => {
+    await render(<Provider store={makeStore()}><PoruthamScreen /></Provider>);
+    await fireEvent.press(screen.getByText('முகூர்த்தம்'));
+    expect(screen.getByText('முகூர்த்தம் தேடு')).toBeDisabled();
+    expect(screen.getByText('இருவரின் நட்சத்திரம், ராசியைத் தேர்வு செய்யவும்.')).toBeTruthy();
+
+    await fireEvent.press(screen.getByText('நாள் விவரம்'));
+    const date = screen.getByLabelText('திருமண தேதி');
+    await fireEvent.changeText(date, '31/02/2027abc99');
+    expect(screen.getByLabelText('திருமண தேதி')).toHaveDisplayValue('31/02/2027');
+    expect(screen.getByText('சரியான தேதியை (DD/MM/YYYY) உள்ளிடவும்.')).toBeTruthy();
+    expect(screen.getByText('முகூர்த்தம் தேடு')).toBeDisabled();
+
+    await fireEvent.changeText(date, '');
+    expect(screen.getByText('திருமணத் தேதியை உள்ளிடவும்.')).toBeTruthy();
+    expect(screen.getByText('முகூர்த்தம் தேடு')).toBeDisabled();
+
+    await fireEvent.changeText(date, '15062030');
+    expect(screen.getByLabelText('திருமண தேதி')).toHaveDisplayValue('15/06/2030');
+    expect(screen.queryByText('சரியான தேதியை (DD/MM/YYYY) உள்ளிடவும்.')).toBeNull();
+    expect(screen.getByText('முகூர்த்தம் தேடு')).toBeEnabled();
+  });
+
+  it('shares a Muhurtham window and falls back to a copy sheet when sharing fails', async () => {
+    const share = jest.spyOn(Share, 'share').mockRejectedValueOnce(new Error('Share is unavailable'));
+    try {
+      await render(<Provider store={makeStore()}><PoruthamScreen route={{
+        key: 'porutham', name: 'Porutham', params: { weddingDate: { y: 2027, m: 2, d: 25 }, venueId: 'madurai' },
+      }} /></Provider>);
+      await fireEvent.press(screen.getByText('முகூர்த்தம் தேடு'));
+      const buttons = await screen.findAllByLabelText(/இந்த முகூர்த்த நேரத்தைப் பகிர்/);
+      await fireEvent.press(buttons[0]);
+      expect(await screen.findByText('முகூர்த்த விவரங்களை நகலெடுக்கவும்')).toBeTruthy();
+      expect(share.mock.calls[0][0].message).toContain('முகூர்த்தம்');
+    } finally {
+      share.mockRestore();
+    }
+  });
+
   it('searches a detailed wedding date and clears stale results when birth details change', async () => {
     await render(<Provider store={makeStore()}><PoruthamScreen /></Provider>);
     await fireEvent.press(screen.getByText('முகூர்த்தம்'));
@@ -189,6 +351,8 @@ describe('new feature screens', () => {
     expect(screen.getByText(search)).toBeEnabled();
     await fireEvent.press(screen.getByText(search));
     expect((await screen.findAllByText('தாராபலம் / சந்திரபலம்')).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/தாரை \d+ · சந்திர பலம் \d+/).length).toBeGreaterThan(0);
+    expect(screen.getAllByLabelText(/இந்த முகூர்த்த நேரத்தைப் பகிர்/).length).toBeGreaterThan(0);
     await fireEvent.changeText(screen.getByLabelText(i18n.t('bride', { ns: 'porutham' }) + ' · பிறந்த தேதி'), '30021995');
     expect(screen.queryByText('தாராபலம் / சந்திரபலம்')).toBeNull();
     expect(screen.getByText(search)).toBeDisabled();
@@ -249,6 +413,31 @@ describe('new feature screens', () => {
     expect(screen.getByDisplayValue('25/02/2027')).toBeTruthy();
     await fireEvent.press(screen.getByText('முகூர்த்தம் தேடு'));
     expect((await screen.findAllByText('தாராபலம் / சந்திரபலம்')).length).toBeGreaterThan(0);
+  });
+
+  it('validates Manaiyadi fields individually and clears one side', async () => {
+    await render(<Provider store={makeStore()}><ManaiyadiScreen route={{ key: 'room', name: 'Manaiyadi', params: { roomId: ROOMS[0].id } }} /></Provider>);
+    const feet = screen.getByLabelText('நீளம் · அடி');
+    const inches = screen.getByLabelText('நீளம் · அங்குலம்');
+    await fireEvent.changeText(feet, '12abc');
+    expect(screen.getByLabelText('நீளம் · அடி').props.value).toBe('12');
+    await fireEvent.changeText(feet, '1000');
+    expect(screen.getByText('அடி 1–3 இலக்கங்கள் மட்டும் இருக்க வேண்டும்.')).toBeTruthy();
+    await fireEvent.changeText(feet, '');
+    expect(screen.queryByText(/அடியை உள்ளிடவும்|அடி 1–3 இலக்கங்கள்/)).toBeNull();
+    await fireEvent.changeText(inches, '6');
+    expect(screen.queryByText(/அடியை உள்ளிடவும்|அடி 1–3 இலக்கங்கள்/)).toBeNull();
+    await fireEvent.changeText(inches, '');
+    await fireEvent.changeText(feet, '10');
+    await fireEvent.changeText(inches, '12');
+    expect(screen.getByText('அங்குலம் 0 முதல் 11 வரை இருக்க வேண்டும்.')).toBeTruthy();
+    await fireEvent.changeText(inches, '');
+    await fireEvent.changeText(feet, '0');
+    expect(screen.getByText('மொத்த அளவு பூஜ்ஜியத்தை விட அதிகமாக இருக்க வேண்டும்.')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('நீளம் · அழி'));
+    expect(screen.getByLabelText('நீளம் · அடி').props.value).toBe('');
+    expect(screen.getByLabelText('நீளம் · அங்குலம்').props.value).toBe('');
+    expect(screen.queryByText(/அடியை உள்ளிடவும்|அடி 1–3 இலக்கங்கள்|மொத்த அளவு/)).toBeNull();
   });
 
   it('checks both wall lengths in each room without truncating pasted values', async () => {

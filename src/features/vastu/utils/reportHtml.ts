@@ -18,15 +18,16 @@ export function buildReportHtml(analysis: Analysis, lang: Lang, date: string): s
       const room = ROOM_BY_ID[f.roomId];
       const zone = ZONE_BY_ID[f.zone];
       const color = VERDICT_COLOR[f.verdict];
-      const tip =
+      const remedy =
         f.verdict === 'avoid' || f.verdict === 'neutral'
-          ? `<div class="tip">${escapeHtml(room.remedy[lang])}</div>`
-          : '';
+          ? escapeHtml(room.remedy[lang])
+          : '—';
       return `<tr>
         <td>${escapeHtml(room.name[lang])}</td>
         <td>${escapeHtml(zone.name[lang])}</td>
         <td style="color:${color};font-weight:bold">${escapeHtml(t(`report.verdict.${f.verdict}`))}</td>
-        <td>${f.score}${tip}</td>
+        <td>${f.score}</td>
+        <td class="tip">${remedy}</td>
       </tr>`;
     })
     .join('');
@@ -42,7 +43,7 @@ export function buildReportHtml(analysis: Analysis, lang: Lang, date: string): s
   table { border-collapse: collapse; width: 100%; margin-top: 16px; }
   th, td { border: 1px solid #EBDDC8; padding: 8px; text-align: left; vertical-align: top; font-size: 14px; }
   th { background: #FFF3E0; }
-  .tip { font-weight: normal; color: #7B6A5A; font-size: 12px; margin-top: 4px; }
+  .tip { font-weight: normal; color: #7B6A5A; font-size: 12px; }
   .note { margin-top: 24px; font-size: 12px; color: #7B6A5A; }
 </style></head><body>
 <h1>${escapeHtml(t('report.pdfHeading'))}</h1>
@@ -51,7 +52,7 @@ export function buildReportHtml(analysis: Analysis, lang: Lang, date: string): s
     score === null ? '' : ` — ${escapeHtml(t(`report.grade.${gradeFor(score)}`))}`
   }</p>
 <table>
-  <tr><th>${escapeHtml(t('guide.rooms'))}</th><th>${escapeHtml(t('tabs.plan'))}</th><th></th><th>${escapeHtml(t('report.score'))}</th></tr>
+  <tr><th>${escapeHtml(t('guide.rooms'))}</th><th>${escapeHtml(t('report.zoneHeading'))}</th><th>${escapeHtml(t('report.verdictHeading'))}</th><th>${escapeHtml(t('report.score'))}</th><th>${escapeHtml(t('guide.remedy'))}</th></tr>
   ${rows}
 </table>
 ${unplaced ? `<p><b>${escapeHtml(t('report.unplaced'))}:</b> ${unplaced}</p>` : ''}

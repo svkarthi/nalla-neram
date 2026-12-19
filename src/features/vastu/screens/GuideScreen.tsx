@@ -38,32 +38,36 @@ export default function GuideScreen() {
       />
 
       {section === 'rooms'
-        ? ROOMS.map((room) => (
-            <Pressable
-              key={room.id}
-              accessibilityRole="button"
-              onPress={() => {
-                hapticTap();
-                navigation.navigate('RoomDetail', { roomId: room.id });
-              }}
-              style={({ pressed }) => pressed && styles.pressed}
-            >
-              <Card style={styles.roomCard}>
-                <IconBadge icon={room.icon} size={42} color={colors.primary} bg={colors.primaryBg} />
-                <View style={styles.flex}>
-                  <AppText bold>{tr(room.name)}</AppText>
-                  <AppText size={13} color={colors.muted}>
-                    {room.ideal
-                      .slice(0, 3)
-                      .map((z) => tr(ZONE_BY_ID[z].name))
-                      .join(' · ')}
-                  </AppText>
-                </View>
-                {room.weight === 2 ? <Chip label={t('guide.critical')} color={colors.primary} style={styles.noMargin} /> : null}
-                <MaterialCommunityIcons name="chevron-right" size={20} color={colors.muted} />
-              </Card>
-            </Pressable>
-          ))
+        ? ROOMS.map((room) => {
+            const idealNames = room.ideal.map((z) => tr(ZONE_BY_ID[z].name));
+            const preview = idealNames.slice(0, 3).join(' · ');
+            const extra = idealNames.length > 3 ? ` · ${t('guide.moreDirections', { count: idealNames.length - 3 })}` : '';
+            return (
+              <Pressable
+                key={room.id}
+                accessibilityRole="button"
+                accessibilityLabel={`${tr(room.name)}${room.weight === 2 ? ` · ${t('guide.critical')}` : ''} · ${t('guide.ideal')}: ${idealNames.join(', ')}`}
+                accessibilityHint={t('guide.openRoomHint')}
+                onPress={() => {
+                  hapticTap();
+                  navigation.navigate('RoomDetail', { roomId: room.id });
+                }}
+                style={({ pressed }) => pressed && styles.pressed}
+              >
+                <Card style={styles.roomCard}>
+                  <IconBadge icon={room.icon} size={42} color={colors.primary} bg={colors.primaryBg} />
+                  <View style={styles.flex}>
+                    <AppText bold>{tr(room.name)}</AppText>
+                    <AppText size={13} color={colors.muted}>
+                      {preview}{extra}
+                    </AppText>
+                  </View>
+                  {room.weight === 2 ? <Chip label={t('guide.critical')} color={colors.primary} style={styles.noMargin} /> : null}
+                  <MaterialCommunityIcons name="chevron-right" size={20} color={colors.muted} />
+                </Card>
+              </Pressable>
+            );
+          })
         : DIRECTION_INFO.map((d) => (
             <Card key={d.id} style={styles.dirCard}>
               <AppText bold size={18} color={colors.primaryDark}>

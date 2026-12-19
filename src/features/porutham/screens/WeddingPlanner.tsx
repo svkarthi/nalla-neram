@@ -1,3 +1,4 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { GREGORIAN_MONTHS, NAKSHATRAS, PAKSHA, RASHIS, WEEKDAYS, tithiName } from '@core/astro/names';
 import { pakshaOf } from '@core/astro/panchang';
 import { placeById } from '@core/astro/places';
@@ -28,20 +29,21 @@ function parseDate(value: string) {
   return y >= 1900 && y <= 2100 && m >= 1 && m <= 12 && d >= 1 && d <= daysInMonth(y, m) ? { d, m, y } : null;
 }
 
-function Field({ label, value, change, person }: {
+function Field({ label, value, change, person, error }: {
   person?: string;
-  label: string; value: string; change: (s: string) => void;
+  label: string; value: string; change: (s: string) => void; error?: string;
 }) {
   return <View style={styles.flex}>
     <AppText size={13} bold>{label}</AppText>
-    <TextInput accessibilityLabel={person ? person + ' · ' + label : label} value={value} style={styles.input} keyboardType="number-pad"
+    <TextInput accessibilityLabel={person ? person + ' · ' + label : label} accessibilityHint={error}
+      value={value} style={[styles.input, error && styles.inputError]} keyboardType="number-pad"
       placeholder="DD/MM/YYYY" placeholderTextColor={colors.muted}
       onChangeText={s => {
-        const digits = s.replace(/\D/g, '');
-        if (digits.length > 8 || /[^0-9/]/.test(s)) return change(s);
+        const digits = s.replace(/\D/g, '').slice(0, 8);
         const groups = [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)];
         change(groups.filter(Boolean).join('/'));
       }} />
+    {error && <AppText size={12} color={colors.bad}>{error}</AppText>}
   </View>;
 }
 
@@ -63,10 +65,12 @@ function BirthFields({ title, input, change, resolution }: {
   const chooseTimeLabel = t('pickTime', { ns: 'birthStar' });
   const [timeOpen, setTimeOpen] = useState(false);
   const result = resolution?.chart;
+  const dateError = input.date.length === 10 && !parseDate(input.date) ? tr(l.invalidDate) : undefined;
   return <Card style={styles.stack}>
     <AppText bold color={colors.primaryDark}>{title}</AppText>
     <View style={styles.row}>
-      <Field person={title} label={tr(l.birth)} value={input.date} change={date => change({ ...input, date, occurrence: undefined })} />
+      <Field person={title} label={tr(l.birth)} value={input.date} error={dateError}
+        change={date => change({ ...input, date, occurrence: undefined })} />
       <View style={styles.flex}>
         <AppText size={13} bold>{birthTimeLabel}</AppText>
         <Pressable
@@ -93,14 +97,16 @@ function BirthFields({ title, input, change, resolution }: {
     <PlacePicker prefixText={tr(l.city) + ' · '} selection={{ place: placeById(input.city), onChange: city => change({ ...input, city, occurrence: undefined }) }} />
     {resolution && <BirthTimeNotice resolution={resolution} occurrence={input.occurrence}
       onSelect={occurrence => change({ ...input, occurrence })} />}
-    {result ? <AppText size={14} color={colors.primaryDark}>
+    {result && <AppText size={14} color={colors.primaryDark}>
       {tr(NAKSHATRAS[result.nakshatra])} · {tr(RASHIS[result.rashi])} · {tr(l.lagna)} {tr(RASHIS[result.lagna])}
-    </AppText> : !resolution && input.minutes !== null && input.date.length >= 10 && <AppText color={colors.bad}>{tr(l.invalid)}</AppText>}
+    </AppText>}
   </Card>;
 }
 
 const tint = { good: colors.good, caution: colors.ok, avoid: colors.bad };
-function DayResult({ day, place, single, publicDate }: { day: WeddingDay; place: Place; single: boolean; publicDate: boolean }) {
+function DayResult({ day, place, single, publicDate, onShare }: {
+  day: WeddingDay; place: Place; single: boolean; publicDate: boolean; onShare: (message: string) => void;
+}) {
   const { tr } = useLang();
   const { t } = useTranslation('porutham');
   const { date, best, windows } = day;
@@ -115,6 +121,23 @@ function DayResult({ day, place, single, publicDate }: { day: WeddingDay; place:
   const clock = (ms: number) => formatClock(new Date(ms), place);
   const times = (w: WeddingWindow) => clock(w.from) + ' – ' + clock(w.until);
   const explain = (list: Reason[]) => list.map(key => tr(reasons[key])).join(', ');
+  const shareWindow = (w: WeddingWindow, label: string) => {
+    const lines = [
+      `💍 ${tr(l.wedding)}`,
+      title,
+      `${times(w)} · ${label}`,
+      `${tr(NAKSHATRAS[w.star])} · ${tr(PAKSHA[pakshaOf(w.tithi)])} ${tr(tithiName(w.tithi))} · ${tr(l.lagna)} ${tr(RASHIS[w.lagna])}`,
+    ];
+    if (w.avoid.length) lines.push(`⛔ ${explain(w.avoid)}`);
+    if (w.caution.length) lines.push(`⚠️ ${explain(w.caution)}`);
+    for (const who of ['bride', 'groom'] as const) {
+      const person = w[who];
+      if (!person) continue;
+      lines.push(`${t(who)} · ${t('tara')} ${person.tara} · ${t('chandra')} ${person.chandra} · ${explain([...person.avoid, ...person.caution]) || '✓'}`);
+    }
+    lines.push('', tr(l.note));
+    onShare(lines.join('\n'));
+  };
   return <ExpandableSection title={title}
     defaultOpen={single} summaryColor={tint[best.status]}
     summary={verdict(best.status) + (best.status === 'avoid' ? '' : ' · ' + times(best))}>
@@ -123,7 +146,18 @@ function DayResult({ day, place, single, publicDate }: { day: WeddingDay; place:
       <AppText bold size={14} color={colors.primary}>{showBlocked ? '− ' : '+ '}{tr(l.blocked)}</AppText>
     </Pressable>}
     {windows.filter(w => showBlocked || w.status !== 'avoid').map(w => <View key={w.from} style={styles.window}>
-      <AppText bold color={tint[w.status]}>{times(w)} · {verdict(w.status)}</AppText>
+      <View style={styles.windowHeader}>
+        <AppText bold color={tint[w.status]} style={styles.flex}>{times(w)} · {verdict(w.status)}</AppText>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${tr(l.shareTime)} · ${times(w)}`}
+          hitSlop={8}
+          onPress={() => shareWindow(w, verdict(w.status))}
+          style={({ pressed }) => [styles.shareButton, pressed && { opacity: 0.65 }]}
+        >
+          <MaterialCommunityIcons name="share-variant-outline" size={18} color={colors.primary} />
+        </Pressable>
+      </View>
       <AppText size={13}>{tr(NAKSHATRAS[w.star])} · {tr(PAKSHA[pakshaOf(w.tithi)])} {tr(tithiName(w.tithi))} · {tr(l.lagna)} {tr(RASHIS[w.lagna])}</AppText>
       {w.avoid.length > 0 && <AppText size={13} color={colors.bad}>{explain(w.avoid)}</AppText>}
       {w.caution.length > 0 && <AppText size={13} color={colors.ok}>{explain(w.caution)}</AppText>}
@@ -133,7 +167,7 @@ function DayResult({ day, place, single, publicDate }: { day: WeddingDay; place:
         const person = w[who];
         if (!person) return null;
         return <AppText key={who} size={13} color={person.avoid.length ? colors.bad : person.caution.length ? colors.ok : colors.good}>
-          {t(who)} · {person.tara} / {person.chandra} · {explain([...person.avoid, ...person.caution]) || '✓'}
+          {t(who)} · {t('tara')} {person.tara} · {t('chandra')} {person.chandra} · {explain([...person.avoid, ...person.caution]) || '✓'}
         </AppText>;
       })}
     </View>)}
@@ -156,7 +190,7 @@ function EligibleStars({ window }: { window: WeddingWindow }) {
 }
 
 type Query = { place: Place; start: CivilDate; count: number; couple: Couple | null };
-function Search({ query }: { query: Query | null }) {
+function Search({ query, hint, onShare }: { query: Query | null; hint?: string; onShare: (message: string) => void }) {
   const { tr } = useLang();
   const [request, setRequest] = useState<Query | null>(null);
   const [days, setDays] = useState<WeddingDay[]>([]);
@@ -196,6 +230,7 @@ function Search({ query }: { query: Query | null }) {
   if (request) return <Button variant="outline" title={tr(l.cancel) + ' · ' + progress + '/' + request.count} onPress={() => setRequest(null)} />;
   if (!days.length || !query) return <>
     <Button disabled={!query} title={tr(l.search)} onPress={() => { setError(false); setProgress(0); setRequest(query); }} />
+    {!query && hint && <AppText size={12} color={colors.muted} center>{hint}</AppText>}
     {error && <AppText color={colors.bad}>{tr(l.failed)}</AppText>}
   </>;
   const select = (kind: typeof filter) => days.filter(d => kind === 'all' || d.best?.status === kind);
@@ -206,7 +241,7 @@ function Search({ query }: { query: Query | null }) {
     {days.length > 1 && <Segmented value={filter} onChange={value => { setLimit(10); setFilter(value); }}
       options={(['good', 'caution', 'all'] as const).map(value => ({ value, label: tr(l[value]) + ' (' + select(value).length + ')' }))} />}
     {!list.length && <AppText>{tr(l.empty)}</AppText>}
-    {list.slice(0, limit).map(day => <DayResult key={display(day.date)} day={day} place={query.place} single={days.length === 1} publicDate={!query.couple} />)}
+    {list.slice(0, limit).map(day => <DayResult key={display(day.date)} day={day} place={query.place} single={days.length === 1} publicDate={!query.couple} onShare={onShare} />)}
     {limit < list.length && <Button title={tr(l.more)} variant="outline" onPress={() => setLimit(limit + 10)} />}
   </>;
 }
@@ -243,8 +278,8 @@ export function useWeddingDraft(initial?: { weddingDate: CivilDate; venueId: str
     period, setPeriod, from, setFrom, to, setTo, reset };
 }
 
-export default function WeddingPlanner({ manual, children, draft }: {
-  manual: Couple; children: ReactNode; draft: ReturnType<typeof useWeddingDraft>;
+export default function WeddingPlanner({ manual, children, draft, onShare }: {
+  manual: Couple; children: ReactNode; draft: ReturnType<typeof useWeddingDraft>; onShare: (message: string) => void;
 }) {
   const { tr } = useLang();
   const { t } = useTranslation('porutham');
@@ -263,6 +298,25 @@ export default function WeddingPlanner({ manual, children, draft }: {
   const couple = mode !== 'public' && a && b && a.nakshatra >= 0 && b.nakshatra >= 0 && a.rashi >= 0 && b.rashi >= 0
     ? { bride: a, groom: b } : null;
   const query = valid && (mode === 'public' || couple) ? { start, count, place, couple } : null;
+  const fromError = from.length === 10 && !start ? tr(l.invalidDate) : undefined;
+  const toError = !single && to.length === 10 && !parseDate(to) ? tr(l.invalidDate) : undefined;
+  const rangeError = !single && start && end
+    ? daysBetween(today, start) < 0 ? tr(l.invalidRange)
+      : daysBetween(start, end) < 0 ? tr(l.endBeforeStart)
+        : count > 366 ? tr(l.rangeTooLong)
+          : undefined
+    : undefined;
+  const birthIncomplete = mode === 'detailed' && (
+    bride.date.length < 10 || groom.date.length < 10 || bride.minutes === null || groom.minutes === null
+    || (bride.date.length === 10 && !parseDate(bride.date))
+    || (groom.date.length === 10 && !parseDate(groom.date))
+  );
+  const hint = query ? undefined
+    : from.length < 10 || (!single && to.length < 10) ? tr(l.missingDate)
+      : fromError || toError || rangeError ? undefined
+        : mode === 'basic' && !couple ? tr(l.missingProfile)
+          : birthIncomplete ? tr(l.missingBirth)
+            : undefined;
   const preset = (key: 'current' | 'next' | 'six') => {
     const monthStart = (n: number) => addDays({ y: today.y, m: today.m + n, d: 1 }, 0);
     setFrom(display(key === 'next' ? monthStart(1) : today));
@@ -293,13 +347,13 @@ export default function WeddingPlanner({ manual, children, draft }: {
         </Pressable>)}
       </View>}
       <View style={styles.row}>
-        <Field label={tr(single ? l.date : l.start)} value={from} change={setFrom} />
-        {!single && <Field label={tr(l.end)} value={to} change={setTo} />}
+        <Field label={tr(single ? l.date : l.start)} value={from} error={fromError} change={setFrom} />
+        {!single && <Field label={tr(l.end)} value={to} error={toError} change={setTo} />}
       </View>
-      {!valid && <AppText size={13} color={colors.bad}>{tr(l.invalidRange)}</AppText>}
+      {rangeError && <AppText size={13} color={colors.bad}>{rangeError}</AppText>}
       <AppText size={12} color={colors.muted}>{tr(l.note)}</AppText>
     </Card>
-    <Search key={JSON.stringify([mode, manual, bride, groom, place.id, period, from, to])} query={query} />
+    <Search key={JSON.stringify([mode, manual, bride, groom, place.id, period, from, to])} query={query} hint={hint} onShare={onShare} />
     <ExpandableSection title={tr(l.rules)} defaultOpen={false}><View style={styles.stack}>
       <AppText size={13}>{tr(l.ruleText)}</AppText>
       <AppText size={13}>{tr(l.cautionRules)}</AppText>
@@ -315,6 +369,16 @@ const styles = StyleSheet.create({
   toggle: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
   flex: { flex: 1, gap: 4 },
   input: { borderRadius: 10, borderColor: colors.border, borderWidth: 1, minHeight: 46, paddingHorizontal: 8, color: colors.text, fontSize: 15 },
+  inputError: { borderColor: colors.bad },
   timeButton: { justifyContent: 'center' },
   window: { borderTopWidth: 1, borderColor: colors.border, paddingVertical: spacing.sm, gap: 4 },
+  windowHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  shareButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.primaryBg,
+  },
 });
