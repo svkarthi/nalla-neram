@@ -211,9 +211,9 @@ describe('new feature screens', () => {
       </Provider>,
     );
     expect(screen.queryByText(/10 பொருத்த விவரம்/)).toBeNull();
-    await fireEvent.press(screen.getByText('பெண் (மணமகள்)'));
+    await fireEvent.press(screen.getByText('மணமகள்'));
     await fireEvent.press(screen.getByText('ரோகிணி'));
-    await fireEvent.press(screen.getByText('மாப்பிள்ளை (மணமகன்)'));
+    await fireEvent.press(screen.getByText('மணமகன்'));
     await fireEvent.press(screen.getByText('உத்திராடம்'));
     expect(screen.getByText('பொருத்தம் பார்க்க')).toBeDisabled();
     await fireEvent.press(screen.getByText('மகரம்'));
@@ -247,23 +247,23 @@ describe('new feature screens', () => {
     expect(screen.getByText('பொருத்தம் பார்க்க')).toBeDisabled();
     expect(screen.getAllByText('என் சுயவிவரத்தைப் பயன்படுத்து')).toHaveLength(2);
 
-    await fireEvent.press(screen.getByLabelText('பெண் (மணமகள்): என் சுயவிவரத்தைப் பயன்படுத்து'));
-    expect(screen.getByLabelText('பெண் (மணமகள்): ரோகிணி · ரிஷபம்')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('மணமகள்: என் சுயவிவரத்தைப் பயன்படுத்து'));
+    expect(screen.getByLabelText('மணமகள்: ரோகிணி · ரிஷபம்')).toBeTruthy();
 
-    await fireEvent.press(screen.getByText('மாப்பிள்ளை (மணமகன்)'));
+    await fireEvent.press(screen.getByText('மணமகன்'));
     await fireEvent.press(screen.getByText('உத்திராடம்'));
     await fireEvent.press(screen.getByText('மகரம்'));
     await fireEvent.press(screen.getByText('பொருத்தம் பார்க்க'));
     expect(screen.getByText('10 பொருத்த விவரம்')).toBeTruthy();
 
-    await fireEvent.press(screen.getByLabelText('பெண் ↔ மாப்பிள்ளை மாற்று'));
-    expect(screen.getByLabelText('பெண் (மணமகள்): உத்திராடம் · மகரம்')).toBeTruthy();
-    expect(screen.getByLabelText('மாப்பிள்ளை (மணமகன்): ரோகிணி · ரிஷபம்')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('மணமகள் ↔ மணமகன் மாற்று'));
+    expect(screen.getByLabelText('மணமகள்: உத்திராடம் · மகரம்')).toBeTruthy();
+    expect(screen.getByLabelText('மணமகன்: ரோகிணி · ரிஷபம்')).toBeTruthy();
     expect(screen.getByText('10 பொருத்த விவரம்')).toBeTruthy();
 
     await fireEvent.press(screen.getByLabelText('நீக்கு'));
-    expect(screen.getByLabelText('பெண் (மணமகள்): நட்சத்திரத்தைத் தேர்வு செய்க')).toBeTruthy();
-    expect(screen.getByLabelText('மாப்பிள்ளை (மணமகன்): நட்சத்திரத்தைத் தேர்வு செய்க')).toBeTruthy();
+    expect(screen.getByLabelText('மணமகள்: நட்சத்திரத்தைத் தேர்வு செய்க')).toBeTruthy();
+    expect(screen.getByLabelText('மணமகன்: நட்சத்திரத்தைத் தேர்வு செய்க')).toBeTruthy();
     expect(screen.getByText('பொருத்தம் பார்க்க')).toBeDisabled();
     expect(screen.queryByText('10 பொருத்த விவரம்')).toBeNull();
   });
@@ -278,7 +278,7 @@ describe('new feature screens', () => {
     expect(screen.getByText('பொருந்தும் நட்சத்திரங்களைப் பார்க்க இந்த நட்சத்திரத்தின் ராசியைத் தேர்வு செய்யவும்.')).toBeTruthy();
 
     await fireEvent.press(screen.getByText('மிதுனம்'));
-    expect(screen.getByText('பெண் மிருகசீரிடம் · மிதுனம் — பொருந்தும் மாப்பிள்ளை நட்சத்திரங்கள்')).toBeTruthy();
+    expect(screen.getByText('மணமகள் மிருகசீரிடம் · மிதுனம் — பொருந்தும் மணமகன் நட்சத்திரங்கள்')).toBeTruthy();
     expect(screen.getAllByLabelText(/\/10/)[0]).toBeTruthy();
   });
 
@@ -375,13 +375,13 @@ describe('new feature screens', () => {
     expect(screen.queryByText('இருவருக்கும் ஏற்றது')).toBeNull();
 
     await fireEvent.press(screen.getByText('விரிவானது'));
-    await fireEvent.changeText(screen.getByLabelText('பெண் (மணமகள்) · பிறந்த தேதி'), '17121990');
+    await fireEvent.changeText(screen.getByLabelText('மணமகள் · பிறந்த தேதி'), '17121990');
     await rerender(visit(25, 'chennai'));
     expect(screen.queryByText(/1 பிப்ரவரி 2027/)).toBeNull();
     expect(screen.getByDisplayValue('25/02/2027')).toBeTruthy();
     expect(screen.getByText(/திருமண ஊர்.*சென்னை/)).toBeTruthy();
     await fireEvent.press(screen.getByText('விரிவானது'));
-    expect(screen.getByLabelText('பெண் (மணமகள்) · பிறந்த தேதி')).toHaveDisplayValue('');
+    expect(screen.getByLabelText('மணமகள் · பிறந்த தேதி')).toHaveDisplayValue('');
   });
 
   it('preserves the date and detailed draft across mode and tab changes', async () => {
@@ -391,7 +391,7 @@ describe('new feature screens', () => {
     await fireEvent.changeText(screen.getByLabelText('திருமண தேதி'), '25022027');
     await fireEvent.press(screen.getByText('விரிவானது'));
     expect(screen.queryByLabelText('முடிவு')).toBeNull();
-    await fireEvent.changeText(screen.getByLabelText('பெண் (மணமகள்) · பிறந்த தேதி'), '17121990');
+    await fireEvent.changeText(screen.getByLabelText('மணமகள் · பிறந்த தேதி'), '17121990');
     await fireEvent.press(screen.getByText('10 பொருத்தம்'));
     await fireEvent.press(screen.getByText('முகூர்த்தம்'));
     expect(screen.getByDisplayValue('17/12/1990')).toBeTruthy();
@@ -403,7 +403,7 @@ describe('new feature screens', () => {
       key: 'porutham', name: 'Porutham', params: { weddingDate: { y: 2027, m: 2, d: 25 }, venueId: 'madurai' },
     }} /></Provider>);
     await fireEvent.press(screen.getByText('10 பொருத்தம்'));
-    await fireEvent.press(screen.getByText('மாப்பிள்ளை (மணமகன்)'));
+    await fireEvent.press(screen.getByText('மணமகன்'));
     await fireEvent.press(screen.getByText('பரணி'));
     await fireEvent.press(screen.getByText('பொருந்தும் நட்சத்திரங்கள்'));
     await fireEvent.press(screen.getAllByText(/\/10$/)[0]);
