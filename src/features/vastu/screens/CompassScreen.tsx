@@ -44,11 +44,12 @@ export default function CompassScreen() {
   const retry = () => setRetryKey((key) => key + 1);
 
   useEffect(() => {
+    if (!focused || source === 'fused') return;
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active') setRetryKey((key) => key + 1);
     });
     return () => sub.remove();
-  }, []);
+  }, [focused, source]);
 
   const dial = Math.min(width - spacing.md * 2, 320);
   const zone = heading === null ? null : zoneForHeading(heading);
@@ -88,7 +89,7 @@ export default function CompassScreen() {
               title={t('compass.openSettings')}
               icon="cog-outline"
               variant="outline"
-              onPress={() => void Linking.openSettings()}
+              onPress={() => { void Linking.openSettings().catch(() => {}); }}
               style={styles.flex}
             />
           </View>
@@ -136,7 +137,7 @@ export default function CompassScreen() {
                   title={t('compass.openSettings')}
                   icon="cog-outline"
                   variant="outline"
-                  onPress={() => void Linking.openSettings()}
+                  onPress={() => { void Linking.openSettings().catch(() => {}); }}
                   style={styles.flex}
                 />
               </View>
@@ -204,9 +205,6 @@ export default function CompassScreen() {
             </View>
             <AppText size={12} color={colors.muted}>
               {t('compass.declinationHint')}
-            </AppText>
-            <AppText size={13} color={colors.muted}>
-              {t('compass.calibrate')}
             </AppText>
           </Card>
         </ExpandableSection>

@@ -13,8 +13,10 @@ import compass from '../src/features/vastu/store/compassSlice';
 import plan, { placeRoom } from '../src/features/vastu/store/planSlice';
 import * as headingHook from '../src/features/vastu/hooks/useHeading';
 import CompassScreen from '../src/features/vastu/screens/CompassScreen';
+import EntranceFinderScreen from '../src/features/vastu/screens/EntranceFinderScreen';
 import GuideScreen from '../src/features/vastu/screens/GuideScreen';
 import ReportScreen from '../src/features/vastu/screens/ReportScreen';
+import { FACING_ORDER, FACING_WALLS } from '../src/features/vastu/data/entrances';
 import { analyse } from '../src/features/vastu/utils/scoring';
 
 const mockNavigate = jest.fn();
@@ -108,5 +110,29 @@ describe('Vastu UX polish', () => {
     expect(mockedPrint.mock.calls[0][0].html).toContain('<th>முடிவு</th>');
     expect(mockedPrint.mock.calls[0][0].html).toContain('<th>பரிகாரம் / குறிப்பு</th>');
     expect(mockedShare).toHaveBeenCalledWith('file:///vastu.pdf', { mimeType: 'application/pdf' });
+  });
+
+  it('validates 32-pada entrance data and supports switching facings and tapping cells', async () => {
+    const codes = new Set<string>();
+    for (const dir of FACING_ORDER) {
+      const wall = FACING_WALLS[dir];
+      expect(wall.padas).toHaveLength(8);
+      expect(wall.padas.filter((p) => p.verdict === 'ucham').length).toBeGreaterThanOrEqual(2);
+      for (const p of wall.padas) codes.add(p.code);
+    }
+    expect(codes.size).toBe(32);
+
+    await render(<Provider store={makeStore()}><EntranceFinderScreen /></Provider>);
+    expect(screen.getByText('E3 · ஜெயந்தன்')).toBeTruthy();
+    await fireEvent.press(screen.getByText('தெற்கு'));
+    expect(screen.getByText('S3 · விததன்')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText(/^S8 · ம்ருகன்/));
+    expect(screen.getByText('S8 · ம்ருகன்')).toBeTruthy();
+  });
+
+  it('opens EntranceFinder from Guide screen', async () => {
+    await render(<Provider store={makeStore()}><GuideScreen /></Provider>);
+    await fireEvent.press(screen.getByLabelText('தலைவாசல் · உச்சம் / நீச்சம்'));
+    expect(mockNavigate).toHaveBeenCalledWith('EntranceFinder');
   });
 });

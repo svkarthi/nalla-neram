@@ -17,7 +17,7 @@ import { speak, stopSpeaking } from '@core/utils/speech';
 type Props = NativeStackScreenProps<VastuStackParamList, 'RoomDetail'>;
 
 const IDEAL_FILL = 'rgba(46,125,50,0.55)';
-const OK_FILL = 'rgba(183,121,31,0.5)';
+const OK_FILL = 'rgba(138,90,0,0.5)';
 const AVOID_FILL = 'rgba(198,40,40,0.5)';
 
 export default function RoomDetailScreen({ route, navigation: stack }: Props) {
@@ -76,6 +76,14 @@ export default function RoomDetailScreen({ route, navigation: stack }: Props) {
 
       <Button title={t('traditional.manaiyadi')} icon="ruler" variant="outline"
         onPress={() => stack.navigate('Manaiyadi', { roomId: room.id })} />
+      {room.id === 'entrance' ? (
+        <Button
+          title={t('entrance.openFinder')}
+          icon="door-open"
+          variant="outline"
+          onPress={() => stack.navigate('EntranceFinder')}
+        />
+      ) : null}
       <View style={styles.center}>
         <ZoneMap
           size={Math.min(width - spacing.md * 2, 300)}

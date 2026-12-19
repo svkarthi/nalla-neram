@@ -6,7 +6,7 @@ import { gradeFor, type Analysis } from './scoring';
 const escapeHtml = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-const VERDICT_COLOR = { ideal: '#2E7D32', acceptable: '#B7791F', neutral: '#8D7B68', avoid: '#C62828' };
+const VERDICT_COLOR = { ideal: '#2E7D32', acceptable: '#8A5A00', neutral: '#8D7B68', avoid: '#C62828' };
 
 /** Printable report; Tamil text relies on the system font of the print WebView. */
 export function buildReportHtml(analysis: Analysis, lang: Lang, date: string): string {

@@ -2,8 +2,8 @@ import { tamilDate } from '@core/astro/panchang';
 import { sunTimes, type Place } from '@core/astro/sunrise';
 import { addDays, localInstant } from '@core/astro/time';
 
-// Vetri Tamil Calendar's favourable whole-foot entries, grouped by the
-// traditional themes in the table. Each listed size belongs to one group.
+// Traditional Tamil Manaiyadi favourable whole-foot entries, grouped by
+// theme. Each listed size belongs to one group.
 const feetByTheme = {
   wellbeing: [6, 10, 17, 35, 75, 84, 88, 100],
   prosperity: [11, 28, 30, 33, 36, 41, 52, 60, 64, 68, 73, 77, 79, 80, 85, 89, 92, 95, 97],

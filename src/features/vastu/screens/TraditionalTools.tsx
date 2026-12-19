@@ -2,7 +2,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { GREGORIAN_MONTHS, TAMIL_MONTHS, WEEKDAYS } from '@core/astro/names';
 import { placeById } from '@core/astro/places';
 import { useNow } from '@core/hooks/useNow';
-import { formatClock, toLocal, weekdayOf } from '@core/astro/time';
+import { daysBetween, formatClock, toLocal, weekdayOf } from '@core/astro/time';
 import BottomSheet from '@core/components/BottomSheet';
 import { useAppDispatch, useAppSelector } from '@core/store/hooks';
 import { setVastuReminders } from '@core/store/settingsSlice';
@@ -26,14 +26,14 @@ const MIN_YEAR = 1900;
 const MAX_YEAR = 2100;
 const NON_DIGITS = /\D/g;
 
-function Side({ axis }: { axis: 'length' | 'width' }) {
-  const { t } = useTranslation('vastu');
-  const [feet, setFeet] = useState('');
-  const [inches, setInches] = useState('');
-  const touched = feet !== '' || inches !== '';
+type SideInput = { feet: string; inches: string };
+
+function evaluateSide(feet: string, inches: string, t: (key: string) => string) {
   const errors: { feet?: string; inches?: string; total?: string } = {};
   if (feet !== '' && !/^\d{1,3}$/.test(feet)) {
     errors.feet = t('traditional.feetRange');
+  } else if (feet === '' && inches !== '') {
+    errors.feet = t('traditional.feetRequired');
   }
   if (inches !== '' && (!/^\d{1,2}$/.test(inches) || Number(inches) > 11)) {
     errors.inches = t('traditional.inchesRange');
@@ -44,16 +44,25 @@ function Side({ axis }: { axis: 'length' | 'width' }) {
   }
   const invalid = Boolean(errors.feet || errors.inches || errors.total);
   const assessment = !invalid && feet !== '' ? measureRoomSide(feet, inches) : null;
+  const value = assessment ? Number(feet) + (inches === '' ? 0 : Number(inches)) / 12 : null;
+  return { errors, assessment, value };
+}
+
+function Side({ axis, value, onChange }: {
+  axis: 'length' | 'width';
+  value: SideInput;
+  onChange: (next: SideInput) => void;
+}) {
+  const { t } = useTranslation('vastu');
+  const { feet, inches } = value;
+  const touched = feet !== '' || inches !== '';
+  const { errors, assessment } = evaluateSide(feet, inches, t);
   const statusColor = assessment?.status === 'favourable'
     ? colors.good
     : assessment?.status === 'unfavourable' ? colors.bad : colors.muted;
   const statusIcon = assessment?.status === 'favourable'
     ? 'check-circle-outline'
     : assessment?.status === 'unfavourable' ? 'alert-circle-outline' : 'help-circle-outline';
-  const clear = () => {
-    setFeet('');
-    setInches('');
-  };
   return <Card style={styles.stack}>
     <View style={styles.sideHeader}>
       <AppText bold>{t(`traditional.${axis}`)}</AppText>
@@ -61,13 +70,25 @@ function Side({ axis }: { axis: 'length' | 'width' }) {
         <PillButton
           label={t('traditional.clear')}
           accessibilityLabel={`${t(`traditional.${axis}`)} · ${t('traditional.clear')}`}
-          onPress={clear}
+          onPress={() => onChange({ feet: '', inches: '' })}
         />
       ) : null}
     </View>
     <View style={styles.row}>
-      <MeasureField label={t('traditional.feet')} axisLabel={t(`traditional.${axis}`)} value={feet} onChange={setFeet} error={errors.feet} />
-      <MeasureField label={t('traditional.inches')} axisLabel={t(`traditional.${axis}`)} value={inches} onChange={setInches} error={errors.inches} />
+      <MeasureField
+        label={t('traditional.feet')}
+        axisLabel={t(`traditional.${axis}`)}
+        value={feet}
+        onChange={(nextFeet) => onChange({ feet: nextFeet, inches })}
+        error={errors.feet}
+      />
+      <MeasureField
+        label={t('traditional.inches')}
+        axisLabel={t(`traditional.${axis}`)}
+        value={inches}
+        onChange={(nextInches) => onChange({ feet, inches: nextInches })}
+        error={errors.inches}
+      />
     </View>
     {errors.total ? (
       <AppText size={12} color={colors.bad} accessibilityLiveRegion="polite">
@@ -82,9 +103,24 @@ function Side({ axis }: { axis: 'length' | 'width' }) {
         </AppText>
       </View>
       {assessment.theme ? <AppText size={13}>{t(`traditional.themes.${assessment.theme}`)}</AppText> : null}
-      {assessment.status !== 'favourable' && assessment.alternatives.length > 0
-        ? <AppText size={13}>{t('traditional.nearby', { sizes: assessment.alternatives.join(' · ') })}</AppText>
-        : null}
+      {assessment.status !== 'favourable' && assessment.alternatives.length > 0 ? (
+        <View style={styles.nearbyRow}>
+          <AppText size={13} color={colors.muted}>
+            {t('traditional.nearbyLabel')}
+          </AppText>
+          {assessment.alternatives.map((size) => (
+            <PillButton
+              key={size}
+              label={`${size}'`}
+              accessibilityLabel={`${t(`traditional.${axis}`)} · ${size} ${t('traditional.feet')}`}
+              onPress={() => {
+                hapticTap();
+                onChange({ feet: String(size), inches: '' });
+              }}
+            />
+          ))}
+        </View>
+      ) : null}
     </> : null}
   </Card>;
 }
@@ -115,11 +151,38 @@ export function ManaiyadiScreen({ route }: Pick<NativeStackScreenProps<VastuStac
   const { tr } = useLang();
   const inset = useBottomInset();
   const room = route.params?.roomId;
+  const [length, setLength] = useState<SideInput>({ feet: '', inches: '' });
+  const [width, setWidth] = useState<SideInput>({ feet: '', inches: '' });
+  const lEval = evaluateSide(length.feet, length.inches, t);
+  const wEval = evaluateSide(width.feet, width.inches, t);
+  const bothValid = lEval.assessment !== null && wEval.assessment !== null && lEval.value !== null && wEval.value !== null;
+  const bothGood = bothValid && lEval.assessment!.status === 'favourable' && wEval.assessment!.status === 'favourable';
+  const area = bothValid ? Math.round(lEval.value! * wEval.value! * 10) / 10 : null;
   return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.container, { paddingBottom: inset }]}>
     {room && <AppText bold>{tr(ROOM_BY_ID[room].name)}</AppText>}
     <AppText size={14}>{t('traditional.measureHint')}</AppText>
-    <Side axis="length" />
-    <Side axis="width" />
+    <Side axis="length" value={length} onChange={setLength} />
+    <Side axis="width" value={width} onChange={setWidth} />
+    {bothValid && area !== null ? (
+      <Card variant="tinted" style={styles.stack}>
+        <View style={styles.statusRow}>
+          <MaterialCommunityIcons
+            name={bothGood ? 'check-circle-outline' : 'alert-circle-outline'}
+            size={20}
+            color={bothGood ? colors.good : colors.ok}
+          />
+          <AppText bold color={colors.primaryDark} style={styles.flex}>
+            {t('traditional.summaryTitle')}
+          </AppText>
+        </View>
+        <AppText bold size={16} color={colors.primaryDark}>
+          {t('traditional.area', { sqft: area })}
+        </AppText>
+        <AppText size={13} color={bothGood ? colors.good : colors.ok}>
+          {t(bothGood ? 'traditional.bothFavourable' : 'traditional.oneOrMoreAdjust')}
+        </AppText>
+      </Card>
+    ) : null}
     <AppText size={12} color={colors.muted}>{t('traditional.measureSource')}</AppText>
   </ScrollView>;
 }
@@ -170,6 +233,7 @@ export function VastuDaysScreen() {
   const [listing, setListing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [shareText, setShareText] = useState<string | null>(null);
   const previous = selected && saved.find(item => eventId(item) === eventId(selected));
   const close = () => { select(null); setListing(false); };
   const basisName = (item: VastuEvent) => t(item.basis === 'sunrise' ? 'traditional.localSunrise' : 'traditional.fixed');
@@ -184,7 +248,7 @@ export function VastuDaysScreen() {
         if (!await allowReminders()) {
           Alert.alert(t('traditional.permissionTitle'), t('traditional.permissionMessage'), [
             { text: t('common.cancel', { ns: 'translation' }), style: 'cancel' },
-            { text: t('traditional.openSettings'), onPress: () => { void Linking.openSettings(); } },
+            { text: t('traditional.openSettings'), onPress: () => { void Linking.openSettings().catch(() => {}); } },
           ]);
           return;
         }
@@ -226,12 +290,14 @@ export function VastuDaysScreen() {
       `${t('traditional.pooja')} · ${clock(pooja)} – ${clock(end)}`,
       `${t('traditional.waking')} · ${clock(waking)} – ${clock(end)}`,
     ];
+    const message = lines.join('\n');
     try {
       hapticTap();
-      await Share.share({ message: lines.join('\n') });
+      await Share.share({ message });
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') return;
-      Alert.alert(t('traditional.shareFailed'));
+      if (Platform.OS === 'web') setShareText(message);
+      else Alert.alert(t('traditional.shareFailed'));
     }
   };
 
@@ -254,11 +320,31 @@ export function VastuDaysScreen() {
     {shown.map((day) => {
       const { date, tamil, pooja, waking, end } = day;
       const event: VastuEvent = { date, city, basis, pooja: +pooja, end: +end };
+      const daysAway = daysBetween(today, date);
+      const countdown = daysAway === 0
+        ? t('traditional.today')
+        : daysAway === 1
+          ? t('traditional.tomorrow')
+          : daysAway > 1
+            ? t('traditional.inDays', { count: daysAway })
+            : '';
       return <Card key={date.y + '-' + date.m + '-' + date.d} style={styles.stack}>
         <View style={styles.eventHead}>
-          <AppText bold style={styles.flex}>
-            {tr(WEEKDAYS[weekdayOf(date)])} · {date.d} {tr(GREGORIAN_MONTHS[date.m - 1])} {date.y}
-          </AppText>
+          <View style={styles.flex}>
+            <AppText bold>
+              {tr(WEEKDAYS[weekdayOf(date)])} · {date.d} {tr(GREGORIAN_MONTHS[date.m - 1])} {date.y}
+            </AppText>
+            <View style={styles.eventMeta}>
+              <AppText size={14}>{tr(TAMIL_MONTHS[tamil.month])} {tamil.day}</AppText>
+              {countdown ? (
+                <View style={styles.countdownPill}>
+                  <AppText size={11} bold color={colors.primaryDark}>
+                    {countdown}
+                  </AppText>
+                </View>
+              ) : null}
+            </View>
+          </View>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`${t('traditional.share')} · ${eventLabel(event, lang)}`}
@@ -269,12 +355,20 @@ export function VastuDaysScreen() {
             <MaterialCommunityIcons name="share-variant-outline" size={18} color={colors.primary} />
           </Pressable>
         </View>
-        <AppText size={14}>{tr(TAMIL_MONTHS[tamil.month])} {tamil.day}</AppText>
         <AppText bold color={colors.primaryDark}>{t('traditional.pooja')} · {clock(pooja)} – {clock(end)}</AppText>
         <AppText size={13} color={colors.muted}>{t('traditional.waking')} · {clock(waking)} – {clock(end)}</AppText>
         <ReminderButton event={event} saved={saved} now={now} select={(next) => { setNotice(null); select(next); }} />
       </Card>;
     })}
+    {shareText !== null && (
+      <BottomSheet visible title={t('traditional.copyTitle')} onClose={() => setShareText(null)}>
+        <ScrollView contentContainerStyle={styles.stack}>
+          <AppText size={13} color={colors.muted}>{t('traditional.copyHint')}</AppText>
+          <AppText selectable>{shareText}</AppText>
+        </ScrollView>
+        <Button title={t('common.close', { ns: 'translation' })} variant="outline" onPress={() => setShareText(null)} />
+      </BottomSheet>
+    )}
     <BottomSheet visible={!!selected || listing} title={t(selected ? 'traditional.remind' : 'traditional.saved')}
       onClose={() => { if (!busy) close(); }}>
       <ScrollView contentContainerStyle={styles.stack}>
@@ -307,9 +401,17 @@ const styles = StyleSheet.create({
   flex: { flex: 1, gap: 4 },
   sideHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  nearbyRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs },
   input: { borderRadius: 10, borderColor: colors.border, borderWidth: 1, minHeight: 46, paddingHorizontal: 10, color: colors.text },
   inputError: { borderColor: colors.bad, borderWidth: 1.5 },
-  eventHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  eventHead: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  eventMeta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs },
+  countdownPill: {
+    backgroundColor: colors.primaryBg,
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 1,
+  },
   shareButton: {
     width: 44,
     height: 44,

@@ -28,7 +28,7 @@ import { verdictFor, type Verdict } from '../utils/scoring';
 
 const VERDICT_FILL: Record<Verdict, string> = {
   ideal: 'rgba(46,125,50,0.5)',
-  acceptable: 'rgba(183,121,31,0.5)',
+  acceptable: 'rgba(138,90,0,0.5)',
   neutral: 'rgba(141,123,104,0.4)',
   avoid: 'rgba(198,40,40,0.5)',
 };

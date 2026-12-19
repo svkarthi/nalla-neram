@@ -3,9 +3,10 @@ import { useNavigation, type NavigationProp } from '@react-navigation/native';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import BottomSheet from '@core/components/BottomSheet';
 import ScoreRing from '@core/components/ScoreRing';
 import { AppText, Button, Card, Chip, EmptyState, IconBadge, useBottomInset } from '@core/components/ui';
 import { ROOM_BY_ID } from '../data/rooms';
@@ -34,9 +35,35 @@ export default function ReportScreen() {
   const placements = useAppSelector((s) => s.plan.placements);
   const analysis = useMemo(() => analyse(placements), [placements]);
   const [busy, setBusy] = useState(false);
+  const [shareText, setShareText] = useState<string | null>(null);
   const bottomInset = useBottomInset();
 
+  const buildSummaryText = () => {
+    const scoreVal = analysis.score ?? 0;
+    const gradeLabel = t(`report.grade.${gradeFor(scoreVal)}`);
+    const lines = [
+      `🏠 ${t('report.pdfHeading')} — ${scoreVal}/100 (${gradeLabel})`,
+      '',
+      ...analysis.findings.map((f) => {
+        const room = ROOM_BY_ID[f.roomId];
+        const zone = ZONE_BY_ID[f.zone];
+        const base = `• ${tr(room.name)} (${tr(zone.name)}): ${t(`report.verdict.${f.verdict}`)}`;
+        return f.verdict === 'avoid' || f.verdict === 'neutral'
+          ? `${base}\n  ${tr(room.remedy)}`
+          : base;
+      }),
+      ...(analysis.unplaced.length > 0
+        ? ['', `${t('report.unplaced')}: ${analysis.unplaced.map((id) => tr(ROOM_BY_ID[id].name)).join(', ')}`]
+        : []),
+    ];
+    return lines.join('\n');
+  };
+
   const exportPdf = async () => {
+    if (Platform.OS === 'web') {
+      setShareText(buildSummaryText());
+      return;
+    }
     setBusy(true);
     try {
       const html = buildReportHtml(analysis, lang, new Date().toLocaleDateString(lang === 'ta' ? 'ta-IN' : 'en-IN'));
@@ -44,7 +71,9 @@ export default function ReportScreen() {
       if (await Sharing.isAvailableAsync()) {
         hapticSuccess();
         await Sharing.shareAsync(uri, { mimeType: 'application/pdf' });
-      } else Alert.alert(t('report.exportFailed'));
+      } else {
+        setShareText(buildSummaryText());
+      }
     } catch {
       Alert.alert(t('report.exportFailed'));
     } finally {
@@ -156,6 +185,15 @@ export default function ReportScreen() {
       <AppText size={12} color={colors.muted}>
         {t('report.disclaimer')}
       </AppText>
+      {shareText !== null && (
+        <BottomSheet visible title={t('report.copyTitle')} onClose={() => setShareText(null)}>
+          <ScrollView contentContainerStyle={styles.finding}>
+            <AppText size={13} color={colors.muted}>{t('report.copyHint')}</AppText>
+            <AppText selectable>{shareText}</AppText>
+          </ScrollView>
+          <Button title={t('common.close', { ns: 'translation' })} variant="outline" onPress={() => setShareText(null)} />
+        </BottomSheet>
+      )}
     </ScrollView>
   );
 }

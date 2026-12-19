@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { AppText, Button, Card, Chip, IconBadge, Segmented, useBottomInset } from '@core/components/ui';
+import { AppText, Card, Chip, IconBadge, Segmented, useBottomInset } from '@core/components/ui';
 import { ROOMS } from '../data/rooms';
 import { DIRECTION_INFO, ZONE_BY_ID } from '../data/zones';
 import { useLang } from '@core/hooks/useLang';
@@ -24,10 +24,68 @@ export default function GuideScreen() {
 
   return (
     <ScrollView contentContainerStyle={[styles.container, { paddingBottom: bottomInset }]}>
-      <Card style={styles.tools}>
-        <Button title={t('traditional.manaiyadi')} icon="ruler" variant="outline" onPress={() => navigation.navigate('Manaiyadi')} />
-        <Button title={t('traditional.vastuDays')} icon="calendar-outline" variant="outline" onPress={() => navigation.navigate('VastuDays')} />
-      </Card>
+      <View style={styles.toolRow}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('traditional.manaiyadi')}
+          onPress={() => {
+            hapticTap();
+            navigation.navigate('Manaiyadi');
+          }}
+          style={({ pressed }) => [styles.toolCell, pressed && styles.pressed]}
+        >
+          <Card style={styles.toolCard}>
+            <IconBadge icon="ruler" size={38} color={colors.primary} bg={colors.primaryBg} />
+            <AppText bold size={14} color={colors.primaryDark} numberOfLines={1}>
+              {t('guide.manaiyadiShort')}
+            </AppText>
+            <AppText size={12} color={colors.muted} numberOfLines={1}>
+              {t('guide.manaiyadiSub')}
+            </AppText>
+          </Card>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('traditional.vastuDays')}
+          onPress={() => {
+            hapticTap();
+            navigation.navigate('VastuDays');
+          }}
+          style={({ pressed }) => [styles.toolCell, pressed && styles.pressed]}
+        >
+          <Card style={styles.toolCard}>
+            <IconBadge icon="calendar-outline" size={38} color={colors.good} bg={colors.goodBg} />
+            <AppText bold size={14} color={colors.primaryDark} numberOfLines={1}>
+              {t('guide.vastuDaysShort')}
+            </AppText>
+            <AppText size={12} color={colors.muted} numberOfLines={1}>
+              {t('guide.vastuDaysSub')}
+            </AppText>
+          </Card>
+        </Pressable>
+      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('entrance.title')}
+        onPress={() => {
+          hapticTap();
+          navigation.navigate('EntranceFinder');
+        }}
+        style={({ pressed }) => pressed && styles.pressed}
+      >
+        <Card style={styles.roomCard}>
+          <IconBadge icon="door-open" size={42} color={colors.primaryDark} bg={colors.surface} />
+          <View style={styles.flex}>
+            <AppText bold color={colors.primaryDark}>
+              {t('guide.entranceShort')}
+            </AppText>
+            <AppText size={12} color={colors.muted}>
+              {t('guide.entranceSub')}
+            </AppText>
+          </View>
+          <MaterialCommunityIcons name="chevron-right" size={20} color={colors.muted} />
+        </Card>
+      </Pressable>
       <Segmented
         value={section}
         onChange={setSection}
@@ -83,7 +141,9 @@ export default function GuideScreen() {
 
 const styles = StyleSheet.create({
   container: { padding: spacing.md, gap: spacing.md, backgroundColor: colors.bg },
-  tools: { gap: spacing.sm },
+  toolRow: { flexDirection: 'row', gap: spacing.sm },
+  toolCell: { flex: 1 },
+  toolCard: { alignItems: 'center', gap: 4, paddingVertical: spacing.sm + 4, paddingHorizontal: spacing.sm },
   flex: { flex: 1 },
   pressed: { opacity: 0.85, transform: [{ scale: 0.985 }] },
   roomCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm + 2 },

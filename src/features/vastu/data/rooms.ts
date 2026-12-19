@@ -5,7 +5,7 @@ import type { Bilingual, ZoneId } from './zones';
 export type RoomId =
   | 'entrance' | 'living' | 'pooja' | 'kitchen' | 'master' | 'kids'
   | 'guest' | 'dining' | 'toilet' | 'bath' | 'stairs' | 'study'
-  | 'store' | 'underTank' | 'overTank' | 'parking';
+  | 'store' | 'underTank' | 'overTank' | 'septicTank' | 'parking';
 
 export type Room = {
   id: RoomId;
@@ -291,6 +291,24 @@ export const ROOMS: Room[] = [
     remedy: {
       ta: 'தொட்டியை கூரையின் தென்மேற்கு பகுதியில் வைத்து, வடகிழக்கை இலகுவாக வைக்கவும்.',
       en: 'Place the tank on the southwest of the roof and keep the northeast light.',
+    },
+  },
+  {
+    id: 'septicTank',
+    icon: 'water-off-outline',
+    short: { ta: 'செ', en: 'ST' },
+    weight: 1,
+    name: { ta: 'செப்டிக் டேங்க் (கழிவுத் தொட்டி)', en: 'Septic tank' },
+    ideal: ['NW', 'WNW', 'NNW'],
+    acceptable: ['W'],
+    avoid: ['NE', 'NNE', 'ENE', 'E', 'SE', 'SW', 'SSW', 'C'],
+    why: {
+      ta: 'கழிவு வெளியேற்றத்துக்கான வாயு மூலை (வடமேற்கு) செப்டிக் டேங்குக்கு உகந்தது; பூஜை மற்றும் நீர் ஆதாரத்திலிருந்து விலக்கி வைக்க வேண்டும்.',
+      en: 'The northwest (Vayu corner) suits waste disposal; keep it well away from the northeast pooja and water zones.',
+    },
+    remedy: {
+      ta: 'வடகிழக்கு அல்லது தென்மேற்கில் செப்டிக் டேங்க் அமைப்பதைத் தவிர்க்கவும்; சுவர் மற்றும் குடிநீர் கிணற்றிலிருந்து போதுமான இடைவெளி விடவும்.',
+      en: 'Avoid placing the septic tank in the northeast or southwest, and maintain proper clearance from compound walls and drinking-water wells.',
     },
   },
   {
