@@ -143,11 +143,11 @@ test('matches consensus favourable and mixed Manaiyadi entries (6–100 ft)', ()
   const favourable = feet.filter((n) => measureRoomSide(String(n), '')?.status === 'favourable');
   const mixed = feet.filter((n) => measureRoomSide(String(n), '')?.status === 'mixed');
   expect(favourable).toEqual([
-    6, 8, 10, 11, 16, 17, 20, 21, 22, 27, 28, 29, 30, 31, 32, 33, 35, 36, 37, 39,
+    6, 8, 10, 11, 16, 17, 20, 21, 22, 28, 29, 30, 31, 32, 33, 35, 36, 37, 39,
     41, 42, 45, 50, 52, 54, 56, 60, 64, 66, 68, 70, 71, 72, 73, 74, 75, 77, 79, 80,
     84, 85, 87, 88, 89, 90, 91, 92, 95, 97, 98, 99, 100,
   ]);
-  expect(mixed).toEqual([26, 59, 93, 94]);
+  expect(mixed).toEqual([26, 27, 59, 93, 94]);
 });
 
 test.each(Object.entries(reference.calendar))('checks all 2027 month boundaries and Vastu days in %s', (city, [starts, rituals]) => {

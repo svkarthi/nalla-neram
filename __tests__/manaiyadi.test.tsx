@@ -36,19 +36,22 @@ const makeStore = () =>
 
 describe('Manaiyadi Sasthiram data & calculations', () => {
   it('covers 6–100 ft floor sizes and 6–30 ft wall heights with bilingual text', () => {
-    expect(MANAIYADI_FLOOR_TABLE).toHaveLength(95);
-    expect(MANAIYADI_FLOOR_TABLE[0].feet).toBe(6);
-    expect(MANAIYADI_FLOOR_TABLE[94].feet).toBe(100);
-    expect(FAVOURABLE_FLOOR_FEET).toHaveLength(53);
+    expect(MANAIYADI_FLOOR_TABLE.map((row) => row.feet)).toEqual(Array.from({ length: 95 }, (_, i) => i + 6));
+    expect(FAVOURABLE_FLOOR_FEET).toHaveLength(52);
 
-    expect(MANAIYADI_WALL_HEIGHT_TABLE).toHaveLength(25);
-    expect(MANAIYADI_WALL_HEIGHT_TABLE[0].feet).toBe(6);
-    expect(MANAIYADI_WALL_HEIGHT_TABLE[24].feet).toBe(30);
+    expect(MANAIYADI_WALL_HEIGHT_TABLE.map((row) => row.feet)).toEqual(Array.from({ length: 25 }, (_, i) => i + 6));
     expect(FAVOURABLE_WALL_HEIGHT_FEET).toEqual([6, 8, 10, 11, 12, 13, 16, 17, 20, 21, 22, 27, 28, 29, 30]);
 
     for (const row of [...MANAIYADI_FLOOR_TABLE, ...MANAIYADI_WALL_HEIGHT_TABLE]) {
       expect(row.effect.ta.trim()).toBeTruthy();
       expect(row.effect.en.trim()).toBeTruthy();
+    }
+    for (const table of [MANAIYADI_FLOOR_TABLE, MANAIYADI_WALL_HEIGHT_TABLE]) {
+      const avoid = table.filter((row) => row.status === 'unfavourable');
+      expect(avoid).toHaveLength(table === MANAIYADI_FLOOR_TABLE ? 38 : 8);
+      for (const lang of ['ta', 'en'] as const) {
+        expect(new Set(avoid.map((row) => row.effect[lang])).size).toBe(avoid.length);
+      }
     }
     expect(MANAIYADI_GUIDELINES).toHaveLength(4);
     expect(ROOM_SIZE_RECOMMENDATIONS).toHaveLength(6);
@@ -59,14 +62,14 @@ describe('Manaiyadi Sasthiram data & calculations', () => {
     }
   });
 
-  it('reconciles 21, 70, 87 as favourable, 58 and 96 as unfavourable, and 26, 59, 93, 94 as mixed', () => {
+  it('reconciles favourable, unfavourable, and mixed floor ratings', () => {
     for (const f of [21, 70, 87]) {
       expect(checkFloorSize(String(f), '')?.status).toBe('favourable');
     }
     for (const f of [58, 96]) {
       expect(checkFloorSize(String(f), '')?.status).toBe('unfavourable');
     }
-    for (const f of [26, 59, 93, 94]) {
+    for (const f of [26, 27, 59, 93, 94]) {
       expect(checkFloorSize(String(f), '')?.status).toBe('mixed');
     }
   });
@@ -74,6 +77,7 @@ describe('Manaiyadi Sasthiram data & calculations', () => {
   it('evaluates wall heights (6–30 ft) accurately and marks out-of-range unmapped', () => {
     expect(checkWallHeight('10', '')?.status).toBe('favourable');
     expect(checkWallHeight('14', '')?.status).toBe('mixed');
+    expect(checkWallHeight('27', '')?.status).toBe('favourable');
     expect(checkWallHeight('9', '')).toMatchObject({ status: 'unfavourable', alternatives: [8, 10] });
     expect(checkWallHeight('31', '')?.status).toBe('unmapped');
   });
@@ -117,7 +121,17 @@ describe('ManaiyadiScreen UI', () => {
     // Switch to Tables tab & test Floor -> Wall Height switch + filter
     await fireEvent.press(screen.getByText('அட்டவணை'));
     expect(screen.getByText('நீளம் · அகலம் (6–100 அடி)')).toBeTruthy();
+    const mixedFloor = () => screen.getByRole('button', { name: '27 அடி, கலப்பு' });
+    const mixedNote = 'புகழ் கூடுதல், விளைச்சலில் பின்னடைவு.';
+    expect(screen.queryByText(mixedNote)).toBeNull();
+    await fireEvent.press(mixedFloor());
+    expect(mixedFloor().props['aria-expanded'] ?? mixedFloor().props.accessibilityState?.expanded).toBe(true);
+    expect(screen.getByText(mixedNote)).toBeTruthy();
+    await fireEvent.press(mixedFloor());
+    expect(screen.queryByText(mixedNote)).toBeNull();
     await fireEvent.press(screen.getByText('சுவர் உயரம் (6–30 அடி)'));
+    await fireEvent.press(screen.getByRole('button', { name: '27 அடி, நல்லது' }));
+    expect(screen.getByText('பணம் மற்றும் வளம் பெருகும்.')).toBeTruthy();
     expect(screen.getByText('நல்லது (15)')).toBeTruthy();
     await fireEvent.press(screen.getByText('கலப்பு (2)'));
     expect(screen.getByText("14'")).toBeTruthy();

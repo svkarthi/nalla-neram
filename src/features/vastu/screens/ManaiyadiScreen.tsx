@@ -1,7 +1,7 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import ExpandableSection from '@core/components/ExpandableSection';
 import ShareTextSheet from '@core/components/ShareTextSheet';
-import { AppText, Button, Card, Chip, PillButton, SectionHeader, Segmented, useBottomInset } from '@core/components/ui';
+import { AppText, Card, Chip, PillButton, SectionHeader, Segmented, useBottomInset } from '@core/components/ui';
 import { useLang } from '@core/hooks/useLang';
 import { colors, spacing } from '@core/theme';
 import { hapticSuccess, hapticTap } from '@core/utils/haptics';
@@ -235,6 +235,7 @@ export default function ManaiyadiScreen({
   const [tableScope, setTableScope] = useState<TableScope>('floor');
   const [ratingFilter, setRatingFilter] = useState<RatingFilter>('all');
   const [tableQuery, setTableQuery] = useState('');
+  const [expandedFeet, setExpandedFeet] = useState<number | null>(null);
   const [shareText, setShareText] = useState<string | null>(null);
 
   const lEval = evaluateMeasure(length.feet, length.inches, checkFloorSize, t);
@@ -560,6 +561,7 @@ export default function ManaiyadiScreen({
               setTableScope(next);
               setRatingFilter('all');
               setTableQuery('');
+              setExpandedFeet(null);
             }}
             options={[
               { value: 'floor', label: t('traditional.tableFloor') },
@@ -610,27 +612,38 @@ export default function ManaiyadiScreen({
             ) : null}
           </View>
 
+          <AppText size={12} color={colors.muted}>
+            {t('traditional.tableDetailsHint')}
+          </AppText>
           <Card style={styles.tableCard}>
             {filteredRows.map((row, idx) => {
               const vis = statusVisual(row.status);
+              const expanded = expandedFeet === row.feet;
+              const rating = t(`traditional.shortStatus.${row.status}`);
               return (
-                <View key={row.feet} style={[styles.tableRow, idx > 0 && styles.tableDivider]}>
-                  <View style={[styles.footBadge, { backgroundColor: vis.color + '16', borderColor: vis.color + '55' }]}>
-                    <AppText bold size={14} color={vis.color} center>
-                      {row.feet}&apos;
-                    </AppText>
-                  </View>
-                  <View style={styles.flex}>
-                    <View style={styles.statusRow}>
-                      <View style={[styles.dot, { backgroundColor: vis.color }]} />
-                      <AppText bold size={12} color={vis.color}>
-                        {t(`traditional.shortStatus.${row.status}`)}
+                <View key={row.feet} style={idx > 0 ? styles.tableDivider : undefined}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`${row.feet} ${t('traditional.feet')}, ${rating}`}
+                    aria-expanded={expanded}
+                    onPress={() => setExpandedFeet((current) => current === row.feet ? null : row.feet)}
+                    style={({ pressed }) => [styles.tableRow, pressed && styles.tableRowPressed]}
+                  >
+                    <View style={[styles.footBadge, { backgroundColor: vis.color + '16', borderColor: vis.color + '55' }]}>
+                      <AppText bold size={14} color={vis.color} center>
+                        {row.feet}&apos;
                       </AppText>
                     </View>
-                    <AppText size={13} color={colors.text}>
+                    <AppText bold size={13} color={vis.color} style={styles.flex}>
+                      {rating}
+                    </AppText>
+                    <MaterialCommunityIcons name={expanded ? 'chevron-up' : 'chevron-down'} size={20} color={colors.muted} />
+                  </Pressable>
+                  {expanded && (
+                    <AppText size={13} color={colors.text} style={styles.tableDetail}>
                       {tr(row.effect)}
                     </AppText>
-                  </View>
+                  )}
                 </View>
               );
             })}
@@ -724,7 +737,9 @@ const styles = StyleSheet.create({
   },
   searchInput: { flex: 1, fontSize: 14, color: colors.text, paddingVertical: 8 },
   tableCard: { padding: 0, overflow: 'hidden' },
-  tableRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, padding: spacing.sm + 2 },
+  tableRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm + 2, minHeight: 48 },
+  tableRowPressed: { backgroundColor: colors.surface },
+  tableDetail: { paddingHorizontal: spacing.md, paddingBottom: spacing.md },
   tableDivider: { borderTopWidth: 1, borderTopColor: colors.border },
   footBadge: {
     width: 46,
@@ -734,5 +749,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dot: { width: 7, height: 7, borderRadius: 4 },
 });
