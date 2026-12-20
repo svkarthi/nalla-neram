@@ -2,7 +2,7 @@
   "expo": {
     "name": "நல்ல நேரம்",
     "slug": "nalla-neram",
-    "version": "1.14.2",
+    "version": "1.14.3",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "splash": {
@@ -21,7 +21,7 @@
     },
     "android": {
       "package": "com.svkarthi.nallaneram",
-      "versionCode": 26,
+      "versionCode": 27,
       "blockedPermissions": [
         "android.permission.ACTIVITY_RECOGNITION",
         "android.permission.READ_MEDIA_IMAGES",
@@ -51,7 +51,8 @@
       ],
       "expo-status-bar",
       "./plugins/withAndroidWidget",
-      "./plugins/withAndroidBuildOptimization"
+      "./plugins/withAndroidBuildOptimization",
+      "./plugins/withAndroidInAppUpdate"
     ],
     "extra": {
       "eas": {
