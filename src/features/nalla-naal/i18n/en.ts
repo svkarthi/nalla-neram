@@ -3,6 +3,7 @@ import type ta from './ta';
 const en: typeof ta = {
   title: 'Nalla Naal',
   virathamTitle: 'Viratha Naatkal',
+  holidaysTitle: 'Govt & Bank Holidays',
   earlier: 'Earlier dates',
   tomorrow: 'Tomorrow',
   daysAway: 'In {{days}} days',
@@ -15,11 +16,13 @@ const en: typeof ta = {
   filterMuhurtham: 'Muhurtham',
   muhurthamBadge: 'Subha Muhurtham',
   filterViratham: 'Viratham',
+  filterHolidays: 'Holidays',
   viewList: 'List',
   viewCalendar: 'Calendar',
   noGoodDays: 'No suitable day this month. Try another month.',
   noMuhurthamDays: 'No Subha Muhurtham days in this month.',
   noVirathamDays: 'No observance days found this month.',
+  noHolidayDays: 'No Tamil Nadu Govt or Bank holidays this month.',
   tamilShort: '{{month}} {{day}}',
   grade: {
     excellent: 'Excellent day',

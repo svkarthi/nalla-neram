@@ -403,6 +403,6 @@ const styles = StyleSheet.create({
   },
   bannerCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   toolsGrid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -spacing.xs },
-  toolCell: { width: '33.333%', padding: spacing.xs },
+  toolCell: { width: '50%', padding: spacing.xs },
   toolTile: { flexGrow: 1, alignItems: 'center', gap: 6, paddingVertical: spacing.sm + 2, paddingHorizontal: spacing.xs },
 });

@@ -90,6 +90,15 @@ export const FEATURES: FeatureTile[] = [
     group: 'tools',
   },
   {
+    id: 'tamil-date-finder',
+    icon: 'calendar-sync-outline',
+    tint: colors.primary,
+    tintBg: colors.primaryBg,
+    title: { ta: 'நட்சத்திர / திதி நாள்', en: 'Star & Thithi' },
+    route: 'TamilDateFinder',
+    group: 'tools',
+  },
+  {
     id: 'padhigam',
     icon: 'book-open-page-variant-outline',
     tint: colors.saffron,

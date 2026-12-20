@@ -108,7 +108,17 @@ const en: typeof ta = {
     hide: 'Hide table',
     day: 'Day',
     night: 'Night',
+    now: 'Now',
     quality: { good: 'Good', mixed: 'Mixed', avoid: 'Avoid' },
+    use: {
+      0: 'Suited for government, leadership, and official tasks.',
+      1: 'Good for travel, gentle conversations, and calm routines.',
+      2: 'Avoid new auspicious starts; stick to routine work.',
+      3: 'Best for learning, trade, accounting, and agreements.',
+      4: 'Most auspicious for gold, finance, and important beginnings.',
+      5: 'Favourable for travel, shopping, arts, and family occasions.',
+      6: 'Avoid auspicious beginnings; suited for steady routine tasks.',
+    },
   },
   note: 'Calculated with the Thirukanitha method (Lahiri ayanamsa) from sunrise at the chosen city. Traditional Vakya panchangams can differ by a few minutes; check your family almanac for important events.',
 };

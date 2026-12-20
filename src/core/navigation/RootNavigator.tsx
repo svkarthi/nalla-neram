@@ -4,6 +4,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Pressable } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import TamilDateFinderScreen from '../../features/anniversary/screens/TamilDateFinderScreen';
 import BirthStarScreen from '../../features/birth-star/screens/BirthStarScreen';
 import NallaNaalScreen from '../../features/nalla-naal/screens/NallaNaalScreen';
 import NallaNeramScreen from '../../features/nalla-neram/screens/NallaNeramScreen';
@@ -68,12 +69,15 @@ export default function RootNavigator() {
             title:
               route.params?.initialFilter === 'viratham'
                 ? t('virathamTitle', { ns: 'nallaNaal' })
-                : t('title', { ns: 'nallaNaal' }),
+                : route.params?.initialFilter === 'holidays'
+                  ? t('holidaysTitle', { ns: 'nallaNaal' })
+                  : t('title', { ns: 'nallaNaal' }),
           })}
         />
         <Stack.Screen name="RasiPalan" component={RasiPalanScreen} options={{ title: t('title', { ns: 'rasiPalan' }) }} />
         <Stack.Screen name="Porutham" component={PoruthamScreen} options={{ title: t('title', { ns: 'porutham' }) }} />
         <Stack.Screen name="BirthStar" component={BirthStarScreen} options={{ title: t('title', { ns: 'birthStar' }) }} />
+        <Stack.Screen name="TamilDateFinder" component={TamilDateFinderScreen} options={{ title: t('title', { ns: 'anniversary' }) }} />
         <Stack.Screen name="Padhigam" component={PadhigamNavigator} options={{ headerShown: false }} />
       </Stack.Navigator>
     </NavigationContainer>

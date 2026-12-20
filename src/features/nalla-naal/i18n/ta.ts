@@ -1,6 +1,7 @@
 const ta = {
   title: 'நல்ல நாள்',
   virathamTitle: 'விரத நாட்கள்',
+  holidaysTitle: 'அரசு & வங்கி விடுமுறைகள்',
   earlier: 'கடந்த நாட்கள்',
   tomorrow: 'நாளை',
   daysAway: 'இன்னும் {{days}} நாட்களில்',
@@ -13,11 +14,13 @@ const ta = {
   filterMuhurtham: 'முகூர்த்தம்',
   muhurthamBadge: 'சுப முகூர்த்தம்',
   filterViratham: 'விரதம்',
+  filterHolidays: 'விடுமுறை',
   viewList: 'பட்டியல்',
   viewCalendar: 'காலண்டர்',
   noGoodDays: 'இந்த மாதத்தில் பொருத்தமான நாள் இல்லை. வேறு மாதத்தைப் பாருங்கள்.',
   noMuhurthamDays: 'இந்த மாதத்தில் சுப முகூர்த்த நாட்கள் இல்லை.',
   noVirathamDays: 'இந்த மாதத்தில் விரத நாட்கள் எதுவும் இல்லை.',
+  noHolidayDays: 'இந்த மாதத்தில் அரசு / வங்கி விடுமுறைகள் இல்லை.',
   tamilShort: '{{month}} {{day}}',
   grade: {
     excellent: 'மிகச் சிறந்த நாள்',

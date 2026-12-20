@@ -10,6 +10,7 @@ import { NavigationContext } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import BottomSheet from '@core/components/BottomSheet';
 import ExpandableSection from '@core/components/ExpandableSection';
+import FamilySwitcher from '@core/components/FamilySwitcher';
 import ObservanceIcon, { MuhurthamIcon, OBSERVANCE_COLOR, primaryObservance } from '@core/components/ObservanceIcon';
 import PlacePicker from '@core/components/PlacePicker';
 import ReminderDayChip from '@core/components/ReminderDayChip';
@@ -45,7 +46,7 @@ const GRADE_COLOR: Record<Grade, string> = {
   poor: colors.bad,
 };
 
-type FilterMode = 'good' | 'all' | 'muhurtham' | 'viratham';
+type FilterMode = 'good' | 'all' | 'muhurtham' | 'viratham' | 'holidays';
 
 
 /** The Nalla Neram of one day, computed only when the day is opened. */
@@ -164,6 +165,7 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
   const [showPast, setShowPast] = useState(false);
   const [purposeOpen, setPurposeOpen] = useState(false);
   const viratham = filter === 'viratham';
+  const holidayMode = filter === 'holidays';
   const [expanded, setExpanded] = useState<number | null>(null);
 
   const month = cursor ?? { y: todayLocal.y, m: todayLocal.m };
@@ -175,7 +177,7 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
   };
 
   const monthKey = `${month.y}-${month.m}-${place.id}`;
-  const weddingView = !viratham && (filter === 'muhurtham' || purposeId === 'marriage');
+  const weddingView = !viratham && !holidayMode && (filter === 'muhurtham' || purposeId === 'marriage');
   const [data, setData] = useState<{ key: string; days: MonthDay[] } | null>(null);
   const [weddingMonth, setWeddingMonth] = useState<{ key: string; days: WeddingDay[] } | null>(null);
   const weddings = weddingMonth?.key === monthKey ? weddingMonth.days : undefined;
@@ -216,6 +218,7 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
     if (filter === 'good') return verdicts.filter(v => v.grade === 'good' || v.grade === 'excellent');
     if (filter === 'muhurtham') return verdicts.filter(v => v.grade !== 'poor');
     if (filter === 'viratham') return verdicts.filter((v) => v.specials.some((s) => s.id !== 'karinaal'));
+    if (filter === 'holidays') return verdicts.filter((v) => holidaysOn(v.date, v.specials.map((s) => s.id)).length > 0);
     return verdicts;
   }, [verdicts, filter]);
 
@@ -238,6 +241,37 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
   const profileSummary = formatProfileSummary(birthNakshatra, birthRashi, tr);
 
   const renderCard = (v: DayVerdict, forceOpen = false) => {
+    if (holidayMode) {
+      const days = daysBetween(todayLocal, v.date);
+      const when = days === 0 ? t('datetime.today') : days === 1 ? t('tomorrow') : days > 1 ? t('daysAway', { days }) : '';
+      const dayHols = holidaysOn(v.date, v.specials.map((s) => s.id));
+      if (!dayHols.length) return null;
+      return (
+        <Card key={v.date.d} style={styles.gap}>
+          <AppText size={13} bold color={colors.muted}>
+            {v.date.d} {tr(GREGORIAN_MONTHS[v.date.m - 1])} · {tr(WEEKDAYS[v.weekday])} ·{' '}
+            {t('tamilShort', { month: tr(TAMIL_MONTHS[v.tamil.month]), day: v.tamil.day })}
+            {when && ` · ${when}`}
+          </AppText>
+          {dayHols.map((h) => (
+            <View key={h.id} style={styles.row}>
+              <MaterialCommunityIcons
+                name={h.kind === 'bank' ? 'bank-outline' : 'office-building-outline'}
+                size={20}
+                color={h.kind === 'bank' ? colors.indigo : colors.primary}
+              />
+              <AppText bold color={colors.primaryDark} style={styles.flex}>
+                {tr(h.name)}
+              </AppText>
+              <Chip
+                label={tr(HOLIDAY_KIND_LABEL[h.kind])}
+                color={h.kind === 'bank' ? colors.indigo : colors.primary}
+              />
+            </View>
+          ))}
+        </Card>
+      );
+    }
     if (viratham) {
       const days = daysBetween(todayLocal, v.date);
       const when = days === 0 ? t('datetime.today') : days === 1 ? t('tomorrow') :
@@ -477,7 +511,7 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
         </View>
       </View>
 
-      {!viratham && (
+      {!viratham && !holidayMode && (
         <View style={styles.wrap}>
           <PillButton icon="calendar-search" label={purposeName} accessibilityLabel={`${t('purpose')} ${purposeName}`}
             style={{ maxWidth: '100%' }} onPress={() => setPurposeOpen(true)} />
@@ -485,6 +519,9 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
             style={{ maxWidth: '100%' }} onPress={() => navigation?.navigate('Profile')} />}
           {weddingView && <AppText size={13} color={colors.muted}>{tr(weddingLabels.publicNote)}</AppText>}
         </View>
+      )}
+      {!viratham && !holidayMode && !weddingView && (
+        <FamilySwitcher onManage={() => navigation?.navigate('Profile')} />
       )}
       <BottomSheet visible={purposeOpen} title={t('purpose')} onClose={() => setPurposeOpen(false)}>
           <ScrollView showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
@@ -531,6 +568,7 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
             { value: 'good', label: t('filterGood') },
             { value: 'muhurtham', label: t('filterMuhurtham') },
             { value: 'viratham', label: t('filterViratham') },
+            { value: 'holidays', label: t('filterHolidays') },
           ]}
         />
       )}
@@ -658,7 +696,7 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
       ) : list.length === 0 ? (
         <EmptyState
           icon="calendar-remove-outline"
-          message={visible.length ? t('noMore') : viratham ? t('noVirathamDays') :
+          message={visible.length ? t('noMore') : holidayMode ? t('noHolidayDays') : viratham ? t('noVirathamDays') :
             filter === 'muhurtham' ? t('noMuhurthamDays') : t('noGoodDays')}
           actionLabel={t('nextMonth')}
           onAction={() => shiftMonth(1)}

@@ -1,34 +1,10 @@
 import { tamilDate } from '@core/astro/panchang';
 import { sunTimes, type Place } from '@core/astro/sunrise';
 import { addDays, localInstant } from '@core/astro/time';
-
-// Traditional Tamil Manaiyadi favourable whole-foot entries, grouped by
-// theme. Each listed size belongs to one group.
-const feetByTheme = {
-  wellbeing: [6, 10, 17, 35, 75, 84, 88, 100],
-  prosperity: [11, 28, 30, 33, 36, 41, 52, 60, 64, 68, 73, 77, 79, 80, 85, 89, 92, 95, 97],
-  progress: [8, 22, 27, 32, 37, 39, 50, 54, 58, 59, 74, 91, 99],
-  fortune: [16, 26, 31, 42, 56, 71, 72, 90],
-  family: [20, 29, 45, 66],
-  travel: [93, 94, 96, 98],
-} as const;
-type Theme = keyof typeof feetByTheme;
-const themes = new Map<number, Theme>();
-for (const theme of Object.keys(feetByTheme) as Theme[]) {
-  for (const feet of feetByTheme[theme]) themes.set(feet, theme);
-}
-const favourableFeet = [...themes.keys()].sort((a, b) => a - b);
+import { checkFloorSize } from '../data/manaiyadi';
 
 export function measureRoomSide(feet: string, inches: string) {
-  if (!/^\d{1,3}$/.test(feet) || !/^\d{0,2}$/.test(inches) || Number(inches) > 11) return null;
-  const value = Number(feet) + Number(inches) / 12;
-  if (!(value > 0)) return null;
-  const status = value < 6 || value > 100 || Number(inches) !== 0 ? 'unmapped'
-    : favourableFeet.includes(value) ? 'favourable' : 'unfavourable';
-  const lower = favourableFeet.filter(size => size < value).at(-1);
-  const upper = favourableFeet.find(size => size > value);
-  return { status, theme: status === 'favourable' ? themes.get(value) : undefined,
-    alternatives: [lower, upper].filter(size => size !== undefined) };
+  return checkFloorSize(feet, inches);
 }
 
 // The published clock table is anchored at 06:00. Sunrise mode is an

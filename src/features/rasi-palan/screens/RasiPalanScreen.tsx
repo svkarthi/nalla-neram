@@ -1,7 +1,11 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { GREGORIAN_MONTHS, NAKSHATRAS, RASHIS, WEEKDAYS } from '@core/astro/names';
 import { addDays, sameDate, toLocal, type CivilDate } from '@core/astro/time';
+import { NavigationContext } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import FamilySwitcher from '@core/components/FamilySwitcher';
 import PlacePicker from '@core/components/PlacePicker';
+import type { RootStackParamList } from '@core/navigation/types';
 import { AppText, Card, Chip, IconBadge, Stepper, useBottomInset } from '@core/components/ui';
 import { useLang } from '@core/hooks/useLang';
 import { useNow } from '@core/hooks/useNow';
@@ -10,7 +14,7 @@ import { useAppDispatch, useAppSelector } from '@core/store/hooks';
 import { setBirthRashi } from '@core/store/profileSlice';
 import { colors, spacing } from '@core/theme';
 import { hapticTap } from '@core/utils/haptics';
-import { useMemo, useState } from 'react';
+import { useContext, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
@@ -31,6 +35,7 @@ export default function RasiPalanScreen() {
   const place = usePlace();
   const now = useNow(3_600_000);
   const bottomInset = useBottomInset();
+  const navigation = useContext(NavigationContext) as NativeStackNavigationProp<RootStackParamList> | undefined;
   const birthRashi = useAppSelector((s) => s.profile.birthRashi);
 
   const today = useMemo(() => toLocal(now, place).date, [now, place]);
@@ -68,6 +73,13 @@ export default function RasiPalanScreen() {
       <View style={styles.topRow}>
         <PlacePicker />
       </View>
+
+      <FamilySwitcher
+        onSelectMember={(m) => {
+          if (m.birthRashi !== null) setExpandedRashi(m.birthRashi);
+        }}
+        onManage={() => navigation?.navigate('Profile')}
+      />
 
       <Stepper
         label={heading}

@@ -271,26 +271,46 @@ export default function NallaNeramScreen() {
         hideLabel={t('hora.hide')}
       >
         <Card style={styles.gap}>
-          {day.horas.map((h, i) => (
-            <View key={h.start} style={styles.horaItem}>
-              <View style={styles.horaMainRow}>
-                <AppText size={12} color={colors.muted}>
-                  {h.night ? t('hora.night') : t('hora.day')} {(i % 12) + 1}
-                </AppText>
-                <AppText bold size={14} style={styles.flex}>
-                  {tr(PLANETS[h.planet])}
-                </AppText>
-                <AppText size={12} color={colors.muted} style={styles.horaTime}>
-                  {formatClockRange(h, place)}
+          {day.horas.map((h, i) => {
+            const active = isToday && now.getTime() >= h.start && now.getTime() < h.end;
+            return (
+              <View
+                key={h.start}
+                style={[
+                  styles.horaItem,
+                  active && {
+                    backgroundColor: colors.primaryBg,
+                    borderRadius: 10,
+                    padding: 8,
+                    borderBottomWidth: 0,
+                  },
+                ]}
+              >
+                <View style={styles.horaMainRow}>
+                  <AppText size={12} color={active ? colors.primary : colors.muted} bold={active}>
+                    {h.night ? t('hora.night') : t('hora.day')} {(i % 12) + 1}
+                  </AppText>
+                  <AppText bold size={14} style={styles.flex} color={active ? colors.primaryDark : colors.text}>
+                    {tr(PLANETS[h.planet])}
+                  </AppText>
+                  <AppText size={12} color={colors.muted} style={styles.horaTime}>
+                    {formatClockRange(h, place)}
+                  </AppText>
+                </View>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                  {active ? <Chip label={t('hora.now')} color={colors.primary} variant="solid" style={styles.noMargin} /> : null}
+                  <Chip
+                    label={t(`hora.quality.${h.quality}`)}
+                    color={QUALITY_COLOR[h.quality]}
+                    style={[styles.noMargin, styles.horaQuality]}
+                  />
+                </View>
+                <AppText size={11} color={colors.muted}>
+                  {t(`hora.use.${h.planet}` as const)}
                 </AppText>
               </View>
-              <Chip
-                label={t(`hora.quality.${h.quality}`)}
-                color={QUALITY_COLOR[h.quality]}
-                style={[styles.noMargin, styles.horaQuality]}
-              />
-            </View>
-          ))}
+            );
+          })}
         </Card>
       </ExpandableSection>
 

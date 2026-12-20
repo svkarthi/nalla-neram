@@ -1,6 +1,8 @@
 import { createInstance } from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
+import anniversaryEn from '../../features/anniversary/i18n/en';
+import anniversaryTa from '../../features/anniversary/i18n/ta';
 import birthStarEn from '../../features/birth-star/i18n/en';
 import birthStarTa from '../../features/birth-star/i18n/ta';
 import nallaNaalEn from '../../features/nalla-naal/i18n/en';
@@ -32,8 +34,8 @@ export type Bilingual = Record<Lang, string>;
  */
 void i18n.use(initReactI18next).init({
   resources: {
-    ta: { translation: ta, vastu: vastuTa, nallaNeram: nallaNeramTa, nallaNaal: nallaNaalTa, porutham: poruthamTa, birthStar: birthStarTa, padhigam: padhigamTa, rasiPalan: rasiPalanTa },
-    en: { translation: en, vastu: vastuEn, nallaNeram: nallaNeramEn, nallaNaal: nallaNaalEn, porutham: poruthamEn, birthStar: birthStarEn, padhigam: padhigamEn, rasiPalan: rasiPalanEn },
+    ta: { translation: ta, vastu: vastuTa, nallaNeram: nallaNeramTa, nallaNaal: nallaNaalTa, porutham: poruthamTa, birthStar: birthStarTa, padhigam: padhigamTa, rasiPalan: rasiPalanTa, anniversary: anniversaryTa },
+    en: { translation: en, vastu: vastuEn, nallaNeram: nallaNeramEn, nallaNaal: nallaNaalEn, porutham: poruthamEn, birthStar: birthStarEn, padhigam: padhigamEn, rasiPalan: rasiPalanEn, anniversary: anniversaryEn },
   },
   lng: DEFAULT_LANG,
   fallbackLng: 'en',

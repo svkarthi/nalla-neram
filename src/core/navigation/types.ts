@@ -9,9 +9,10 @@ export type RootStackParamList = {
   Profile: undefined;
   Vastu: undefined;
   NallaNeram: undefined;
-  NallaNaal: { initialFilter?: 'all' | 'muhurtham' | 'viratham' } | undefined;
+  NallaNaal: { initialFilter?: 'all' | 'muhurtham' | 'viratham' | 'holidays' } | undefined;
   RasiPalan: undefined;
   Porutham: { weddingDate: CivilDate; venueId: string } | undefined;
   BirthStar: undefined;
+  TamilDateFinder: undefined;
   Padhigam: NavigatorScreenParams<PadhigamStackParamList> | undefined;
 };
