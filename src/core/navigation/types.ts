@@ -7,6 +7,7 @@ export type RootStackParamList = {
   Home: undefined;
   Settings: undefined;
   Profile: undefined;
+  Rulebook: { section?: string } | undefined;
   Vastu: undefined;
   NallaNeram: undefined;
   NallaNaal: { initialFilter?: 'all' | 'muhurtham' | 'viratham' | 'holidays' } | undefined;

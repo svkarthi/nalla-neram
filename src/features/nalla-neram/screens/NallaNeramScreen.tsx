@@ -398,6 +398,18 @@ export default function NallaNeramScreen() {
       <AppText size={12} color={colors.muted}>
         {t('note')}
       </AppText>
+      {navigation ? (
+        <View style={{ alignItems: 'flex-start' }}>
+          <PillButton
+            icon="book-open-variant"
+            label={t('rulebook.howCalculated', { ns: 'translation' })}
+            onPress={() => {
+              hapticTap();
+              navigation.navigate('Rulebook', { section: 'dayparts' });
+            }}
+          />
+        </View>
+      ) : null}
 
       <BottomSheet visible={jumpOpen} title={t('date.jumpTitle')} onClose={() => setJumpOpen(false)} maxHeight="85%">
         <Stepper

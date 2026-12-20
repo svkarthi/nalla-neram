@@ -82,6 +82,15 @@ const en: Translation = {
     privacyPolicy: 'Privacy Policy',
     version: 'Version {{value}}',
   },
+  rulebook: {
+    title: 'Calculation Guide & Sources',
+    subtitle: 'How Panchangam, festivals, Porutham & Vastu are calculated',
+    intro: 'A complete guide explaining how every timing, compatibility check, and Vastu rating in this app is computed, along with its classical and astronomical basis.',
+    sourceLabel: 'Sources & Basis',
+    expandAll: 'Expand all',
+    collapseAll: 'Collapse all',
+    howCalculated: 'How is this calculated?',
+  },
 };
 
 export default en;

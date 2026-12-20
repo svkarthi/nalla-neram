@@ -175,6 +175,29 @@ export default function SettingsScreen() {
         </>}
       </Card>
 
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('rulebook.title')}
+        onPress={() => {
+          hapticTap();
+          navigation.navigate('Rulebook');
+        }}
+        style={({ pressed }) => pressed && { opacity: 0.85 }}
+      >
+        <Card style={styles.profileCard}>
+          <MaterialCommunityIcons name="book-open-variant" size={22} color={colors.primary} />
+          <View style={styles.flex}>
+            <AppText bold size={14} color={colors.primaryDark}>
+              {t('rulebook.title')}
+            </AppText>
+            <AppText size={12} color={colors.muted}>
+              {t('rulebook.subtitle')}
+            </AppText>
+          </View>
+          <MaterialCommunityIcons name="chevron-right" size={22} color={colors.primary} />
+        </Card>
+      </Pressable>
+
       <Card style={styles.gap}>
         <SectionHeader icon="information-outline" title={t('settings.about')} />
         <AppText size={14}>{t('settings.aboutText')}</AppText>

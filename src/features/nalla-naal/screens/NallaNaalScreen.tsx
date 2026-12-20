@@ -751,6 +751,18 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
           </View>}
         </View>
       </BottomSheet>
+      {navigation ? (
+        <View style={{ alignItems: 'flex-start', marginTop: 4 }}>
+          <PillButton
+            icon="book-open-variant"
+            label={t('rulebook.howCalculated', { ns: 'translation' })}
+            onPress={() => {
+              hapticTap();
+              navigation.navigate('Rulebook', { section: 'nallaNaal' });
+            }}
+          />
+        </View>
+      ) : null}
     </ScrollView>
   );
 }
