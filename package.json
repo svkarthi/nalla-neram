@@ -1,6 +1,6 @@
 {
   "name": "nalla-neram",
-  "version": "1.14.5",
+  "version": "1.14.6",
   "main": "index.ts",
   "dependencies": {
     "@expo-google-fonts/noto-sans-tamil": "^0.4.3",

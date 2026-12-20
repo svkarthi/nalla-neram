@@ -168,7 +168,7 @@ export const PLOT_SHAPES: PlotShape[] = [
       'Triangular or sharply irregular plots waste setback space and are traditionally avoided for homes.',
     ),
     tip: pair(
-      'ஏற்கனவே உள்ள மனையாக இருந்தால் நடுவில் சதுர/செவ்வக உள்சுவர் பிரித்து, மீதியைத் தோட்டமாகப் பயன்படுத்தவும்.',
+      'ஏற்கெனவே உள்ள மனையாக இருந்தால் நடுவில் சதுர/செவ்வக உள்சுவர் பிரித்து, மீதியைத் தோட்டமாகப் பயன்படுத்தவும்.',
       'For an existing plot, carve out a regular rectangle with a compound wall and keep leftover wedges as greenery.',
     ),
   },
@@ -181,12 +181,12 @@ export const PLOT_SHAPES: PlotShape[] = [
 export const VEEDHI_SHOOLA: VeedhiShoola[] = [
   {
     id: 'NNE',
-    name: pair('வடக்கு ஈசான்யத் தெருக்கூத்து', 'North–NE street focus'),
+    name: pair('வடக்கு ஈசான்யத் தெருக்குத்து', 'North–NE street focus'),
     verdict: 'good',
     road: { x1: 146, y1: 12, x2: 146, y2: 72 },
     labelPos: { x: 146, y: 12 },
     about: pair(
-      'வடக்கிலிருந்து நேராக ஈசான்ய (வடகிழக்கு) பக்கத்தை நோக்கி வரும் சாலை சுபத் தெருக்கூத்து; வளர்ச்சி மற்றும் வரவுக்கு நன்று.',
+      'வடக்கிலிருந்து நேராக ஈசான்ய (வடகிழக்கு) பக்கத்தை நோக்கி வரும் சாலை சுபத் தெருக்குத்து; வளர்ச்சி மற்றும் வரவுக்கு நன்று.',
       'A road meeting the north wall toward the NE corner (NNE) is considered auspicious, supporting growth and income.',
     ),
     tip: pair(
@@ -196,7 +196,7 @@ export const VEEDHI_SHOOLA: VeedhiShoola[] = [
   },
   {
     id: 'ENE',
-    name: pair('கிழக்கு ஈசான்யத் தெருக்கூத்து', 'East–NE street focus'),
+    name: pair('கிழக்கு ஈசான்யத் தெருக்குத்து', 'East–NE street focus'),
     verdict: 'good',
     road: { x1: 228, y1: 94, x2: 168, y2: 94 },
     labelPos: { x: 220, y: 80 },
@@ -211,7 +211,7 @@ export const VEEDHI_SHOOLA: VeedhiShoola[] = [
   },
   {
     id: 'SSE',
-    name: pair('தெற்கு அக்னித் தெருக்கூத்து', 'South–SE street focus'),
+    name: pair('தெற்கு அக்னித் தெருக்குத்து', 'South–SE street focus'),
     verdict: 'good',
     road: { x1: 146, y1: 228, x2: 146, y2: 168 },
     labelPos: { x: 146, y: 236 },
@@ -226,7 +226,7 @@ export const VEEDHI_SHOOLA: VeedhiShoola[] = [
   },
   {
     id: 'WNW',
-    name: pair('மேற்கு வாயுத் தெருக்கூத்து', 'West–NW street focus'),
+    name: pair('மேற்கு வாயுத் தெருக்குத்து', 'West–NW street focus'),
     verdict: 'good',
     road: { x1: 12, y1: 94, x2: 72, y2: 94 },
     labelPos: { x: 20, y: 80 },
@@ -241,7 +241,7 @@ export const VEEDHI_SHOOLA: VeedhiShoola[] = [
   },
   {
     id: 'ESE',
-    name: pair('கிழக்கு அக்னித் தெருக்கூத்து', 'East–SE street focus'),
+    name: pair('கிழக்கு அக்னித் தெருக்குத்து', 'East–SE street focus'),
     verdict: 'avoid',
     road: { x1: 228, y1: 146, x2: 168, y2: 146 },
     labelPos: { x: 220, y: 166 },
@@ -256,12 +256,12 @@ export const VEEDHI_SHOOLA: VeedhiShoola[] = [
   },
   {
     id: 'SSW',
-    name: pair('தெற்கு நைருதித் தெருக்கூத்து', 'South–SW street focus'),
+    name: pair('தெற்கு நைருதித் தெருக்குத்து', 'South–SW street focus'),
     verdict: 'avoid',
     road: { x1: 94, y1: 228, x2: 94, y2: 168 },
     labelPos: { x: 94, y: 236 },
     about: pair(
-      'தெற்கிலிருந்து தென்மேற்கு (நைருதி) பக்கமாக நேராக வரும் சாலை மிகவும் தவிர்க்க வேண்டிய தெருக்கூத்தாகும்.',
+      'தெற்கிலிருந்து தென்மேற்கு (நைருதி) பக்கமாக நேராக வரும் சாலை மிகவும் தவிர்க்க வேண்டிய தெருக்குத்தாகும்.',
       'A road meeting the south wall toward the SW corner (SSW) is strongly avoided in traditional Vastu.',
     ),
     tip: pair(
@@ -271,7 +271,7 @@ export const VEEDHI_SHOOLA: VeedhiShoola[] = [
   },
   {
     id: 'WSW',
-    name: pair('மேற்கு நைருதித் தெருக்கூத்து', 'West–SW street focus'),
+    name: pair('மேற்கு நைருதித் தெருக்குத்து', 'West–SW street focus'),
     verdict: 'avoid',
     road: { x1: 12, y1: 146, x2: 72, y2: 146 },
     labelPos: { x: 20, y: 166 },
@@ -286,7 +286,7 @@ export const VEEDHI_SHOOLA: VeedhiShoola[] = [
   },
   {
     id: 'NNW',
-    name: pair('வடக்கு வாயுத் தெருக்கூத்து', 'North–NW street focus'),
+    name: pair('வடக்கு வாயுத் தெருக்குத்து', 'North–NW street focus'),
     verdict: 'avoid',
     road: { x1: 94, y1: 12, x2: 94, y2: 72 },
     labelPos: { x: 94, y: 12 },

@@ -78,7 +78,7 @@ const associations = [
   ['சூரியன்|Surya', 'பலா|Jackfruit', 'கீரி|Mongoose', 'சம்பங்கி|Tuberose', 5],
   ['விஷ்ணு|Vishnu', 'எருக்கு|Crown flower plant', 'குரங்கு|Monkey', 'ரோஜா|Rose', 8],
   ['வசுக்கள்|Vasus', 'வன்னி|Vanni', 'சிங்கம்|Lion', 'செண்பகம்|Champak', 8],
-  ['வருணன்|Varuna', 'கடம்பு|Kadamba', 'குதிரை|Horse', 'நீலோற்பவம்|Blue water lily', 7],
+  ['வருணன்|Varuna', 'கடம்பு|Kadamba', 'குதிரை|Horse', 'நீலோற்பலம்|Blue water lily', 7],
   ['குபேரன்|Kubera', 'தேமா|Themaa', 'சிங்கம்|Lion', 'வெள்ளரளி|White oleander', 8],
   ['காமதேனு|Kamadhenu', 'வேம்பு|Neem', 'பசு|Cow', 'நந்தியாவட்டம்|Crape jasmine', 7],
   ['சனி|Shani', 'இலுப்பை|Mahua', 'யானை|Elephant', 'செம்பருத்தி|Hibiscus', 5],

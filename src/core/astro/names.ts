@@ -96,7 +96,7 @@ export const TAMIL_YEARS: Bilingual[] = [
   pair('கர', 'Khara'), pair('நந்தன', 'Nandana'), pair('விஜய', 'Vijaya'), pair('ஜய', 'Jaya'),
   pair('மன்மத', 'Manmatha'), pair('துன்முகி', 'Dunmuki'), pair('ஹேவிளம்பி', 'Hevilambi'), pair('விளம்பி', 'Vilambi'),
   pair('விகாரி', 'Vikari'), pair('சார்வரி', 'Sarvari'), pair('பிலவ', 'Plava'), pair('சுபகிருது', 'Subakrithu'),
-  pair('சோபகிருது', 'Sobakrithu'), pair('குரோதி', 'Krodhi'), pair('விசுவாசுவ', 'Visuvasuva'), pair('பராபவ', 'Parabhava'),
+  pair('சோபகிருது', 'Sobakrithu'), pair('குரோதி', 'Krodhi'), pair('விசுவாவசு', 'Visuvavasu'), pair('பராபவ', 'Parabhava'),
   pair('பிலவங்க', 'Plavanga'), pair('கீலக', 'Keelaka'), pair('சௌமிய', 'Saumya'), pair('சாதாரண', 'Sadharana'),
   pair('விரோதிகிருது', 'Virodhikrithu'), pair('பரிதாபி', 'Paridhabi'), pair('பிரமாதீச', 'Pramadeesa'), pair('ஆனந்த', 'Anandha'),
   pair('ராட்சச', 'Rakshasa'), pair('நள', 'Nala'), pair('பிங்கள', 'Pingala'), pair('காளயுக்தி', 'Kalayukthi'),

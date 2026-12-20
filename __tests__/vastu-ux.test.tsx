@@ -151,13 +151,13 @@ describe('Vastu UX polish', () => {
     expect(screen.getAllByText('சதுர மனை').length).toBeGreaterThan(0);
     await fireEvent.press(screen.getByLabelText(/^வடகிழக்கு குறைந்த மனை/));
     expect(screen.getAllByText('வடகிழக்கு குறைந்த மனை').length).toBeGreaterThan(0);
-    await fireEvent.press(screen.getByText('தெருக்கூத்து'));
-    expect(screen.getByText('NNE · வடக்கு ஈசான்யத் தெருக்கூத்து')).toBeTruthy();
-    await fireEvent.press(screen.getByText('தெற்கு நைருதித் தெருக்கூத்து'));
-    expect(screen.getByText('SSW · தெற்கு நைருதித் தெருக்கூத்து')).toBeTruthy();
+    await fireEvent.press(screen.getByText('தெருக்குத்து'));
+    expect(screen.getByText('NNE · வடக்கு ஈசான்யத் தெருக்குத்து')).toBeTruthy();
+    await fireEvent.press(screen.getByText('தெற்கு நைருதித் தெருக்குத்து'));
+    expect(screen.getByText('SSW · தெற்கு நைருதித் தெருக்குத்து')).toBeTruthy();
 
     await render(<Provider store={makeStore()}><GuideScreen /></Provider>);
-    await fireEvent.press(screen.getByLabelText('மனை வடிவம் & தெருக்கூத்து'));
+    await fireEvent.press(screen.getByLabelText('மனை வடிவம் & தெருக்குத்து'));
     expect(mockNavigate).toHaveBeenCalledWith('PlotGuide');
   });
 

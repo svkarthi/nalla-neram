@@ -37,7 +37,7 @@ const ta = {
     meaningHeading: 'பொழிப்புரை',
     meaningSummaryHeading: 'சுருக்கப் பொருள்',
     fontSmaller: 'எழுத்தைச் சிறிதாக்கு',
-    fontLarger: 'எழுத்தை பெரிதாக்கு',
+    fontLarger: 'எழுத்தைப் பெரிதாக்கு',
     listenAll: 'ஒலி',
     stopListening: 'நிறுத்து',
     listenVerse: 'இப்பாடலைக் கேள்',
