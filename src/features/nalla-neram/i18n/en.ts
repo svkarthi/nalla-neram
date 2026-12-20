@@ -120,6 +120,15 @@ const en: typeof ta = {
       6: 'Avoid auspicious beginnings; suited for steady routine tasks.',
     },
   },
+  festival: {
+    button: 'Festival times',
+    sheetTitle: 'Upcoming Festival Ritual Timings',
+    sheetHint: 'Auspicious pooja times in {{city}} for Pongal, Ayudha Pooja, Deepavali, Karthigai Deepam and more (next 12 months).',
+    tomorrow: 'Tomorrow',
+    inDays: 'In {{days}} days',
+    openDay: 'View full day',
+    copyHint: 'Select and copy the text below to share on WhatsApp.',
+  },
   note: 'Calculated with the Thirukanitha method (Lahiri ayanamsa) from sunrise at the chosen city. Traditional Vakya panchangams can differ by a few minutes; check your family almanac for important events.',
 };
 

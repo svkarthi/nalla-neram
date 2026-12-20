@@ -132,6 +132,44 @@ function isMahaShivaratri(p: DaySummary): boolean {
   return previous.tamil.month !== 10 || tithiIndexAt(at((+previous.sunset + +p.sunrise) / 2)) !== 28;
 }
 
+/** True when a Krishna Paksha day (`tithi` 15..29) belongs to the regular (non-Adhika) lunar month whose preceding Amavasai had Sun in `prevRashi`. */
+function isRegularLunarKrishna(refMs: number, tithi: number, prevRashi: number): boolean {
+  if (tithi < 15 || tithi > 29) return false;
+  // Exact lunar synodic month is 29.5306d; step safely to the preceding and following Amavasai ends.
+  const prevEnd = at(refMs - (tithi + 0.35) * 24 * HOUR);
+  const nextEnd = at(refMs + (29.15 - tithi) * 24 * HOUR);
+  return rashiAt(julianDay(prevEnd)) === prevRashi && rashiAt(julianDay(nextEnd)) === (prevRashi + 1) % 12;
+}
+
+/** Duration (ms) of Amavasai (tithi 29) during daylight `[sunrise, sunset]`, favouring Aparahna when tied. */
+function amavasaiDayOverlap(sunriseMs: number, sunsetMs: number): number {
+  let overlap = 0;
+  let cursor = sunriseMs;
+  for (const span of tithiSpans(at(sunriseMs), at(sunsetMs))) {
+    const stop = Math.min(span.end.getTime(), sunsetMs);
+    if (span.index === 29) overlap += Math.max(0, stop - cursor);
+    cursor = Math.max(cursor, stop);
+  }
+  return overlap;
+}
+
+function isPeakAmavasaiDay(p: DaySummary): boolean {
+  const sunrise = p.sunrise.getTime();
+  const sunset = p.sunset.getTime();
+  const today = amavasaiDayOverlap(sunrise, sunset);
+  if (today <= 0) return false;
+  const prev = daySummary(addDays(p.date, -1), p.place);
+  const next = daySummary(addDays(p.date, 1), p.place);
+  const prevOverlap = amavasaiDayOverlap(prev.sunrise.getTime(), prev.sunset.getTime());
+  const nextOverlap = amavasaiDayOverlap(next.sunrise.getTime(), next.sunset.getTime());
+  const todayAparahna = tithiIndexAt(at(sunrise + 0.7 * (sunset - sunrise))) === 29;
+  const prevAparahna = tithiIndexAt(at(prev.sunrise.getTime() + 0.7 * (prev.sunset.getTime() - prev.sunrise.getTime()))) === 29;
+  const nextAparahna = tithiIndexAt(at(next.sunrise.getTime() + 0.7 * (next.sunset.getTime() - next.sunrise.getTime()))) === 29;
+  if (todayAparahna && !prevAparahna) return true;
+  if (prevAparahna || nextAparahna) return false;
+  return today > prevOverlap && today >= nextOverlap;
+}
+
 const isAshwinShukla = (noonMs: number, tithi: number) => isRegularLunarShukla(noonMs, tithi, 5);
 
 /**
@@ -145,14 +183,15 @@ export function specialDays(p: DaySummary): SpecialDay[] {
   const noon = at(noonMs);
   const aparahna = at(sunrise + 0.7 * (sunset - sunrise));
   const arunodaya = at(sunrise - 60 * MIN);
-  const midnight = at(sunset + 6 * HOUR);
+  const nextRiseMs = sunTimes(addDays(p.date, 1), p.place).sunrise.getTime();
+  const nishitha = at((sunset + nextRiseMs) / 2);
   const found: SpecialDay[] = [];
 
   const aparahnaTithi = tithiIndexAt(aparahna);
   const noonTithi = tithiIndexAt(noon);
   const sunriseTithi = tithiIndexAt(p.sunrise);
   const arunodayaTithi = tithiIndexAt(arunodaya);
-  const midnightTithi = tithiIndexAt(midnight);
+  const nishithaTithi = tithiIndexAt(nishitha);
 
   // --- Major Annual Tamil Solar Festivals ---
   if (p.tamil.month === 0 && p.tamil.day === 1) found.push({ id: 'tamilNewYear' });
@@ -175,18 +214,21 @@ export function specialDays(p: DaySummary): SpecialDay[] {
   if (isMahaShivaratri(p)) found.push({ id: 'mahaShivaratri' });
 
   // Navarathri (days 1-8), Saraswati / Ayudha Pooja (Navami), Vijayadashami (Dashami).
-  if (isAshwinShukla(noonMs, aparahnaTithi)) {
-    if (aparahnaTithi >= 0 && aparahnaTithi <= 7) {
-      found.push({ id: 'navarathri' });
-    } else if (aparahnaTithi === 8) {
-      found.push({ id: 'saraswatiPooja' });
-    } else if (aparahnaTithi === 9) {
-      found.push({ id: 'vijayadashami' });
-    }
-  } else if (isAshwinShukla(noonMs, noonTithi)) {
-    if (noonTithi === 8) found.push({ id: 'saraswatiPooja' });
-    else if (noonTithi === 9) found.push({ id: 'vijayadashami' });
+  if (isAshwinShukla(noonMs, aparahnaTithi) && aparahnaTithi >= 0 && aparahnaTithi <= 7) {
+    found.push({ id: 'navarathri' });
   }
+  const prevAparahnaTithi = tithiIndexAt(at(aparahna.getTime() - 24 * HOUR));
+  const nextAparahnaTithi = tithiIndexAt(at(aparahna.getTime() + 24 * HOUR));
+  const prevNoonAshwin = tithiIndexAt(at(noonMs - 24 * HOUR));
+  const isNavamiToday =
+    (isAshwinShukla(noonMs, aparahnaTithi) && aparahnaTithi === 8 && prevAparahnaTithi !== 8) ||
+    (isAshwinShukla(noonMs, noonTithi) && noonTithi === 8 && prevAparahnaTithi !== 8 && prevNoonAshwin !== 8 && nextAparahnaTithi !== 8);
+  if (isNavamiToday) found.push({ id: 'saraswatiPooja' });
+
+  const isDashamiToday =
+    (isAshwinShukla(noonMs, aparahnaTithi) && aparahnaTithi === 9 && prevAparahnaTithi !== 9) ||
+    (isAshwinShukla(noonMs, noonTithi) && noonTithi === 9 && prevAparahnaTithi !== 9 && prevNoonAshwin !== 9 && nextAparahnaTithi !== 9);
+  if (isDashamiToday) found.push({ id: 'vijayadashami' });
 
   // Deepavali (Tamil Nadu Naraka Chaturdashi): Krishna Chaturdashi (28) at Arunodaya
   // (or sunrise/noon if Kshaya Chaturdashi) when the Sun at the upcoming New Moon is in Thulam (rashi 6 = Aippasi).
@@ -242,12 +284,20 @@ export function specialDays(p: DaySummary): SpecialDay[] {
     if (prevNoonStar !== POORAM && prevAparahnaStar !== POORAM) found.push({ id: 'aadiPooram' });
   }
 
-  // Krishna Jayanthi (Gokulashtami): Krishna Ashtami (22) at midnight (or aparahna if ending before midnight) in Aavani (month 4).
-  const nextMidnightTithi = tithiIndexAt(at(midnight.getTime() + 24 * HOUR));
-  if (p.tamil.month === 4 && (midnightTithi === 22 || (aparahnaTithi === 22 && nextMidnightTithi !== 22))) {
-    const prevMidnightTithi = tithiIndexAt(at(midnight.getTime() - 24 * HOUR));
-    const prevAparahnaTithi = tithiIndexAt(at(aparahna.getTime() - 24 * HOUR));
-    if (prevMidnightTithi !== 22 && prevAparahnaTithi !== 22) found.push({ id: 'krishnaJayanthi' });
+  // Krishna Jayanthi (Smartha / Thirukanitha Janmashtami): Shravana Krishna Ashtami (22) at true Nishitha
+  // (or Aparahna if Ashtami ends before Nishitha), verified in the regular Shravana lunar month (prev New Moon in Kataka 3).
+  const prevNishithaTithi = tithiIndexAt(at(nishitha.getTime() - 24 * HOUR));
+  const nextNishithaTithi = tithiIndexAt(at(nishitha.getTime() + 24 * HOUR));
+  const kjAtNishitha = nishithaTithi === 22 && isRegularLunarKrishna(nishitha.getTime(), 22, 3) && prevNishithaTithi !== 22;
+  const kjAtAparahna =
+    !kjAtNishitha &&
+    aparahnaTithi === 22 &&
+    isRegularLunarKrishna(aparahna.getTime(), 22, 3) &&
+    prevNishithaTithi !== 22 &&
+    nextNishithaTithi !== 22 &&
+    prevAparahnaTithi !== 22;
+  if (kjAtNishitha || kjAtAparahna) {
+    found.push({ id: 'krishnaJayanthi' });
   }
 
   // Soorasamharam (Kanda Shashti): Kartika Shukla Shashti (tithi 5 at aparahna, prev New Moon in Thulam 6).
@@ -300,7 +350,9 @@ export function specialDays(p: DaySummary): SpecialDay[] {
   }
 
   // Sacred Amavasai highlights: Aadi (3), Mahalaya / Purattasi (5), Thai (9).
-  if (aparahnaTithi === 29) {
+  // Use peak daytime Amavasai overlap (preferring Aparahna) so morning-only Amavasais are never missed
+  // and consecutive days never duplicate.
+  if (isPeakAmavasaiDay(p)) {
     if (p.tamil.month === 3) found.push({ id: 'aadiAmavasai' });
     else if (p.tamil.month === 5) found.push({ id: 'mahalayaAmavasai' });
     else if (p.tamil.month === 9) found.push({ id: 'thaiAmavasai' });
@@ -341,7 +393,24 @@ export function specialDays(p: DaySummary): SpecialDay[] {
     const prevHadKrittika =
       nakshatraIndexAt(at(sunset - 24 * HOUR)) === KRITTIKA || nakshatraIndexAt(at(prevPradoshaEnd)) === KRITTIKA;
     if (!prevHadKrittika) {
-      found.push({ id: p.tamil.month === KARTHIGAI_MONTH ? 'karthigaiDeepam' : 'karthigai' });
+      let isDeepam = p.tamil.month === KARTHIGAI_MONTH;
+      if (isDeepam) {
+        // When solar Karthigai contains two Krittika evenings (e.g. 2032), prefer the one closest to Pournami (tithi 14).
+        const myDist = Math.abs(tithiIndexAt(p.sunset) - 14);
+        for (const delta of [-27, -28, 27, 28]) {
+          const other = daySummary(addDays(p.date, delta), p.place);
+          if (other.tamil.month !== KARTHIGAI_MONTH) continue;
+          const oSet = other.sunset.getTime();
+          if (nakshatraIndexAt(other.sunset) === KRITTIKA || nakshatraIndexAt(at(oSet + PRADOSHAM_LENGTH_MIN * MIN)) === KRITTIKA) {
+            const oDist = Math.abs(tithiIndexAt(other.sunset) - 14);
+            if (oDist < myDist || (oDist === myDist && delta < 0)) {
+              isDeepam = false;
+              break;
+            }
+          }
+        }
+      }
+      found.push({ id: isDeepam ? 'karthigaiDeepam' : 'karthigai' });
     }
   }
 

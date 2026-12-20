@@ -12,6 +12,23 @@ export function mergeIntervals(items: Interval[]): Interval[] {
   return out;
 }
 
+/** Intersection of two interval lists (sorted, non-overlapping). */
+export function intersectIntervals(a: Interval[], b: Interval[]): Interval[] {
+  const ma = mergeIntervals(a);
+  const mb = mergeIntervals(b);
+  const out: Interval[] = [];
+  let i = 0;
+  let j = 0;
+  while (i < ma.length && j < mb.length) {
+    const start = Math.max(ma[i].start, mb[j].start);
+    const end = Math.min(ma[i].end, mb[j].end);
+    if (end > start) out.push({ start, end });
+    if (ma[i].end < mb[j].end) i++;
+    else j++;
+  }
+  return out;
+}
+
 /** The parts of `base` not covered by any interval in `holes`. */
 export function subtractIntervals(base: Interval[], holes: Interval[]): Interval[] {
   const cut = mergeIntervals(holes);

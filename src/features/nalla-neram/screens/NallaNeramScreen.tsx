@@ -4,10 +4,12 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { AYANA, chandrashtamaRashi, DAY_YOGA_NAMES, dayYoga, DIRECTION_NAMES, isDakshinayana, PARIHARAM, ritu, sakaYear } from '@core/astro/dayExtras';
 import { HOLIDAY_KIND_LABEL, holidaysOn } from '@core/astro/holidays';
 import { GREGORIAN_MONTHS, PLANETS, RASHIS, SPECIAL_DAYS, TAMIL_MONTHS, TAMIL_YEARS, WEEKDAYS } from '@core/astro/names';
-import { addDays, daysInMonth, formatClock, formatClockRange, sameDate, toLocal, type CivilDate } from '@core/astro/time';
+import { addDays, daysBetween, daysInMonth, formatClock, formatClockRange, sameDate, toLocal, type CivilDate } from '@core/astro/time';
 import BottomSheet from '@core/components/BottomSheet';
 import ExpandableSection from '@core/components/ExpandableSection';
+import ObservanceIcon from '@core/components/ObservanceIcon';
 import PlacePicker from '@core/components/PlacePicker';
+import ShareTextSheet from '@core/components/ShareTextSheet';
 import { AppText, Button, Card, Chip, IconBadge, PillButton, Stepper, useBottomInset } from '@core/components/ui';
 import { useLang } from '@core/hooks/useLang';
 import { useNow } from '@core/hooks/useNow';
@@ -17,12 +19,13 @@ import { useAppSelector } from '@core/store/hooks';
 import { colors, spacing } from '@core/theme';
 import { hapticTap } from '@core/utils/haptics';
 import { useContext, useMemo, useState } from 'react';
-import { Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { todayPadhigamRecommendation } from '../../padhigam/data';
 import CalendarShare from '../components/CalendarShare';
 import DayTimes from '../components/DayTimes';
+import { festivalTimingsForDay, formatFestivalRange, upcomingFestivalTimings, type FestivalTimingCard } from '../festivalTimings';
 import { nallaNeramDay, statusAt } from '../logic';
 
 const QUALITY_COLOR = { good: colors.good, mixed: colors.ok, avoid: colors.bad };
@@ -41,6 +44,8 @@ export default function NallaNeramScreen() {
   const [picked, setPicked] = useState<CivilDate | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
   const [jumpOpen, setJumpOpen] = useState(false);
+  const [festivalsOpen, setFestivalsOpen] = useState(false);
+  const [shareText, setShareText] = useState<string | null>(null);
   const [draft, setDraft] = useState<CivilDate>(today);
 
   const date = picked ?? today;
@@ -50,6 +55,11 @@ export default function NallaNeramScreen() {
   const dayHolidays = useMemo(
     () => holidaysOn({ y, m, d }, day.specials.map((s) => s.id)),
     [y, m, d, day.specials],
+  );
+  const festivalCards = useMemo(() => festivalTimingsForDay(day), [day]);
+  const upcomingFestivals = useMemo(
+    () => (festivalsOpen ? upcomingFestivalTimings(today, place, basis) : []),
+    [festivalsOpen, today, place, basis],
   );
   const status = isToday ? statusAt(day, now.getTime()) : null;
   const localHour = isToday ? Math.floor(localNow.minutes / 60) : undefined;
@@ -103,6 +113,13 @@ export default function NallaNeramScreen() {
         ? [`🏛️ ${dayHolidays.map((h) => `${tr(h.name)} (${tr(HOLIDAY_KIND_LABEL[h.kind])})`).join(', ')}`]
         : []),
       ...(day.specials.length > 0 ? [`🪔 ${day.specials.map((s) => tr(SPECIAL_DAYS[s.id])).join(', ')}`] : []),
+      ...festivalCards.flatMap((c) => [
+        `✨ ${tr(c.heading)}:`,
+        ...c.slots.map(
+          (s) =>
+            `  • ${tr(s.label)}: ${formatFestivalRange(s.window, date, place, tr, t('datetime.nextDay', { ns: 'translation' }))}`,
+        ),
+      ]),
       '',
       `🌅 ${t('good.brahmaMuhurtham')}: ${formatClockRange(day.brahmaMuhurtham, place)}`,
       `✅ ${t('good.nallaNeram')}: ${t('good.morning')} ${nnM} | ${t('good.evening')} ${nnE}`,
@@ -119,6 +136,33 @@ export default function NallaNeramScreen() {
     void Share.share({ message: lines.join('\n') });
   };
 
+  const shareFestivalCard = async (card: FestivalTimingCard, targetDate: CivilDate, targetWeekday: number) => {
+    const dateLine = t('date.weekdayFull', {
+      weekday: tr(WEEKDAYS[targetWeekday]),
+      day: targetDate.d,
+      month: tr(GREGORIAN_MONTHS[targetDate.m - 1]),
+      year: targetDate.y,
+    });
+    const lines = [
+      `🪔 ${tr(card.festival)} — ${tr(card.heading)}`,
+      `📅 ${dateLine} (${tr(place.name)})`,
+      '',
+      ...card.slots.map(
+        (s) =>
+          `✅ ${tr(s.label)}: ${formatFestivalRange(s.window, targetDate, place, tr, t('datetime.nextDay', { ns: 'translation' }))}`,
+      ),
+      '',
+      `💡 ${tr(card.tip)}`,
+    ];
+    const message = lines.join('\n');
+    try {
+      hapticTap();
+      await Share.share({ message });
+    } catch {
+      if (Platform.OS === 'web') setShareText(message);
+    }
+  };
+
   const openJump = () => {
     setDraft(date);
     setJumpOpen(true);
@@ -131,6 +175,7 @@ export default function NallaNeramScreen() {
       <View style={styles.topBar}>
         <PlacePicker />
         <View style={styles.topActions}>
+          <PillButton icon="lamp" label={t('festival.button')} onPress={() => { hapticTap(); setFestivalsOpen(true); }} />
           <PillButton icon="calendar-search" label={t('date.pickDate')} onPress={openJump} />
           <PillButton
             icon="share-variant-outline"
@@ -225,6 +270,42 @@ export default function NallaNeramScreen() {
           ) : null}
         </Card>
       ) : null}
+
+      {festivalCards.map((card) => (
+        <Card key={card.id} variant="tinted" style={styles.festivalCard}>
+          <View style={styles.row}>
+            <ObservanceIcon id={card.id} size={34} />
+            <View style={styles.flex}>
+              <AppText size={11} bold color={colors.primary}>
+                {tr(card.festival)}
+              </AppText>
+              <AppText bold size={15} color={colors.primaryDark}>
+                {tr(card.heading)}
+              </AppText>
+            </View>
+            <PillButton
+              icon="share-variant-outline"
+              label={t('common.share', { ns: 'translation' })}
+              onPress={() => void shareFestivalCard(card, date, day.weekday)}
+            />
+          </View>
+          <View style={styles.slotList}>
+            {card.slots.map((s, idx) => (
+              <View key={idx} style={styles.slotRow}>
+                <AppText size={13} color={colors.text} style={styles.flex}>
+                  {tr(s.label)}
+                </AppText>
+                <AppText bold size={13} color={colors.good} style={styles.slotTime}>
+                  {formatFestivalRange(s.window, date, place, tr, t('datetime.nextDay', { ns: 'translation' }))}
+                </AppText>
+              </View>
+            ))}
+          </View>
+          <AppText size={12} color={colors.muted}>
+            {tr(card.tip)}
+          </AppText>
+        </Card>
+      ))}
 
       <DayTimes day={day} date={date} place={place} nowMs={isToday ? now.getTime() : null} />
       {shareOpen && <CalendarShare day={day} heading={heading} onClose={() => setShareOpen(false)} onText={shareDay} />}
@@ -370,6 +451,85 @@ export default function NallaNeramScreen() {
         </View>
         <Button title={t('common.cancel', { ns: 'translation' })} variant="outline" onPress={() => setJumpOpen(false)} />
       </BottomSheet>
+
+      <BottomSheet
+        visible={festivalsOpen}
+        title={t('festival.sheetTitle')}
+        onClose={() => setFestivalsOpen(false)}
+        maxHeight="88%"
+      >
+        <ScrollView contentContainerStyle={styles.gap}>
+          <AppText size={12} color={colors.muted}>
+            {t('festival.sheetHint', { city: tr(place.name) })}
+          </AppText>
+          {upcomingFestivals.map(({ date: fDate, weekday: fWeekday, tamil: fTamil, card }) => {
+            const delta = daysBetween(today, fDate);
+            const when =
+              delta === 0
+                ? t('datetime.today', { ns: 'translation' })
+                : delta === 1
+                  ? t('festival.tomorrow')
+                  : t('festival.inDays', { days: delta });
+            return (
+              <Card key={`${card.id}-${fDate.y}-${fDate.m}-${fDate.d}`} style={styles.gap}>
+                <View style={styles.row}>
+                  <ObservanceIcon id={card.id} size={30} />
+                  <View style={styles.flex}>
+                    <AppText bold size={14} color={colors.primaryDark}>
+                      {tr(card.festival)}
+                    </AppText>
+                    <AppText size={12} color={colors.muted}>
+                      {fDate.d} {tr(GREGORIAN_MONTHS[fDate.m - 1])} {fDate.y} · {tr(WEEKDAYS[fWeekday])} ·{' '}
+                      {tr(TAMIL_MONTHS[fTamil.month])} {fTamil.day}
+                    </AppText>
+                  </View>
+                  <Chip label={when} color={colors.primary} style={styles.noMargin} />
+                </View>
+                <AppText bold size={13} color={colors.primary}>
+                  {tr(card.heading)}
+                </AppText>
+                <View style={styles.slotList}>
+                  {card.slots.map((s, idx) => (
+                    <View key={idx} style={styles.slotRow}>
+                      <AppText size={12} color={colors.text} style={styles.flex}>
+                        {tr(s.label)}
+                      </AppText>
+                      <AppText bold size={12} color={colors.good} style={styles.slotTime}>
+                        {formatFestivalRange(s.window, fDate, place, tr, t('datetime.nextDay', { ns: 'translation' }))}
+                      </AppText>
+                    </View>
+                  ))}
+                </View>
+                <View style={styles.festivalActions}>
+                  <PillButton
+                    icon="calendar-arrow-right"
+                    label={t('festival.openDay')}
+                    onPress={() => {
+                      hapticTap();
+                      setPicked(fDate);
+                      setFestivalsOpen(false);
+                    }}
+                  />
+                  <PillButton
+                    icon="share-variant-outline"
+                    label={t('common.share', { ns: 'translation' })}
+                    onPress={() => void shareFestivalCard(card, fDate, fWeekday)}
+                  />
+                </View>
+              </Card>
+            );
+          })}
+        </ScrollView>
+      </BottomSheet>
+
+      {shareText !== null && (
+        <ShareTextSheet
+          title={t('common.share', { ns: 'translation' })}
+          hint={t('festival.copyHint')}
+          text={shareText}
+          onClose={() => setShareText(null)}
+        />
+      )}
     </ScrollView>
   );
 }
@@ -420,4 +580,20 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   cellActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  festivalCard: { gap: spacing.sm, borderColor: colors.primary + '55' },
+  slotList: { gap: 6 },
+  slotRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    backgroundColor: colors.card,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  slotTime: { flexShrink: 1, textAlign: 'right' },
+  festivalActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
 });
