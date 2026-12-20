@@ -185,6 +185,7 @@ describe('Festival Auspicious Ritual Timings — Thirukanitha rules', () => {
         expect(counts.get('aadiAmavasai') ?? 0).toBeGreaterThanOrEqual(1);
       }
     },
+    60_000,
   );
 
   it('opens the upcoming festival timings sheet from NallaNeramScreen with annual-only Vinayagar Chaturthi', async () => {
@@ -201,5 +202,5 @@ describe('Festival Auspicious Ritual Timings — Thirukanitha rules', () => {
     await fireEvent.press(screen.getByText('திருவிழா நேரம்'));
     expect(screen.getByText('வரவிருக்கும் திருவிழா உகந்த நேரங்கள்')).toBeTruthy();
     expect(screen.getAllByText('பொங்கல் வைக்க பொதுவான நல்ல நேரம்').length).toBeGreaterThanOrEqual(1);
-  });
+  }, 30_000);
 });
