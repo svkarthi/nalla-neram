@@ -168,14 +168,14 @@ export function Card({ children, variant = 'default', style }: CardProps) {
   if (variant === 'hero') {
     return (
       <LinearGradient
-        colors={['#982A1E', '#7A1F1F', '#551414']}
+        colors={['#C23B22', '#9E231E', '#7C1919']}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={[styles.card, styles.cardHero, style]}
       >
         <View pointerEvents="none" style={styles.heroWatermark}>
           <Svg width={156} height={156} viewBox="0 0 120 120">
-            <G stroke="#F5C469" strokeWidth="1.2" fill="none" opacity={0.14}>
+            <G stroke={colors.heroAccent} strokeWidth="1.2" fill="none" opacity={0.16}>
               <Circle cx="60" cy="60" r="46" />
               <Circle cx="60" cy="60" r="32" />
               <Circle cx="60" cy="60" r="14" />

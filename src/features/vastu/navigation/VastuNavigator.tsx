@@ -1,12 +1,12 @@
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import type { IconName } from '@core/components/ui';
+import { HeaderBackButton, HeaderRightActions, navigateToMainHome } from '@core/navigation/HeaderActions';
 import { headerStyle } from '@core/navigation/headerStyle';
 import type { RootStackParamList } from '@core/navigation/types';
 import { colors, fonts } from '@core/theme';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useNavigation } from '@react-navigation/native';
 import { createNativeStackNavigator, type NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Pressable } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import CompassScreen from '../screens/CompassScreen';
@@ -46,16 +46,21 @@ function Tabs() {
         ...headerStyle,
         title: titles[route.name],
         headerLeft: () => (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('home.back')}
+          <HeaderBackButton
+            label={t('home.back', { ns: 'translation' })}
             onPress={() => (root.canGoBack() ? root.goBack() : root.navigate('Home'))}
-            hitSlop={12}
-            style={({ pressed }) => ({ paddingHorizontal: 12, opacity: pressed ? 0.65 : 1 })}
-          >
-            <Ionicons name="chevron-back" size={26} color={colors.heroText} />
-          </Pressable>
+          />
         ),
+        ...(root.getState().index > 1
+          ? {
+              headerRight: () => (
+                <HeaderRightActions
+                  homeLabel={t('home.back', { ns: 'translation' })}
+                  onHome={() => navigateToMainHome(root)}
+                />
+              ),
+            }
+          : {}),
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.muted,
         tabBarLabelStyle: { fontFamily: fonts.bold, fontSize: 11 },
@@ -80,8 +85,37 @@ function Tabs() {
 /** Entry point of the Vastu feature; registered once in the root navigator. */
 export default function VastuNavigator() {
   const { t } = useTranslation('vastu');
+  const root = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const homeLabel = t('home.back', { ns: 'translation' });
+
   return (
-    <Stack.Navigator screenOptions={headerStyle}>
+    <Stack.Navigator
+      screenOptions={({ navigation, route }) => {
+        const depth = navigation.getState().index;
+        return {
+          ...headerStyle,
+          ...(route.name !== 'VastuTabs'
+            ? {
+                headerRight: () => (
+                  <HeaderRightActions
+                    homeLabel={homeLabel}
+                    onHome={() => navigateToMainHome(root)}
+                    subHome={
+                      depth > 1
+                        ? {
+                            icon: 'compass-outline',
+                            label: t('tabs.compass'),
+                            onPress: () => navigation.popToTop(),
+                          }
+                        : undefined
+                    }
+                  />
+                ),
+              }
+            : {}),
+        };
+      }}
+    >
       <Stack.Screen name="VastuTabs" component={Tabs} options={{ headerShown: false }} />
       <Stack.Screen name="Manaiyadi" component={ManaiyadiScreen} options={{ title: t('traditional.manaiyadi') }} />
       <Stack.Screen name="VastuDays" component={VastuDaysScreen} options={{ title: t('traditional.vastuDays') }} />

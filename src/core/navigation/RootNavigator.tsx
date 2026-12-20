@@ -16,6 +16,7 @@ import HomeScreen from '../screens/HomeScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import SettingsScreen from '../screens/SettingsScreen';
 import { colors } from '../theme';
+import { HeaderRightActions, navigateToMainHome } from './HeaderActions';
 import { headerStyle } from './headerStyle';
 import type { RootStackParamList } from './types';
 
@@ -39,7 +40,24 @@ export default function RootNavigator() {
 
   return (
     <NavigationContainer theme={theme}>
-      <Stack.Navigator screenOptions={headerStyle}>
+      <Stack.Navigator
+        screenOptions={({ navigation, route }) => {
+          const depth = navigation.getState().index;
+          return {
+            ...headerStyle,
+            ...(route.name !== 'Home' && depth > 1
+              ? {
+                  headerRight: () => (
+                    <HeaderRightActions
+                      homeLabel={t('home.back')}
+                      onHome={() => navigateToMainHome(navigation)}
+                    />
+                  ),
+                }
+              : {}),
+          };
+        }}
+      >
         <Stack.Screen
           name="Home"
           component={HomeScreen}

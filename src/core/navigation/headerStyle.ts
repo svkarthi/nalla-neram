@@ -5,7 +5,7 @@ export const headerStyle = {
   headerStyle: {
     backgroundColor: colors.heroBg,
     borderBottomWidth: 2,
-    borderBottomColor: '#E2B45A',
+    borderBottomColor: colors.heroAccent,
   },
   headerTitleStyle: { fontFamily: fonts.bold, color: colors.heroText },
   headerTintColor: colors.heroText,
