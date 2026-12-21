@@ -42,11 +42,26 @@ export default function SaveForSheet({ visible, newNakshatra, newRashi, onClose,
   const personal = useAppSelector((s) => s.profile.personal);
   const activeMemberId = useAppSelector((s) => s.profile.activeMemberId) ?? null;
 
-  const [target, setTarget] = useState<SelectedTarget>(
-    activeMemberId ? { kind: 'member', id: activeMemberId } : { kind: 'personal' },
-  );
+  const defaultTarget = (): SelectedTarget =>
+    activeMemberId ? { kind: 'member', id: activeMemberId } : { kind: 'personal' };
+  const requestKey = `${visible ? 'open' : 'closed'}|${newNakshatra ?? 'u'}|${newRashi ?? 'null'}|${activeMemberId ?? ''}`;
+  const [target, setTarget] = useState<SelectedTarget>(defaultTarget);
   const [newName, setNewName] = useState('');
   const [confirmConflict, setConfirmConflict] = useState(false);
+  const [lastRequestKey, setLastRequestKey] = useState(requestKey);
+  if (requestKey !== lastRequestKey) {
+    setLastRequestKey(requestKey);
+    setTarget(defaultTarget());
+    setNewName('');
+    setConfirmConflict(false);
+  }
+
+  const handleClose = () => {
+    setTarget(defaultTarget());
+    setNewName('');
+    setConfirmConflict(false);
+    onClose();
+  };
 
   const fmtPair = (star: number | null, rashi: number | null) => {
     const parts = [
@@ -121,7 +136,7 @@ export default function SaveForSheet({ visible, newNakshatra, newRashi, onClose,
     sel.kind === target.kind && (sel.kind !== 'member' || (target.kind === 'member' && target.id === sel.id));
 
   return (
-    <BottomSheet visible={visible} title={t('profile.saveForTitle')} onClose={onClose} maxHeight="82%">
+    <BottomSheet visible={visible} title={t('profile.saveForTitle')} onClose={handleClose} maxHeight="82%">
       <ScrollView contentContainerStyle={styles.body}>
         <Pressable
           accessibilityRole="button"
@@ -254,7 +269,7 @@ export default function SaveForSheet({ visible, newNakshatra, newRashi, onClose,
 
         <View style={styles.actions}>
           <View style={styles.flex}>
-            <Button title={t('common.cancel')} variant="outline" onPress={onClose} />
+            <Button title={t('common.cancel')} variant="outline" onPress={handleClose} />
           </View>
           {!confirmConflict ? (
             <View style={styles.flex}>

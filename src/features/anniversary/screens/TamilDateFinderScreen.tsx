@@ -15,7 +15,7 @@ import {
   tithiName,
 } from '@core/astro/names';
 import type { Paksha } from '@core/astro/panchang';
-import { daysBetween, daysInMonth, formatClock, toLocal, type CivilDate } from '@core/astro/time';
+import { daysBetween, daysInMonth, formatClock, sameDate, toLocal, type CivilDate } from '@core/astro/time';
 import PlacePicker from '@core/components/PlacePicker';
 import { AppText, Button, Card, Chip, EmptyState, SectionHeader, Segmented, Stepper, useBottomInset } from '@core/components/ui';
 import { useLang } from '@core/hooks/useLang';
@@ -48,6 +48,7 @@ export default function TamilDateFinderScreen() {
   const [paksha, setPaksha] = useState<Paksha>('shukla');
   const [tithiNum, setTithiNum] = useState(11); // Ekadashi default
   const [convertDate, setConvertDate] = useState<CivilDate>(today);
+  const [touched, setTouched] = useState(false);
 
   const starMatches = useMemo(
     () => (mode === 'star' ? findStarAnniversaries(year, tamilMonth, nakshatra, place) : []),
@@ -66,16 +67,38 @@ export default function TamilDateFinderScreen() {
 
   const matches: AnniversaryMatch[] = mode === 'star' ? starMatches : thithiMatches;
 
+  const formatPoint = (ms: number) => {
+    const local = toLocal(new Date(ms), place);
+    const d = local.date;
+    return `${d.d} ${tr(GREGORIAN_MONTHS[d.m - 1])} ${d.y}, ${formatClock(ms, place)}`;
+  };
+
+  const formatInterval = (m: AnniversaryMatch) => {
+    const endText = formatPoint(m.window.end.getTime());
+    if (m.startMs === null) return t('window', { range: endText });
+    const startText = formatPoint(m.startMs);
+    return lang === 'ta' ? `${startText} முதல் ${endText} வரை` : `${startText} – ${endText}`;
+  };
+
   const shareMatch = (m: AnniversaryMatch) => {
     const label =
       mode === 'star'
         ? `${tr(TAMIL_MONTHS[tamilMonth])} · ${tr(NAKSHATRAS[nakshatra])}`
         : `${tr(TAMIL_MONTHS[tamilMonth])} · ${tr(PAKSHA[paksha])} ${tr(tithiName(paksha === 'shukla' ? tithiNum - 1 : 15 + tithiNum - 1))}`;
+    const overlapLine =
+      m.overlappingDates.length > 1
+        ? [
+            lang === 'ta'
+              ? `குறிப்பு: இந்த ஒரு கால அளவு ${m.overlappingDates.map((d) => `${d.d} ${tr(GREGORIAN_MONTHS[d.m - 1])}`).join(' & ')} உதய நாட்களில் இணைகிறது.`
+              : `Note: This single interval spans sunrise days ${m.overlappingDates.map((d) => `${d.d} ${tr(GREGORIAN_MONTHS[d.m - 1])}`).join(' & ')}.`,
+          ]
+        : [];
     const lines = [
       `✨ ${label} (${year})`,
       `📅 ${m.date.d} ${tr(GREGORIAN_MONTHS[m.date.m - 1])} ${m.date.y} (${tr(WEEKDAYS[m.weekday])})`,
       `🗓 ${t('tamilDateLabel', { year: tr(TAMIL_YEARS[m.tamil.yearIndex]), month: tr(TAMIL_MONTHS[m.tamil.month]), day: m.tamil.day })}`,
-      `🕒 ${t('window', { range: formatClock(m.window.end, place) })} (${tr(place.name)})`,
+      `🕒 ${formatInterval(m)} (${tr(place.name)})`,
+      ...overlapLine,
     ];
     void Share.share({ message: lines.join('\n') }).catch(() => {});
   };
@@ -102,7 +125,7 @@ export default function TamilDateFinderScreen() {
       <AppText size={13} color={colors.muted}>
         {t('subtitle')}
       </AppText>
-      {mode !== 'convert' && savedStar === null ? (
+      {mode !== 'convert' && savedStar === null && !touched ? (
         <AppText size={11} color={colors.muted}>
           {lang === 'ta'
             ? 'குறிப்பு: சுயவிவர நட்சத்திரம் இல்லாததால் உதாரணத் தேர்வு (ஆவணி / ரோகிணி / சுக்ல ஏகாதசி) காட்டப்படுகிறது.'
@@ -142,6 +165,7 @@ export default function TamilDateFinderScreen() {
                     accessibilityState={{ selected: active }}
                     onPress={() => {
                       hapticTap();
+                      setTouched(true);
                       setTamilMonth(idx);
                     }}
                   >
@@ -165,6 +189,7 @@ export default function TamilDateFinderScreen() {
                       accessibilityState={{ selected: active }}
                       onPress={() => {
                         hapticTap();
+                        setTouched(true);
                         setNakshatra(idx);
                       }}
                     >
@@ -179,7 +204,10 @@ export default function TamilDateFinderScreen() {
               <SectionHeader icon="moon-waning-crescent" title={t('paksha')} />
               <Segmented<Paksha>
                 value={paksha}
-                onChange={setPaksha}
+                onChange={(next) => {
+                  setTouched(true);
+                  setPaksha(next);
+                }}
                 options={[
                   { value: 'shukla', label: tr(PAKSHA.shukla) },
                   { value: 'krishna', label: tr(PAKSHA.krishna) },
@@ -199,6 +227,7 @@ export default function TamilDateFinderScreen() {
                       accessibilityState={{ selected: active }}
                       onPress={() => {
                         hapticTap();
+                        setTouched(true);
                         setTithiNum(num);
                       }}
                     >
@@ -218,8 +247,8 @@ export default function TamilDateFinderScreen() {
           {matches.length > 1 ? (
             <AppText size={12} color={colors.muted}>
               {lang === 'ta'
-                ? `${matches.length} தேதிகள் பொருந்துகின்றன — ஒரே தமிழ் மாதத்தில் நட்சத்திரம் / திதி இரண்டு முறை வருவதால் இரண்டும் காட்டப்பட்டுள்ளன.`
-                : `${matches.length} dates match because this star or Tithi occurs twice in the same Tamil solar month.`}
+                ? `${matches.length} தனித்தனி நிகழ்வுகள் பொருந்துகின்றன — ஒரே தமிழ் மாதத்தில் நட்சத்திரம் / திதி இரண்டு தனித்தனி நேரங்களில் வருவதால் இரண்டும் காட்டப்பட்டுள்ளன.`
+                : `${matches.length} separate occurrences match in this Tamil solar month.`}
             </AppText>
           ) : null}
 
@@ -251,8 +280,20 @@ export default function TamilDateFinderScreen() {
                         })}
                       </AppText>
                       <AppText size={12} color={colors.muted}>
-                        {t('window', { range: formatClock(m.window.end, place) })}
+                        {formatInterval(m)}
                       </AppText>
+                      {m.overlappingDates.length > 1 ? (
+                        <AppText size={11} color={colors.muted}>
+                          {lang === 'ta'
+                            ? `இது ஒரு தொடர்ச்சியான கால அளவு (${m.overlappingDates.map((d) => `${d.d} ${tr(GREGORIAN_MONTHS[d.m - 1])}`).join(' & ')} உதய நாட்களில் இணைகிறது).`
+                            : `Single continuous interval overlapping sunrise days ${m.overlappingDates.map((d) => `${d.d} ${tr(GREGORIAN_MONTHS[d.m - 1])}`).join(' & ')}.`}
+                        </AppText>
+                      ) : null}
+                      {m.startMs !== null && !sameDate(toLocal(new Date(m.startMs), place).date, toLocal(m.window.end, place).date) ? (
+                        <AppText size={11} color={colors.ok}>
+                          {lang === 'ta' ? 'நள்ளிரவைக் கடந்து அடுத்த தேதி வரை நீடிக்கும்.' : 'Extends past midnight into the next civil date.'}
+                        </AppText>
+                      ) : null}
                     </View>
                     {when ? <Chip label={when} color={colors.good} /> : null}
                   </View>

@@ -59,7 +59,7 @@ export default function AllToolsScreen() {
               </Pressable>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={t('allTools.moveUp')}
+                accessibilityLabel={`${t('allTools.moveUp')} · ${tr(dest.title)}`}
                 disabled={idx === 0}
                 onPress={() => {
                   hapticTap();
@@ -71,7 +71,7 @@ export default function AllToolsScreen() {
               </Pressable>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={t('allTools.moveDown')}
+                accessibilityLabel={`${t('allTools.moveDown')} · ${tr(dest.title)}`}
                 disabled={idx === pinned.length - 1}
                 onPress={() => {
                   hapticTap();
@@ -83,7 +83,7 @@ export default function AllToolsScreen() {
               </Pressable>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={t('allTools.unpin')}
+                accessibilityLabel={`${t('allTools.unpin')} · ${tr(dest.title)}`}
                 onPress={() => {
                   hapticTap();
                   dispatch(toggleFavorite(dest.id));
@@ -126,7 +126,7 @@ export default function AllToolsScreen() {
               {!alwaysOnHome ? (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={isPinned ? t('allTools.unpin') : t('allTools.pin')}
+                  accessibilityLabel={`${isPinned ? t('allTools.unpin') : t('allTools.pin')} · ${tr(dest.title)}`}
                   disabled={atLimit}
                   onPress={() => {
                     hapticTap();
@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
   gap: { gap: spacing.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
-  iconBtn: { minWidth: 38, minHeight: 38, alignItems: 'center', justifyContent: 'center' },
+  iconBtn: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   disabled: { opacity: 0.35 },
   flex: { flex: 1 },
 });

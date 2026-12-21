@@ -362,7 +362,7 @@ export default function ProfileScreen() {
                   key={i}
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
-                  hitSlop={4}
+                  style={{ minHeight: 44, justifyContent: 'center' }}
                   onPress={() => {
                     hapticTap();
                     const nextStar = selected ? null : i;
@@ -396,7 +396,7 @@ export default function ProfileScreen() {
                   key={i}
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
-                  hitSlop={4}
+                  style={{ minHeight: 44, justifyContent: 'center' }}
                   onPress={() => {
                     hapticTap();
                     setDraft((prev) => (prev ? { ...prev, rashi: selected ? null : i } : prev));
@@ -493,8 +493,8 @@ const styles = StyleSheet.create({
   },
   memberMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
   actionIconBtn: {
-    minWidth: 40,
-    minHeight: 40,
+    minWidth: 44,
+    minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },

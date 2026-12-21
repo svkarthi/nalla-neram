@@ -318,26 +318,29 @@ export default function NallaNeramScreen({ route }: Props = {}) {
               </AppText>
             </View>
             <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
-              <PillButton
-                icon="calendar-plus"
-                compact
-                label={t('common.addToCalendar', { ns: 'translation' })}
-                onPress={() => {
-                  const firstSlot = card.slots[0];
-                  setCalendarEvent({
-                    event: {
-                      title: `${tr(card.festival)} — ${tr(firstSlot.label)}`,
-                      description: tr(card.tip),
-                      location: tr(place.name),
-                      timezone: place.timeZone ?? 'UTC',
-                      startMs: firstSlot.window.start,
-                      endMs: firstSlot.window.end,
-                    },
-                    dateSummary: `${date.d} ${tr(GREGORIAN_MONTHS[date.m - 1])} ${date.y}`,
-                    timeSummary: formatFestivalRange(firstSlot.window, date, place, tr, t('datetime.nextDay', { ns: 'translation' })),
-                  });
-                }}
-              />
+              {card.slots.length === 1 ? (
+                <PillButton
+                  icon="calendar-plus"
+                  compact
+                  label={t('common.addToCalendar', { ns: 'translation' })}
+                  onPress={() => {
+                    const onlySlot = card.slots[0];
+                    const slotStartDate = toLocal(new Date(onlySlot.window.start), place).date;
+                    setCalendarEvent({
+                      event: {
+                        title: `${tr(card.festival)} — ${tr(onlySlot.label)}`,
+                        description: tr(card.tip),
+                        location: tr(place.name),
+                        timezone: place.timeZone ?? 'UTC',
+                        startMs: onlySlot.window.start,
+                        endMs: onlySlot.window.end,
+                      },
+                      dateSummary: `${slotStartDate.d} ${tr(GREGORIAN_MONTHS[slotStartDate.m - 1])} ${slotStartDate.y}`,
+                      timeSummary: formatFestivalRange(onlySlot.window, slotStartDate, place, tr, t('datetime.nextDay', { ns: 'translation' })),
+                    });
+                  }}
+                />
+              ) : null}
               <PillButton
                 icon="share-variant-outline"
                 compact
@@ -347,16 +350,53 @@ export default function NallaNeramScreen({ route }: Props = {}) {
             </View>
           </View>
           <View style={styles.slotList}>
-            {card.slots.map((s, idx) => (
-              <View key={idx} style={styles.slotRow}>
-                <AppText size={13} color={colors.text} style={styles.flex}>
-                  {tr(s.label)}
-                </AppText>
-                <AppText bold size={13} color={colors.good} style={styles.slotTime}>
-                  {formatFestivalRange(s.window, date, place, tr, t('datetime.nextDay', { ns: 'translation' }))}
-                </AppText>
-              </View>
-            ))}
+            {card.slots.map((s, idx) => {
+              const slotStartDate = toLocal(new Date(s.window.start), place).date;
+              const slotDateLabel = `${slotStartDate.d} ${tr(GREGORIAN_MONTHS[slotStartDate.m - 1])} ${slotStartDate.y}`;
+              const slotTimeLabel = formatFestivalRange(s.window, date, place, tr, t('datetime.nextDay', { ns: 'translation' }));
+              return (
+                <View key={idx} style={styles.slotRow}>
+                  <AppText size={13} color={colors.text} style={styles.flex}>
+                    {tr(s.label)}
+                  </AppText>
+                  <AppText bold size={13} color={colors.good} style={styles.slotTime}>
+                    {slotTimeLabel}
+                  </AppText>
+                  {card.slots.length > 1 ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`${t('common.addToCalendar', { ns: 'translation' })} · ${tr(s.label)} · ${slotDateLabel}`}
+                      hitSlop={6}
+                      onPress={() =>
+                        setCalendarEvent({
+                          event: {
+                            title: `${tr(card.festival)} — ${tr(s.label)}`,
+                            description: tr(card.tip),
+                            location: tr(place.name),
+                            timezone: place.timeZone ?? 'UTC',
+                            startMs: s.window.start,
+                            endMs: s.window.end,
+                          },
+                          dateSummary: slotDateLabel,
+                          timeSummary: formatFestivalRange(s.window, slotStartDate, place, tr, t('datetime.nextDay', { ns: 'translation' })),
+                        })
+                      }
+                      style={({ pressed }) => ({
+                        minWidth: 44,
+                        minHeight: 44,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        borderRadius: 22,
+                        backgroundColor: colors.primaryBg,
+                        opacity: pressed ? 0.65 : 1,
+                      })}
+                    >
+                      <MaterialCommunityIcons name="calendar-plus" size={18} color={colors.primary} />
+                    </Pressable>
+                  ) : null}
+                </View>
+              );
+            })}
           </View>
           <AppText size={12} color={colors.muted}>
             {tr(card.tip)}

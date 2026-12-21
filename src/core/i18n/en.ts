@@ -84,7 +84,7 @@ const en: Translation = {
     rashi: 'Birth rashi',
     clear: 'Clear selection',
     familyTitle: 'Family profiles',
-    familyHint: 'Each member is saved independently by ID; editing one never overwrites another.',
+    familyHint: 'Each person’s details are saved separately, so editing one never overwrites another.',
     memberNamePlaceholder: 'Name (e.g. Amma, Appa)',
     saveMember: 'Save',
     addMember: 'Add member',

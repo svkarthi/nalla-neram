@@ -24,6 +24,44 @@ import { upcomingFestivalTimings } from '../../features/nalla-neram/festivalTimi
  * N4: Offline bilingual global search grouped by Tools, Dates (festivals), and Guide.
  * Excludes private family profiles, Vastu plans, and query history.
  */
+const FESTIVAL_ALIASES: Partial<Record<string, string[]>> = {
+  deepavali: ['diwali', 'depavali', 'deepawali', 'தீபாவளி'],
+  vinayakaChaturthi: ['ganesh chaturthi', 'ganesha', 'ganesh', 'pillaiyar', 'விநாயகர்'],
+  krishnaJayanthi: ['janmashtami', 'gokulashtami', 'krishna', 'கிருஷ்ண'],
+  mahaShivaratri: ['shivaratri', 'sivarathri', 'shiva', 'சிவராத்திரி'],
+  pongal: ['makar sankranti', 'sankranti', 'thai pongal', 'பொங்கல்'],
+  mattuPongal: ['pongal', 'மாட்டுப் பொங்கல்'],
+  akshayaTritiya: ['akshaya', 'tritiya', 'gold', 'அட்சய'],
+  karthigaiDeepam: ['deepam', 'karthigai', 'thiruvannamalai', 'தீபம்'],
+  tamilNewYear: ['puthandu', 'new year', 'தமிழ் புத்தாண்டு'],
+  vijayadashami: ['dussehra', 'dasara', 'ayudha', 'vidyarambham', 'விஜயதசமி'],
+  saraswatiPooja: ['ayudha pooja', 'saraswathi', 'சரஸ்வதி', 'ஆயுத'],
+  navarathri: ['navratri', 'navaratri', 'golu', 'kolu', 'நவராத்திரி'],
+  thaiAmavasai: ['amavasai', 'amavasya', 'tharpanam', 'அமாவாசை'],
+  aadiAmavasai: ['amavasai', 'amavasya', 'tharpanam', 'அமாவாசை'],
+  mahalayaAmavasai: ['amavasai', 'amavasya', 'pitru', 'shraddha', 'மகாளய'],
+  thaiPoosam: ['thaipusam', 'poosam', 'murugan', 'தைப்பூசம்'],
+  panguniUthiram: ['panguni', 'uttaram', 'uthiram', 'பங்குனி'],
+  chitraPournami: ['pournami', 'full moon', 'பௌர்ணமி'],
+  aadiPerukku: ['pathinettam perukku', 'ஆடிப்பெருக்கு', 'ஆடி'],
+};
+
+const dateHitsOf = (festivalIndex: ReturnType<typeof upcomingFestivalTimings>, q: string) =>
+  festivalIndex
+    .filter((f) => {
+      const sp = SPECIAL_DAYS[f.card.id];
+      const aliases = FESTIVAL_ALIASES[f.card.id] ?? [];
+      return (
+        sp.ta.toLowerCase().includes(q) ||
+        sp.en.toLowerCase().includes(q) ||
+        f.card.id.toLowerCase().includes(q) ||
+        f.card.heading.ta.toLowerCase().includes(q) ||
+        f.card.heading.en.toLowerCase().includes(q) ||
+        aliases.some((a) => a.toLowerCase().includes(q))
+      );
+    })
+    .slice(0, 8);
+
 export default function SearchScreen() {
   const { t } = useTranslation();
   const { tr } = useLang();
@@ -56,21 +94,7 @@ export default function SearchScreen() {
     [today, place, basis],
   );
 
-  const dateHits = useMemo(() => {
-    if (!q) return [];
-    return festivalIndex
-      .filter((f) => {
-        const sp = SPECIAL_DAYS[f.card.id];
-        return (
-          sp.ta.toLowerCase().includes(q) ||
-          sp.en.toLowerCase().includes(q) ||
-          f.card.id.toLowerCase().includes(q) ||
-          f.card.heading.ta.toLowerCase().includes(q) ||
-          f.card.heading.en.toLowerCase().includes(q)
-        );
-      })
-      .slice(0, 8);
-  }, [q, festivalIndex]);
+  const dateHits = useMemo(() => (q ? dateHitsOf(festivalIndex, q) : []), [q, festivalIndex]);
 
   const guideHits = useMemo(() => {
     if (!q) return [];

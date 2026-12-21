@@ -16,7 +16,7 @@ import { mergeIntervals, subtractIntervals, type Interval } from '@core/astro/in
 import { dayPanchang, lagnaSpans, moonRashiSpans, type DayPanchang, type DaySummary, type Span } from '@core/astro/panchang';
 import type { Place } from '@core/astro/sunrise';
 import { specialDays, type SpecialDay } from '@core/astro/specialDays';
-import { civilToUtcMidnight, localInstant, offsetAt, weekdayOf, type CivilDate } from '@core/astro/time';
+import { addDays, civilToUtcMidnight, localInstant, offsetAt, weekdayOf, type CivilDate } from '@core/astro/time';
 
 const MIN_WINDOW_MS = 15 * 60_000;
 
@@ -125,8 +125,12 @@ export type NowStatus =
  * by `activeGoodHora()` so Home, Nalla Neram, timeline, shares, and widgets never disagree.
  */
 export function statusAt(day: NallaNeramDay, now: number): NowStatus | null {
-  const { sunrise, nextSunrise } = day.panchang;
-  if (now < sunrise.getTime() || now >= nextSunrise.getTime()) return null;
+  const { sunrise, nextSunrise, date, place } = day.panchang;
+  const dayStart =
+    day.basis === 'fixed' ? localInstant(date, 360, place).getTime() : sunrise.getTime();
+  const dayEnd =
+    day.basis === 'fixed' ? localInstant(addDays(date, 1), 360, place).getTime() : nextSunrise.getTime();
+  if (now < dayStart || now >= dayEnd) return null;
   for (const kind of ['rahu', 'yama', 'kuligai'] as const) {
     const part = day[kind];
     if (now >= part.start && now < part.end) return { kind, until: part.end };

@@ -205,8 +205,8 @@ const profileSlice = createSlice({
       syncActiveValues(state);
     },
     /**
-     * F1: Removes a member. When the last member is removed and there is no saved unnamed personal profile,
-     * clear birthNakshatra/birthRashi to `null` so deleted values never linger as the unnamed profile.
+     * F1: Removes a named member strictly by ID. The unnamed personal record is preserved
+     * independently even when its star/Rasi happen to equal the deleted member's values.
      */
     removeFamilyMember(state, action: PayloadAction<string>) {
       if (!state.members) return;
@@ -214,21 +214,7 @@ const profileSlice = createSlice({
       if (state.activeMemberId === action.payload) {
         const next = state.members[0] ?? null;
         state.activeMemberId = next ? next.id : null;
-        if (!next) {
-          // Do not leave deleted member values behind as the unnamed personal profile.
-          if (
-            state.personal &&
-            state.personal.birthNakshatra === state.birthNakshatra &&
-            state.personal.birthRashi === state.birthRashi
-          ) {
-            state.personal = { birthNakshatra: null, birthRashi: null };
-          }
-          state.birthNakshatra = state.personal?.birthNakshatra ?? null;
-          state.birthRashi = state.personal?.birthRashi ?? null;
-        } else {
-          state.birthNakshatra = next.birthNakshatra;
-          state.birthRashi = next.birthRashi;
-        }
+        syncActiveValues(state);
       }
     },
     /** F2: Save star/Rasi to an explicit target without silently changing the active person. */

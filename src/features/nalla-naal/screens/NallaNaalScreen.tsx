@@ -463,15 +463,29 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
                     </View>
                   );
                 }
+                const isWeb = Platform.OS === 'web';
                 return (
                   <Pressable
                     key={s.id}
                     accessibilityRole="button"
-                    accessibilityLabel={`${tr(SPECIAL_DAYS[s.id])} · ${t('reminders.button')}`}
+                    accessibilityLabel={`${tr(SPECIAL_DAYS[s.id])} · ${isWeb ? t('common.addToCalendar', { ns: 'translation' }) : t('reminders.button')}`}
                     hitSlop={4}
                     onPress={(e) => {
                       e.stopPropagation?.();
-                      openReminderSheet(s.id);
+                      if (isWeb) {
+                        setCalendarEvent({
+                          event: {
+                            title: tr(SPECIAL_DAYS[s.id]),
+                            location: tr(place.name),
+                            timezone: place.timeZone ?? 'UTC',
+                            ...(s.window ? { startMs: s.window.start, endMs: s.window.end } : { allDayDate: v.date }),
+                          },
+                          dateSummary: `${v.date.d} ${tr(GREGORIAN_MONTHS[v.date.m - 1])} ${v.date.y}`,
+                          timeSummary: s.window ? formatClockRange(s.window, place) : t('common.calendarAllDay', { ns: 'translation' }),
+                        });
+                      } else {
+                        openReminderSheet(s.id);
+                      }
                     }}
                     style={[
                       styles.obsChip,
@@ -537,16 +551,18 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
       <View style={styles.topBar}>
         <PlacePicker />
         <View style={styles.topActions}>
-          <PillButton
-            icon={activeReminderSet.size > 0 ? 'bell-ring-outline' : 'bell-plus-outline'}
-            active={activeReminderSet.size > 0}
-            label={
-              activeReminderSet.size > 0
-                ? `${t('reminders.button')} (${activeReminderSet.size})`
-                : t('reminders.button')
-            }
-            onPress={() => openReminderSheet()}
-          />
+          {Platform.OS !== 'web' ? (
+            <PillButton
+              icon={activeReminderSet.size > 0 ? 'bell-ring-outline' : 'bell-plus-outline'}
+              active={activeReminderSet.size > 0}
+              label={
+                activeReminderSet.size > 0
+                  ? `${t('reminders.button')} (${activeReminderSet.size})`
+                  : t('reminders.button')
+              }
+              onPress={() => openReminderSheet()}
+            />
+          ) : null}
           <View style={[styles.viewToggle, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <Pressable
               accessibilityRole="button"
@@ -728,20 +744,31 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
                 const obs = holidayMode ? undefined : primaryObservance(viratham ? v.specials.filter(s => s.id !== 'karinaal') : v.specials);
                 const hasGovt = dayHols.some((h) => h.kind === 'govt');
                 const hasBank = dayHols.some((h) => h.kind === 'bank');
-                const holLabel = dayHols.length > 0
+                const cellLabel = holidayMode
                   ? [
-                      v.date.d,
-                      tr(GREGORIAN_MONTHS[v.date.m - 1]),
+                      `${v.date.d} ${tr(GREGORIAN_MONTHS[v.date.m - 1])}`,
+                      tr(WEEKDAYS[v.weekday]),
                       ...dayHols.map((h) => `${tr(h.name)} (${tr(HOLIDAY_KIND_LABEL[h.kind])})`),
                     ].join(' · ')
-                  : undefined;
+                  : [
+                      `${v.date.d} ${tr(GREGORIAN_MONTHS[v.date.m - 1])}`,
+                      tr(WEEKDAYS[v.weekday]),
+                      isMuhurtham
+                        ? status === 'caution'
+                          ? tr(weddingLabels.cautionBadge)
+                          : t('muhurthamBadge')
+                        : weddingView
+                          ? weddingLabel(v)
+                          : t(`grade.${v.grade}`),
+                      obs ? tr(SPECIAL_DAYS[obs]) : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' · ');
                 return (
                   <Pressable
                     key={v.date.d}
                     accessibilityRole="button"
-                    accessibilityLabel={holLabel ?? (isMuhurtham ? [v.date.d, tr(GREGORIAN_MONTHS[v.date.m - 1]),
-                      status === 'caution' ? tr(weddingLabels.cautionBadge) : t('muhurthamBadge'),
-                      obs && tr(SPECIAL_DAYS[obs])].filter(Boolean).join(' · ') : undefined)}
+                    accessibilityLabel={cellLabel}
                     disabled={!matched}
                     accessibilityState={{ selected, disabled: !matched }}
                     onPress={() => {

@@ -84,15 +84,29 @@ export default function PlanScreen() {
       if (!result.canceled && result.assets[0]) {
         const pickedUri = result.assets[0].uri;
         let nextUri = pickedUri;
+        let copied = false;
         try {
           const dest = new File(Paths.document, `floor-plan-${Date.now()}.jpg`);
           await new File(pickedUri).copy(dest);
-          nextUri = dest.uri;
+          if (dest.exists) {
+            nextUri = dest.uri;
+            copied = true;
+          }
         } catch {
-          // Fall back to the picker URI if copying into app storage fails.
+          copied = false;
         }
-        removeOwnedImageIfUnused(imageUri, properties, activePropertyId, nextUri);
-        dispatch(setImage(nextUri));
+        if (copied) {
+          removeOwnedImageIfUnused(imageUri, properties, activePropertyId, nextUri);
+          dispatch(setImage(nextUri));
+        } else {
+          // Keep the existing durable copy intact when replacement copy fails on native;
+          // on web there is no local document copy so accept the picker URI directly.
+          if (typeof document !== 'undefined') {
+            dispatch(setImage(pickedUri));
+          } else {
+            Alert.alert(t('plan.pickFailed'));
+          }
+        }
       }
     } catch {
       Alert.alert(t('plan.pickFailed'));

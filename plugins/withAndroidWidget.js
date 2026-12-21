@@ -44,7 +44,7 @@ const WIDGET_INFO_XML = `<?xml version="1.0" encoding="utf-8"?>
 const WIDGET_STRINGS_XML = `<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_label">நல்ல நேரம் (Nalla Neram)</string>
-    <string name="widget_description">தினசரி நல்ல நேரம், ராகு காலம் &amp; எமகண்டம்</string>
+    <string name="widget_description">தினசரி நல்ல நேரம், ராகு காலம் &amp; கரிநாள்</string>
 </resources>
 `;
 
@@ -275,12 +275,25 @@ class NallaNeramWidgetProvider : AppWidgetProvider() {
             }
 
             if (!rendered) {
-                // Honest expired/unsynced state instead of showing hardcoded weekday tables.
-                views.setTextViewText(R.id.widget_date, syncPrompt)
+                // Honest expired/unsynced state: preserve trustworthy city-local date when available.
+                val tzId = snapshot?.optString("timeZone")?.takeIf { it.isNotEmpty() }
+                val city = snapshot?.optString("placeName", "") ?: ""
+                val localDateText = if (tzId != null) {
+                    val cal = Calendar.getInstance(java.util.TimeZone.getTimeZone(tzId))
+                    val d = String.format(
+                        java.util.Locale.US,
+                        "%04d-%02d-%02d",
+                        cal.get(Calendar.YEAR),
+                        cal.get(Calendar.MONTH) + 1,
+                        cal.get(Calendar.DAY_OF_MONTH)
+                    )
+                    if (city.isNotEmpty()) "\$city · \$d" else d
+                } else syncPrompt
+                views.setTextViewText(R.id.widget_date, localDateText)
                 views.setTextViewText(R.id.widget_nn_morning, refreshPrompt)
                 views.setTextViewText(R.id.widget_nn_evening, "—")
                 views.setTextViewText(R.id.widget_rahu, "—")
-                views.setTextViewText(R.id.widget_yama, "")
+                views.setTextViewText(R.id.widget_yama, syncPrompt)
             }
 
             val launchIntent = Intent(context, MainActivity::class.java).apply {

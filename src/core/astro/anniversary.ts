@@ -15,11 +15,69 @@ export type TamilDateLookup = {
 };
 
 export type AnniversaryMatch = {
+  /** Primary civil date for this interval (the day with longest overlap inside the interval). */
   date: CivilDate;
   weekday: number;
   tamil: TamilSolarDate;
   window: Span;
+  /** Exact start instant of this nakshatra/tithi interval (null if unavailable). */
+  startMs: number | null;
+  /** All Tamil-month sunrise days overlapping this single continuous interval. */
+  overlappingDates: CivilDate[];
 };
+
+const SAME_INTERVAL_TOLERANCE_MS = 2 * 60_000;
+
+function mergeOverlappingMatches(
+  raw: { date: CivilDate; weekday: number; tamil: TamilSolarDate; window: Span; startMs: number | null; sunriseMs: number; nextSunriseMs: number }[],
+): AnniversaryMatch[] {
+  const groups: typeof raw[] = [];
+  for (const item of raw) {
+    const existing = groups.find(
+      (g) => Math.abs(g[0].window.end.getTime() - item.window.end.getTime()) <= SAME_INTERVAL_TOLERANCE_MS,
+    );
+    if (existing) existing.push(item);
+    else groups.push([item]);
+  }
+  return groups.map((group) => {
+    const startMs = group.reduce<number | null>(
+      (acc, g) => (g.startMs !== null && (acc === null || g.startMs < acc) ? g.startMs : acc),
+      null,
+    );
+    const best = group.reduce((winner, cur) => {
+      const overlap = (g: (typeof group)[number]) => {
+        const s = Math.max(g.sunriseMs, startMs ?? g.sunriseMs);
+        const e = Math.min(g.nextSunriseMs, g.window.end.getTime());
+        return Math.max(0, e - s);
+      };
+      return overlap(cur) > overlap(winner) ? cur : winner;
+    }, group[0]);
+    return {
+      date: best.date,
+      weekday: best.weekday,
+      tamil: best.tamil,
+      window: best.window,
+      startMs,
+      overlappingDates: group.map((g) => g.date),
+    };
+  });
+}
+
+function findSpanStart(spans: Span[], targetIdx: number, date: CivilDate, place: Place, kind: 'nakshatra' | 'tithi'): number | null {
+  const hitPos = spans.findIndex((s) => s.index === targetIdx);
+  if (hitPos > 0) return spans[hitPos - 1].end.getTime();
+  // Otherwise look back at the preceding sunrise day to get the exact transition start.
+  const prev = dayPanchang(addDays(date, -1), place);
+  const prevSpans = kind === 'nakshatra' ? prev.nakshatra : prev.tithi;
+  const hitEnd = spans[hitPos]?.end.getTime() ?? 0;
+  for (let i = prevSpans.length - 1; i >= 0; i--) {
+    const s = prevSpans[i];
+    if (s.index !== targetIdx && s.end.getTime() < hitEnd) {
+      return s.end.getTime();
+    }
+  }
+  return null;
+}
 
 /**
  * Candidate Gregorian month/day ranges guaranteed to cover each Tamil solar month (0=Chithirai..11=Panguni).
@@ -84,16 +142,24 @@ export function findStarAnniversaries(
   nakshatra: number,
   place: Place,
 ): AnniversaryMatch[] {
-  const matches: AnniversaryMatch[] = [];
+  const raw: Parameters<typeof mergeOverlappingMatches>[0] = [];
   for (const date of candidateDatesForTamilMonth(year, tamilMonth)) {
     const p = dayPanchang(date, place);
     if (p.tamil.month !== tamilMonth) continue;
     const hit = p.nakshatra.find((s) => s.index === nakshatra);
     if (hit) {
-      matches.push({ date, weekday: weekdayOf(date), tamil: p.tamil, window: hit });
+      raw.push({
+        date,
+        weekday: weekdayOf(date),
+        tamil: p.tamil,
+        window: hit,
+        startMs: findSpanStart(p.nakshatra, nakshatra, date, place, 'nakshatra'),
+        sunriseMs: p.sunrise.getTime(),
+        nextSunriseMs: p.nextSunrise.getTime(),
+      });
     }
   }
-  return matches;
+  return mergeOverlappingMatches(raw);
 }
 
 /**
@@ -108,14 +174,22 @@ export function findThithiAnniversaries(
   place: Place,
 ): AnniversaryMatch[] {
   const targetIndex = paksha === 'shukla' ? tithiInPaksha - 1 : 15 + (tithiInPaksha - 1);
-  const matches: AnniversaryMatch[] = [];
+  const raw: Parameters<typeof mergeOverlappingMatches>[0] = [];
   for (const date of candidateDatesForTamilMonth(year, tamilMonth)) {
     const p = dayPanchang(date, place);
     if (p.tamil.month !== tamilMonth) continue;
     const hit = p.tithi.find((s) => s.index === targetIndex);
     if (hit) {
-      matches.push({ date, weekday: weekdayOf(date), tamil: p.tamil, window: hit });
+      raw.push({
+        date,
+        weekday: weekdayOf(date),
+        tamil: p.tamil,
+        window: hit,
+        startMs: findSpanStart(p.tithi, targetIndex, date, place, 'tithi'),
+        sunriseMs: p.sunrise.getTime(),
+        nextSunriseMs: p.nextSunrise.getTime(),
+      });
     }
   }
-  return matches;
+  return mergeOverlappingMatches(raw);
 }

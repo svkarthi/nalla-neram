@@ -256,7 +256,19 @@ export default function ReportScreen() {
                     ? t('report.noData')
                     : pa.coverage === 'single'
                       ? `${t('report.coverageSingle')} · ${t(`report.verdict.${pa.findings[0].verdict}`)}`
-                      : `${pa.score}/100 (${t(`report.grade.${gradeFor(pa.score!)}`)}) · ${pa.keyRoomsAssessed}/${pa.keyRoomsTotal}`}
+                      : `${pa.score}/100 (${t(`report.grade.${gradeFor(pa.score!)}`)}) · ${
+                          pa.coverage === 'partial'
+                            ? t('report.coveragePartial', {
+                                count: pa.findings.length,
+                                keyDone: pa.keyRoomsAssessed,
+                                keyTotal: pa.keyRoomsTotal,
+                              })
+                            : t('report.coverageComplete', {
+                                count: pa.findings.length,
+                                total: pa.totalRooms,
+                                keyTotal: pa.keyRoomsTotal,
+                              })
+                        }`}
                 </AppText>
                 {pa.coverage === 'partial' ? (
                   <AppText size={11} color={colors.ok}>

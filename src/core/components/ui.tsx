@@ -138,7 +138,7 @@ export function Button({ title, onPress, variant = 'primary', icon, disabled, st
   const { colors, touchMin, padScale } = useTheme();
   const filled = variant !== 'outline';
   const tint = variant === 'danger' ? colors.bad : colors.primary;
-  const fg = filled ? '#fff' : tint;
+  const fg = filled ? (variant === 'danger' ? '#fff' : colors.onPrimary) : tint;
   return (
     <Pressable
       accessibilityRole="button"
@@ -274,8 +274,8 @@ export function PillButton({
   style,
 }: PillButtonProps) {
   const { colors, touchMin } = useTheme();
-  const fg = active ? colors.heroText : colors.primaryDark;
-  const iconColor = active ? colors.heroText : colors.primary;
+  const fg = active ? colors.onPrimary : colors.primaryDark;
+  const iconColor = active ? colors.onPrimary : colors.primary;
   return (
     <Pressable
       accessibilityRole="button"
@@ -370,7 +370,7 @@ export function Segmented<T extends string>({ options, value, onChange }: Segmen
             <AppText
               bold={active}
               size={13}
-              color={active ? '#fff' : colors.primaryDark}
+              color={active ? colors.onPrimary : colors.primaryDark}
               center
             >
               {o.label}

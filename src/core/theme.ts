@@ -7,6 +7,7 @@ export type ThemePalette = {
   surface: string;
   card: string;
   primary: string;
+  onPrimary: string;
   primaryDark: string;
   primaryBg: string;
   heroBg: string;
@@ -45,6 +46,7 @@ export const lightPalette: ThemePalette = {
   surface: '#FAF2E6',
   card: '#FFFFFF',
   primary: '#CC4B0F',
+  onPrimary: '#FFFFFF',
   primaryDark: '#8F1E1A',
   primaryBg: '#FFF0E6',
   heroBg: '#9E231E',
@@ -83,6 +85,7 @@ export const darkPalette: ThemePalette = {
   surface: '#241815',
   card: '#1D1310',
   primary: '#F97316',
+  onPrimary: '#150E0C',
   primaryDark: '#FFD479',
   primaryBg: '#36211A',
   heroBg: '#6E1714',

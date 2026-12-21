@@ -26,6 +26,40 @@ type Props = {
   label?: string;
 };
 
+const CITY_ALIASES: Record<string, string[]> = {
+  chennai: ['madras', 'சென்னை'],
+  madurai: ['மதுரை'],
+  coimbatore: ['kovai', 'cbe', 'கோவை'],
+  trichy: ['tiruchirappalli', 'tiruchy', 'திருச்சி'],
+  tiruchirappalli: ['trichy', 'tiruchy', 'திருச்சி'],
+  salem: ['சேலம்'],
+  tirunelveli: ['nellai', 'நெல்லை'],
+  thanjavur: ['tanjore', 'தஞ்சாவூர்'],
+  pondicherry: ['puducherry', 'pondy', 'பாண்டி'],
+  puducherry: ['pondicherry', 'pondy', 'பாண்டி'],
+  bengaluru: ['bangalore', 'blr', 'பெங்களூரு'],
+  bangalore: ['bengaluru', 'blr', 'பெங்களூரு'],
+  kochi: ['cochin', 'கொச்சி'],
+  thiruvananthapuram: ['trivandrum', 'திருவனந்தபுரம்'],
+  thoothukudi: ['tuticorin', 'தூத்துக்குடி'],
+  kanyakumari: ['kanniyakumari', 'cape comorin', 'கன்னியாகுமரி'],
+  mumbai: ['bombay', 'மும்பை'],
+  kolkata: ['calcutta', 'கொல்கத்தா'],
+};
+
+export function placeMatchesQuery(place: { id: string; name: { ta: string; en: string }; timeZone?: string }, rawQuery: string): boolean {
+  const q = rawQuery.trim().toLowerCase();
+  if (!q) return true;
+  const aliases = CITY_ALIASES[place.id] ?? [];
+  return (
+    place.name.ta.toLowerCase().includes(q) ||
+    place.name.en.toLowerCase().includes(q) ||
+    place.id.toLowerCase().includes(q) ||
+    (place.timeZone ?? '').toLowerCase().includes(q) ||
+    aliases.some((a) => a.toLowerCase().includes(q))
+  );
+}
+
 /**
  * U2: Searchable city picker with Tamil & English aliases, selected local time,
  * timezone label, and non-blocking nearest-city fallback.
@@ -50,17 +84,7 @@ export default function PlacePicker({ variant = 'default', prefixText, selection
   const isHero = variant === 'hero';
   const sheetTitle = label ?? t('place.choose');
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return PLACES;
-    return PLACES.filter(
-      (p) =>
-        p.name.ta.toLowerCase().includes(q) ||
-        p.name.en.toLowerCase().includes(q) ||
-        p.id.toLowerCase().includes(q) ||
-        (p.timeZone ?? '').toLowerCase().includes(q),
-    );
-  }, [query]);
+  const filtered = useMemo(() => PLACES.filter((p) => placeMatchesQuery(p, query)), [query]);
 
   const detectCity = async () => {
     setDetecting(true);
