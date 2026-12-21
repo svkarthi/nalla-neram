@@ -7,38 +7,51 @@ import { useTranslation } from 'react-i18next';
 
 import { chandrashtamaRashi } from '../astro/dayExtras';
 import { HOLIDAY_KIND_LABEL, holidaysOn } from '../astro/holidays';
-import { GREGORIAN_MONTHS, NAKSHATRAS, RASHIS, SPECIAL_DAYS, TAMIL_MONTHS, TAMIL_YEARS, WEEKDAYS, tithiName } from '../astro/names';
+import { GREGORIAN_MONTHS, NAKSHATRAS, PLANETS, RASHIS, SPECIAL_DAYS, TAMIL_MONTHS, TAMIL_YEARS, WEEKDAYS, tithiName } from '../astro/names';
 import { upcoming } from '../../features/nalla-neram/upcoming';
 import { formatClock, formatClockRange, sameDate, toLocal, type CivilDate } from '../astro/time';
 import { FEATURES, type FeatureTile } from '../../features/registry';
-import { nallaNeramDay } from '../../features/nalla-neram/logic';
+import { activeGoodHora, isKarinaalDay, nallaNeramDay, statusAt } from '../../features/nalla-neram/logic';
 import { todayPadhigamRecommendation } from '../../features/padhigam/data';
 import MangalyamIcon from '../components/MangalyamIcon';
 import ObservanceIcon from '../components/ObservanceIcon';
 import PlacePicker from '../components/PlacePicker';
 import RasiChakraIcon from '../components/RasiChakraIcon';
 import VastuIcon from '../components/VastuIcon';
-import { AppText, Card, IconBadge, SectionHeader, useBottomInset } from '../components/ui';
+import { AppText, Card, IconBadge, PillButton, SectionHeader, Segmented, useBottomInset } from '../components/ui';
 import { useLang } from '../hooks/useLang';
 import { useNow } from '../hooks/useNow';
 import { usePlace } from '../hooks/usePlace';
+import type { Lang } from '../i18n';
+import { DESTINATION_BY_ID } from '../navigation/destinations';
 import type { RootStackParamList } from '../navigation/types';
-import { useAppSelector } from '../store/hooks';
-import { colors, spacing } from '../theme';
+import { useAppDispatch, useAppSelector } from '../store/hooks';
+import { setLanguage, setOnboardingDismissed } from '../store/settingsSlice';
+import { useTheme } from '../themeContext';
+import { spacing } from '../theme';
 
 export default function HomeScreen() {
   const { t } = useTranslation();
   const { t: tn } = useTranslation('nallaNeram');
   const { tr } = useLang();
+  const { colors, seniorMode } = useTheme();
+  const dispatch = useAppDispatch();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const place = usePlace();
   const now = useNow();
   const bottomInset = useBottomInset();
   const { width, fontScale } = useWindowDimensions();
-  const stacked = width / fontScale < 435;
-  const tileWidth = width / fontScale < 290 ? '100%' : width >= 960 ? '25%' : width >= 640 ? '33.333%' : '50%';
+  const stacked = width / fontScale < 435 || seniorMode;
+  const tileWidth = seniorMode || width / fontScale < 290 ? '100%' : width >= 960 ? '25%' : width >= 640 ? '33.333%' : '50%';
   const basis = useAppSelector((s) => s.profile.dayPartBasis) ?? 'sun';
   const birthRashi = useAppSelector((s) => s.profile.birthRashi);
+  const birthNakshatra = useAppSelector((s) => s.profile.birthNakshatra);
+  const members = useAppSelector((s) => s.profile.members) ?? [];
+  const activeMemberId = useAppSelector((s) => s.profile.activeMemberId) ?? null;
+  const activeMember = activeMemberId ? members.find((m) => m.id === activeMemberId) : undefined;
+  const language = useAppSelector((s) => s.settings.language);
+  const onboardingDismissed = useAppSelector((s) => s.settings.onboardingDismissed) ?? false;
+  const favorites = useAppSelector((s) => s.settings.favorites) ?? [];
 
   const today = useMemo(() => toLocal(now, place).date, [now, place]);
   const { y, m, d } = today;
@@ -49,6 +62,10 @@ export default function HomeScreen() {
   );
 
   const { tamil } = day.panchang;
+  const nowMs = now.getTime();
+  const primaryStatus = statusAt(day, nowMs);
+  const goodHora = activeGoodHora(day, nowMs);
+  const karinaal = isKarinaalDay(day);
 
   const myChandrashtama =
     birthRashi !== null ? day.moonRashi.find((s) => chandrashtamaRashi(s.index) === birthRashi) : undefined;
@@ -63,18 +80,30 @@ export default function HomeScreen() {
 
   const todayStar = tr(NAKSHATRAS[day.panchang.nakshatra[0].index]);
   const todayTithi = tr(tithiName(day.panchang.tithi[0].index));
-  const birthNakshatra = useAppSelector(s => s.profile.birthNakshatra);
   const { windows, observance, good } = useMemo(
     () => upcoming(day, { birthNakshatra, birthRashi }),
     [day, birthNakshatra, birthRashi],
   );
-  const next = windows.find(w => w.end > now.getTime());
-  const remaining = next ? Math.ceil((next.start - now.getTime()) / 60000) : 0;
+  // F3: Next status uses strictly displayed Nalla Neram slots & distinguishes tomorrow's slot!
+  const next = windows.find((w) => w.end > nowMs);
+  const remaining = next ? Math.ceil((next.start - nowMs) / 60000) : 0;
   const duration = t(remaining >= 60 ? 'home.hours' : 'home.minutes', {
-    h: Math.floor(remaining / 60), m: remaining % 60,
+    h: Math.floor(remaining / 60),
+    m: remaining % 60,
   });
-  const shortDate = (value: CivilDate) => sameDate(value, today)
-    ? t('datetime.today') : `${value.d} ${tr(GREGORIAN_MONTHS[value.m - 1])}`;
+  const statusAvoid = primaryStatus && (primaryStatus.kind === 'rahu' || primaryStatus.kind === 'yama' || primaryStatus.kind === 'kuligai');
+  const primaryLine = statusAvoid
+    ? tn(`now.${primaryStatus.kind}`, { time: formatClock(primaryStatus.until, place) })
+    : next
+      ? remaining <= 0
+        ? t('home.activeTime', { time: formatClock(next.end, place) })
+        : next.isTomorrow
+          ? t('home.nextTomorrow', { time: formatClock(next.start, place) })
+          : t('home.nextTime', { duration })
+      : t('home.noMoreToday');
+
+  const shortDate = (value: CivilDate) =>
+    sameDate(value, today) ? t('datetime.today') : `${value.d} ${tr(GREGORIAN_MONTHS[value.m - 1])}`;
   const hour = Math.floor(toLocal(now, place).minutes / 60);
   const todayPadhigam = useMemo(
     () => todayPadhigamRecommendation(day, birthRashi, hour),
@@ -101,8 +130,17 @@ export default function HomeScreen() {
   const gridTiles = dailyFeatures.filter((f) => f.id !== 'padhigam');
   const bannerTile: FeatureTile | null = dailyFeatures.find((f) => f.id === 'padhigam') ?? null;
 
+  // N2: Only show pinned shortcuts that aren't permanently in the daily grid, and omit them from the bottom row so nothing duplicates.
+  const dailyIds = new Set(dailyFeatures.map((f) => f.id));
+  const pinnedDestinations = favorites
+    .filter((id) => !dailyIds.has(id))
+    .map((id) => DESTINATION_BY_ID[id])
+    .filter((d): d is NonNullable<typeof d> => Boolean(d));
+  const pinnedIds = new Set(pinnedDestinations.map((d) => d.id));
+  const visibleToolFeatures = toolFeatures.filter((f) => !pinnedIds.has(f.id));
+
   return (
-    <ScrollView contentContainerStyle={[styles.container, { paddingBottom: bottomInset }]}>
+    <ScrollView contentContainerStyle={[styles.container, { backgroundColor: colors.bg, paddingBottom: bottomInset }]}>
       <Card variant="hero" style={styles.heroCard}>
         <View style={styles.heroHeader}>
           <AppText size={14} color={colors.heroAccent}>
@@ -112,18 +150,27 @@ export default function HomeScreen() {
             {tr(TAMIL_YEARS[tamil.yearIndex])} · {tr(TAMIL_MONTHS[tamil.month])} {tamil.day}
           </AppText>
           <View style={styles.heroSubRow}>
-            <PlacePicker variant="hero" />
-            <Pressable accessibilityRole="button" hitSlop={5} style={styles.ctaPill}
-              onPress={() => navigation.navigate('NallaNeram')}>
+            <PlacePicker variant="hero" label={t('place.chooseCurrent')} />
+            <Pressable
+              accessibilityRole="button"
+              hitSlop={5}
+              style={[styles.ctaPill, { backgroundColor: colors.heroSurface }]}
+              onPress={() => navigation.navigate('NallaNeram')}
+            >
               <AppText size={12} bold color={colors.heroAccent}>
                 {t('home.viewDay')}
               </AppText>
             </Pressable>
           </View>
+          {activeMember ? (
+            <AppText size={11} color={colors.heroMuted}>
+              {t('home.activeProfile', { name: activeMember.name })}
+            </AppText>
+          ) : null}
         </View>
 
         {myChandrashtama && birthRashi !== null ? (
-          <View style={styles.heroAlert}>
+          <View style={[styles.heroAlert, { backgroundColor: colors.heroAlertBg }]}>
             <MaterialCommunityIcons name="alert-circle" size={16} color="#FFD8D8" />
             <AppText bold size={12} color="#FFD8D8" style={styles.flex}>
               {tn('chandrashtama.personalAlert', { rashi: tr(RASHIS[birthRashi]), until: myChandrashtamaUntil })}
@@ -131,8 +178,11 @@ export default function HomeScreen() {
           </View>
         ) : null}
 
-        <Pressable accessibilityRole="button" onPress={() => navigation.navigate('NallaNeram')}
-          style={[styles.heroGrid, stacked && styles.stacked]}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => navigation.navigate('NallaNeram')}
+          style={[styles.heroGrid, { backgroundColor: colors.heroSurface }, stacked && styles.stacked]}
+        >
           <View style={stacked ? styles.heroRow : styles.heroCol}>
             <AppText size={12} bold color={colors.heroAccent}>
               {tn('good.nallaNeram')}
@@ -148,7 +198,7 @@ export default function HomeScreen() {
               ) : null}
             </View>
           </View>
-          {!stacked && <View style={styles.heroDivider} />}
+          {!stacked && <View style={[styles.heroDivider, { backgroundColor: colors.heroDivider }]} />}
           <View style={stacked ? styles.heroRow : styles.heroCol}>
             <AppText size={12} bold color="#FFB4A9">
               {tn('avoid.rahu')}
@@ -159,9 +209,25 @@ export default function HomeScreen() {
           </View>
         </Pressable>
 
-        {next && <AppText size={13} bold color={colors.heroAccent}>
-          {remaining <= 0 ? t('home.activeTime', { time: formatClock(next.end, place) }) : t('home.nextTime', { duration })}
-        </AppText>}
+        {/* F3: Clear, honest timing status (never overrides avoid/Karinaal with a generic green claim) */}
+        <View style={styles.statusBlock}>
+          <AppText size={13} bold color={statusAvoid ? '#FFD8D8' : colors.heroAccent}>
+            {primaryLine}
+          </AppText>
+          {goodHora ? (
+            <AppText size={11} color={colors.heroMuted}>
+              {t('home.horaiActive', {
+                planet: tr(PLANETS[goodHora.planet]),
+                time: formatClock(goodHora.end, place),
+              })}
+            </AppText>
+          ) : null}
+          {karinaal ? (
+            <AppText size={11} bold color="#FFD8D8">
+              {t('home.karinaalNote')}
+            </AppText>
+          ) : null}
+        </View>
 
         {day.specials.length > 0 || todayHolidays.length > 0 ? (
           <View style={styles.wrap}>
@@ -188,7 +254,7 @@ export default function HomeScreen() {
                 key={s.id}
                 style={[
                   styles.heroChip,
-                  s.id === 'karinaal' && { backgroundColor: '#9E2A2B' },
+                  { backgroundColor: s.id === 'karinaal' ? '#9E2A2B' : colors.heroSurface },
                 ]}
               >
                 <ObservanceIcon id={s.id} size={14} onDark />
@@ -200,6 +266,50 @@ export default function HomeScreen() {
           </View>
         ) : null}
       </Card>
+
+      {/* U1: Skippable inline first-use language/city strip (never blocks today's times) */}
+      {!onboardingDismissed ? (
+        <Card variant="tinted" style={styles.firstUseCard}>
+          <View style={styles.firstUseHead}>
+            <View style={styles.flex}>
+              <AppText bold size={13} color={colors.primaryDark}>
+                {t('home.firstUseTitle')}
+              </AppText>
+              <AppText size={11} color={colors.muted}>
+                {t('home.firstUseHint')}
+              </AppText>
+            </View>
+            <PillButton
+              label={t('common.skip')}
+              compact
+              onPress={() => dispatch(setOnboardingDismissed(true))}
+            />
+          </View>
+          <Segmented<Lang>
+            value={language}
+            onChange={(l) => dispatch(setLanguage(l))}
+            options={[
+              { value: 'ta', label: 'தமிழ்' },
+              { value: 'en', label: 'English' },
+            ]}
+          />
+          <PlacePicker label={t('place.chooseCurrent')} />
+        </Card>
+      ) : null}
+
+      {/* N4 + N2: Compact Search & All tools links */}
+      <View style={styles.quickRow}>
+        <PillButton
+          icon="magnify"
+          label={t('home.openSearch')}
+          onPress={() => navigation.navigate('Search')}
+        />
+        <PillButton
+          icon="view-grid-outline"
+          label={t('home.allTools')}
+          onPress={() => navigation.navigate('AllTools')}
+        />
+      </View>
 
       <View style={styles.grid}>
         {gridTiles.map((f) => {
@@ -214,29 +324,11 @@ export default function HomeScreen() {
               <Card style={styles.tile}>
                 <View style={styles.tileHead}>
                   {f.customIcon === 'lamp' ? (
-                    <View
-                      style={{
-                        width: 42,
-                        height: 42,
-                        borderRadius: 12,
-                        backgroundColor: f.tintBg,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
+                    <View style={[styles.customIconBox, { backgroundColor: f.tintBg }]}>
                       <ObservanceIcon id="karthigaiDeepam" size={30} />
                     </View>
                   ) : f.customIcon === 'rasiChakra' ? (
-                    <View
-                      style={{
-                        width: 42,
-                        height: 42,
-                        borderRadius: 12,
-                        backgroundColor: f.tintBg,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
+                    <View style={[styles.customIconBox, { backgroundColor: f.tintBg }]}>
                       <RasiChakraIcon size={24} color={f.tint} />
                     </View>
                   ) : (
@@ -248,7 +340,7 @@ export default function HomeScreen() {
                   {tr(f.title)}
                 </AppText>
                 {preview ? (
-                  <View style={[styles.tileBadge, { backgroundColor: f.tintBg }]}>
+                  <View style={[styles.tileBadge, { backgroundColor: colors.surface }]}>
                     <AppText size={12} bold color={colors.primaryDark}>
                       {preview}
                     </AppText>
@@ -281,42 +373,55 @@ export default function HomeScreen() {
         </Pressable>
       ) : null}
 
-      {toolFeatures.length > 0 ? (
+      {/* N2: Optional user-pinned favourites (default 0, max 4) */}
+      {pinnedDestinations.length > 0 ? (
+        <>
+          <SectionHeader
+            icon="pin-outline"
+            title={t('home.favoritesTitle')}
+            right={
+              <Pressable accessibilityRole="button" onPress={() => navigation.navigate('AllTools')} hitSlop={8}>
+                <AppText size={12} bold color={colors.primary}>
+                  {t('home.manageFavorites')}
+                </AppText>
+              </Pressable>
+            }
+          />
+          <View style={styles.quickRow}>
+            {pinnedDestinations.map((dest) => (
+              <PillButton
+                key={dest.id}
+                icon={dest.icon}
+                label={tr(dest.title)}
+                onPress={() => dest.open(navigation as never)}
+              />
+            ))}
+          </View>
+        </>
+      ) : null}
+
+      {visibleToolFeatures.length > 0 ? (
         <>
           <SectionHeader icon="view-grid-outline" title={t('home.toolsTitle')} />
           <View style={styles.toolsGrid}>
-            {toolFeatures.map((f) => (
+            {visibleToolFeatures.map((f) => (
               <Pressable
                 key={f.id}
                 accessibilityRole="button"
                 onPress={() => openFeature(f)}
-                style={({ pressed }) => [styles.toolCell, width / fontScale < 325 && { width: '50%' }, pressed && styles.pressed]}
+                style={({ pressed }) => [
+                  styles.toolCell,
+                  (seniorMode || width / fontScale < 325) && { width: '50%' },
+                  pressed && styles.pressed,
+                ]}
               >
                 <Card style={styles.toolTile}>
                   {f.customIcon === 'muhurtham' ? (
-                    <View
-                      style={{
-                        width: 38,
-                        height: 38,
-                        borderRadius: 12,
-                        backgroundColor: f.tintBg,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
+                    <View style={[styles.toolIconBox, { backgroundColor: f.tintBg }]}>
                       <MangalyamIcon size={28} />
                     </View>
                   ) : f.customIcon === 'vastu' ? (
-                    <View
-                      style={{
-                        width: 38,
-                        height: 38,
-                        borderRadius: 12,
-                        backgroundColor: f.tintBg,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
+                    <View style={[styles.toolIconBox, { backgroundColor: f.tintBg }]}>
                       <VastuIcon size={26} color={f.tint} />
                     </View>
                   ) : (
@@ -336,7 +441,7 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: spacing.md, gap: spacing.md, backgroundColor: colors.bg, flexGrow: 1 },
+  container: { padding: spacing.md, gap: spacing.md, flexGrow: 1 },
   pressed: { opacity: 0.85, transform: [{ scale: 0.985 }] },
   heroCard: { gap: spacing.sm + 2 },
   heroHeader: { gap: 4 },
@@ -350,7 +455,6 @@ const styles = StyleSheet.create({
   ctaPill: {
     minHeight: 36,
     justifyContent: 'center',
-    backgroundColor: colors.heroSurface,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 999,
@@ -359,14 +463,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: colors.heroAlertBg,
     borderRadius: 10,
     paddingVertical: 6,
     paddingHorizontal: 10,
   },
   heroGrid: {
     flexDirection: 'row',
-    backgroundColor: colors.heroSurface,
     borderRadius: 12,
     padding: 12,
     gap: 12,
@@ -374,25 +476,30 @@ const styles = StyleSheet.create({
   stacked: { flexDirection: 'column', gap: 8 },
   heroRow: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', justifyContent: 'space-between', gap: 4 },
   heroCol: { flex: 1, gap: 2 },
-  heroDivider: { width: 1, backgroundColor: colors.heroDivider },
+  heroDivider: { width: 1 },
+  statusBlock: { gap: 2 },
   heroChip: {
     maxWidth: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: colors.heroSurface,
     paddingHorizontal: 10,
     paddingVertical: 3,
     borderRadius: 999,
     marginRight: 6,
     marginBottom: 4,
   },
+  firstUseCard: { gap: spacing.sm },
+  firstUseHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   flex: { flex: 1 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -spacing.xs },
   cell: { width: '50%', padding: spacing.xs },
   tile: { flexGrow: 1, alignItems: 'stretch', gap: 6, minHeight: 110, justifyContent: 'space-between', padding: spacing.sm + 4 },
   tileHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  customIconBox: { width: 42, height: 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  toolIconBox: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   tileBadge: {
     alignSelf: 'flex-start',
     maxWidth: '100%',

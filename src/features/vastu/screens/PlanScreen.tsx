@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 
 import ZoneMap from '../components/ZoneMap';
 import BottomSheet from '@core/components/BottomSheet';
+import ConfirmDialog from '@core/components/ConfirmDialog';
 import InfoNote from '@core/components/InfoNote';
 import { AppText, Button, IconBadge, PillButton, Segmented, useBottomInset } from '@core/components/ui';
 import { hapticImpact, hapticSuccess } from '@core/utils/haptics';
@@ -22,8 +23,10 @@ import {
   setMode,
   setRotation,
   type PlanMode,
+  type SavedProperty,
 } from '../store/planSlice';
-import { colors, spacing } from '@core/theme';
+import { colors as defaultColors, spacing } from '@core/theme';
+import { useTheme } from '@core/themeContext';
 import { verdictFor, type Verdict } from '../utils/scoring';
 
 const VERDICT_FILL: Record<Verdict, string> = {
@@ -32,16 +35,20 @@ const VERDICT_FILL: Record<Verdict, string> = {
   neutral: 'rgba(141,123,104,0.4)',
   avoid: 'rgba(198,40,40,0.5)',
 };
-const VERDICT_COLOR: Record<Verdict, string> = {
-  ideal: colors.good,
-  acceptable: colors.ok,
-  neutral: colors.neutral,
-  avoid: colors.bad,
-};
 const SEVERITY: Verdict[] = ['ideal', 'acceptable', 'neutral', 'avoid'];
-
-function removeOwnedImage(uri: string | null, keepUri?: string | null) {
+/**
+ * N7: Delete an app-owned floor-plan image ONLY when no other saved property references it,
+ * preventing duplicate properties from losing their shared image.
+ */
+function removeOwnedImageIfUnused(
+  uri: string | null,
+  properties: SavedProperty[],
+  activePropertyId: string,
+  keepUri?: string | null,
+) {
   if (!uri || uri === keepUri || !uri.startsWith(Paths.document.uri)) return;
+  const stillReferenced = properties.some((p) => p.id !== activePropertyId && p.imageUri === uri);
+  if (stillReferenced) return;
   try {
     const file = new File(uri);
     if (file.exists) file.delete();
@@ -53,10 +60,19 @@ function removeOwnedImage(uri: string | null, keepUri?: string | null) {
 export default function PlanScreen() {
   const { t } = useTranslation('vastu');
   const { lang, tr } = useLang();
+  const { colors } = useTheme();
+  const VERDICT_COLOR: Record<Verdict, string> = {
+    ideal: colors.good,
+    acceptable: colors.ok,
+    neutral: colors.neutral,
+    avoid: colors.bad,
+  };
   const dispatch = useAppDispatch();
   const { width } = useWindowDimensions();
-  const { imageUri, mode, rotation, placements } = useAppSelector((s) => s.plan);
+  const { imageUri, mode, rotation, placements, properties = [], activePropertyId } = useAppSelector((s) => s.plan);
   const [activeZone, setActiveZone] = useState<ZoneId | null>(null);
+  const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
+  const [pendingMode, setPendingMode] = useState<PlanMode | null>(null);
   const bottomInset = useBottomInset();
 
   const size = Math.min(width - spacing.md * 2, 420);
@@ -95,7 +111,7 @@ export default function PlanScreen() {
         } catch {
           // Fall back to the picker URI if copying into app storage fails.
         }
-        removeOwnedImage(imageUri, nextUri);
+        removeOwnedImageIfUnused(imageUri, properties, activePropertyId, nextUri);
         dispatch(setImage(nextUri));
       }
     } catch {
@@ -103,11 +119,7 @@ export default function PlanScreen() {
     }
   };
 
-  const confirmClearAll = () =>
-    Alert.alert(t('plan.clearAllConfirm'), undefined, [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('common.delete'), style: 'destructive', onPress: () => dispatch(clearPlacements()) },
-    ]);
+  const confirmClearAll = () => setClearConfirmOpen(true);
 
   const nudge = (delta: number) => dispatch(setRotation(rotation + delta));
 
@@ -117,14 +129,11 @@ export default function PlanScreen() {
       dispatch(setMode(next));
       return;
     }
-    Alert.alert(t('plan.switchModeConfirm'), t('plan.switchModeConfirmBody'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('plan.switchModeAction'), style: 'destructive', onPress: () => dispatch(setMode(next)) },
-    ]);
+    setPendingMode(next);
   };
 
   return (
-    <ScrollView contentContainerStyle={[styles.container, { paddingBottom: bottomInset }]}>
+    <ScrollView contentContainerStyle={[styles.container, { backgroundColor: colors.bg, paddingBottom: bottomInset }]}>
       <Segmented<PlanMode>
         value={mode}
         onChange={changeMode}
@@ -169,7 +178,7 @@ export default function PlanScreen() {
             title={t('plan.removeImage')}
             variant="outline"
             onPress={() => {
-              removeOwnedImage(imageUri);
+              removeOwnedImageIfUnused(imageUri, properties, activePropertyId);
               dispatch(setImage(null));
             }}
             style={styles.flex}
@@ -268,12 +277,37 @@ export default function PlanScreen() {
           </>
         ) : null}
       </BottomSheet>
+      <ConfirmDialog
+        visible={clearConfirmOpen}
+        title={t('plan.clearAllConfirm')}
+        confirmLabel={t('common.delete')}
+        cancelLabel={t('common.cancel')}
+        destructive
+        onCancel={() => setClearConfirmOpen(false)}
+        onConfirm={() => {
+          setClearConfirmOpen(false);
+          dispatch(clearPlacements());
+        }}
+      />
+      <ConfirmDialog
+        visible={pendingMode !== null}
+        title={t('plan.switchModeConfirm')}
+        message={t('plan.switchModeConfirmBody')}
+        confirmLabel={t('plan.switchModeAction')}
+        cancelLabel={t('common.cancel')}
+        destructive
+        onCancel={() => setPendingMode(null)}
+        onConfirm={() => {
+          if (pendingMode) dispatch(setMode(pendingMode));
+          setPendingMode(null);
+        }}
+      />
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { padding: spacing.md, gap: spacing.md, backgroundColor: colors.bg },
+  container: { padding: spacing.md, gap: spacing.md, backgroundColor: defaultColors.bg },
   center: { alignItems: 'center' },
   row: { flexDirection: 'row', gap: spacing.sm },
   flex: { flex: 1 },
@@ -291,5 +325,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     borderRadius: 12,
   },
-  optionActive: { backgroundColor: colors.goodBg },
+  optionActive: { backgroundColor: defaultColors.goodBg },
 });

@@ -22,6 +22,10 @@ function makeStore(language: 'ta' | 'en' = 'ta') {
         morningMinutes: 420,
         summaryRahu: true,
         plannerView: 'list' as const,
+        themeMode: 'light' as const,
+        seniorMode: false,
+        onboardingDismissed: false,
+        favorites: [] as string[],
       },
     },
   });

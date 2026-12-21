@@ -4,12 +4,15 @@ import { pakshaOf } from '@core/astro/panchang';
 import { placeById } from '@core/astro/places';
 import type { Place } from '@core/astro/sunrise';
 import { addDays, daysBetween, daysInMonth, formatClockRange, localInstant, toLocal, weekdayOf, type CivilDate } from '@core/astro/time';
+import CalendarEventSheet from '@core/components/CalendarEventSheet';
 import ExpandableSection from '@core/components/ExpandableSection';
 import PlacePicker from '@core/components/PlacePicker';
 import { AppText, Button, Card, Segmented } from '@core/components/ui';
 import { useLang } from '@core/hooks/useLang';
 import { usePlace } from '@core/hooks/usePlace';
-import { colors, spacing } from '@core/theme';
+import { useTheme } from '@core/themeContext';
+import { spacing } from '@core/theme';
+import type { CalendarEventInput } from '@core/utils/calendarEvent';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -33,10 +36,11 @@ function Field({ label, value, change, person, error }: {
   person?: string;
   label: string; value: string; change: (s: string) => void; error?: string;
 }) {
+  const { colors } = useTheme();
   return <View style={styles.flex}>
     <AppText size={13} bold>{label}</AppText>
     <TextInput accessibilityLabel={person ? person + ' · ' + label : label} accessibilityHint={error}
-      value={value} style={[styles.input, error && styles.inputError]} keyboardType="number-pad"
+      value={value} style={[styles.input, { backgroundColor: colors.card, borderColor: error ? colors.bad : colors.border, color: colors.text }]} keyboardType="number-pad"
       placeholder="DD/MM/YYYY" placeholderTextColor={colors.muted}
       onChangeText={s => {
         const digits = s.replace(/\D/g, '').slice(0, 8);
@@ -61,6 +65,7 @@ function BirthFields({ title, input, change, resolution }: {
 }) {
   const { tr } = useLang();
   const { t } = useTranslation('porutham');
+  const { colors } = useTheme();
   const birthTimeLabel = t('birthTime', { ns: 'birthStar' });
   const chooseTimeLabel = t('pickTime', { ns: 'birthStar' });
   const [timeOpen, setTimeOpen] = useState(false);
@@ -103,19 +108,30 @@ function BirthFields({ title, input, change, resolution }: {
   </Card>;
 }
 
-const tint = { good: colors.good, caution: colors.ok, avoid: colors.bad };
 function DayResult({ day, place, single, publicDate, onShare }: {
   day: WeddingDay; place: Place; single: boolean; publicDate: boolean; onShare: (message: string) => void;
 }) {
-  const { tr } = useLang();
+  const { tr, lang } = useLang();
   const { t } = useTranslation('porutham');
+  const { t: tc } = useTranslation();
+  const { colors } = useTheme();
+  const tint = { good: colors.good, caution: colors.ok, avoid: colors.bad };
   const { date, best, windows } = day;
-  const [showBlocked, setShowBlocked] = useState(best?.status === 'avoid');
+  const [showBlocked, setShowBlocked] = useState(false);
+  const [calEvent, setCalEvent] = useState<{ event: CalendarEventInput; dateSummary: string; timeSummary: string } | null>(null);
   const title = date.d + ' ' + tr(GREGORIAN_MONTHS[date.m - 1]) + ' ' + date.y + ' · ' + tr(WEEKDAYS[weekdayOf(date)]);
   if (!best) return <Card style={styles.stack}>
     <AppText bold>{title}</AppText>
     <AppText size={13} color={colors.muted}>{tr(l.noWindows)}</AppText>
   </Card>;
+
+  // U5: Order suitable -> caution -> collapsed exclusions, keeping every interval & reason intact.
+  const orderWeight = { good: 0, caution: 1, avoid: 2 } as const;
+  const sortedWindows = [...windows].sort((a, b) => orderWeight[a.status] - orderWeight[b.status] || a.from - b.from);
+  const commonAvoid =
+    best.status === 'avoid'
+      ? best.avoid.filter((r) => windows.every((w) => w.avoid.includes(r)))
+      : [];
 
   const verdict = (status: WeddingWindow['status']) => tr(publicDate && status === 'good' ? l.generalGood : l[status]);
   const times = (w: WeddingWindow) => formatClockRange({ start: w.from, end: w.until }, place);
@@ -139,20 +155,52 @@ function DayResult({ day, place, single, publicDate, onShare }: {
   };
   return <ExpandableSection title={title}
     defaultOpen={single} summaryColor={tint[best.status]}
-    summary={verdict(best.status) + (best.status === 'avoid' ? '' : ' · ' + times(best))}>
-    {best.status !== 'avoid' && <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: showBlocked }}
+    summary={
+      best.status === 'avoid'
+        ? (lang === 'ta' ? 'ஏற்ற நேரம் இல்லை' : 'No suitable window') +
+          (commonAvoid.length ? ' · ' + explain(commonAvoid) : '')
+        : verdict(best.status) + ' · ' + times(best)
+    }>
+    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: showBlocked }}
       style={styles.toggle} onPress={() => setShowBlocked(!showBlocked)}>
-      <AppText bold size={14} color={colors.primary}>{showBlocked ? '− ' : '+ '}{tr(l.blocked)}</AppText>
-    </Pressable>}
-    {windows.filter(w => showBlocked || w.status !== 'avoid').map(w => <View key={w.from} style={styles.window}>
+      <AppText bold size={14} color={colors.primary}>
+        {showBlocked ? '− ' : '+ '}
+        {tr(l.blocked)} ({sortedWindows.filter((w) => w.status === 'avoid').length})
+      </AppText>
+    </Pressable>
+    {sortedWindows.filter(w => showBlocked || w.status !== 'avoid').map(w => <View key={w.from} style={[styles.window, { borderColor: colors.border }]}>
       <View style={styles.windowHeader}>
         <AppText bold color={tint[w.status]} style={styles.flex}>{times(w)} · {verdict(w.status)}</AppText>
+        {w.status !== 'avoid' ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${tc('common.addToCalendar')} · ${times(w)}`}
+            hitSlop={8}
+            onPress={() =>
+              setCalEvent({
+                event: {
+                  title: `${tr(l.wedding)} — ${verdict(w.status)}`,
+                  description: `${tr(NAKSHATRAS[w.star])} · ${tr(PAKSHA[pakshaOf(w.tithi)])} ${tr(tithiName(w.tithi))} · ${tr(l.lagna)} ${tr(RASHIS[w.lagna])}`,
+                  location: tr(place.name),
+                  timezone: place.timeZone ?? 'UTC',
+                  startMs: w.from,
+                  endMs: w.until,
+                },
+                dateSummary: title,
+                timeSummary: times(w),
+              })
+            }
+            style={({ pressed }) => [styles.shareButton, { backgroundColor: colors.primaryBg }, pressed && { opacity: 0.65 }]}
+          >
+            <MaterialCommunityIcons name="calendar-plus" size={18} color={colors.primary} />
+          </Pressable>
+        ) : null}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`${tr(l.shareTime)} · ${times(w)}`}
           hitSlop={8}
           onPress={() => shareWindow(w, verdict(w.status))}
-          style={({ pressed }) => [styles.shareButton, pressed && { opacity: 0.65 }]}
+          style={({ pressed }) => [styles.shareButton, { backgroundColor: colors.primaryBg }, pressed && { opacity: 0.65 }]}
         >
           <MaterialCommunityIcons name="share-variant-outline" size={18} color={colors.primary} />
         </Pressable>
@@ -170,6 +218,13 @@ function DayResult({ day, place, single, publicDate, onShare }: {
         </AppText>;
       })}
     </View>)}
+    <CalendarEventSheet
+      visible={calEvent !== null}
+      event={calEvent?.event ?? null}
+      dateSummary={calEvent?.dateSummary ?? ''}
+      timeSummary={calEvent?.timeSummary ?? ''}
+      onClose={() => setCalEvent(null)}
+    />
   </ExpandableSection>;
 }
 
@@ -191,6 +246,7 @@ function EligibleStars({ window }: { window: WeddingWindow }) {
 type Query = { place: Place; start: CivilDate; count: number; couple: Couple | null };
 function Search({ query, hint, onShare }: { query: Query | null; hint?: string; onShare: (message: string) => void }) {
   const { tr } = useLang();
+  const { colors } = useTheme();
   const [request, setRequest] = useState<Query | null>(null);
   const [days, setDays] = useState<WeddingDay[]>([]);
   const [progress, setProgress] = useState(0);
@@ -282,6 +338,7 @@ export default function WeddingPlanner({ manual, children, draft, onShare }: {
 }) {
   const { tr } = useLang();
   const { t } = useTranslation('porutham');
+  const { colors } = useTheme();
   const { mode, setMode, bride, setBride, groom, setGroom, place, setCity,
     period, setPeriod, from, setFrom, to, setTo } = draft;
   const today = toLocal(new Date(), place).date;
@@ -367,10 +424,10 @@ const styles = StyleSheet.create({
   presets: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
   toggle: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
   flex: { flex: 1, gap: 4 },
-  input: { borderRadius: 10, borderColor: colors.border, borderWidth: 1, minHeight: 46, paddingHorizontal: 8, color: colors.text, fontSize: 15 },
-  inputError: { borderColor: colors.bad },
+  input: { borderRadius: 10, borderWidth: 1, minHeight: 46, paddingHorizontal: 8, fontSize: 15 },
+  inputError: {},
   timeButton: { justifyContent: 'center' },
-  window: { borderTopWidth: 1, borderColor: colors.border, paddingVertical: spacing.sm, gap: 4 },
+  window: { borderTopWidth: 1, paddingVertical: spacing.sm, gap: 4 },
   windowHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   shareButton: {
     width: 36,
@@ -378,6 +435,5 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.primaryBg,
   },
 });

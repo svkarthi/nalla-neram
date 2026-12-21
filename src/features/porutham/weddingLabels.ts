@@ -2,6 +2,9 @@ import type { Reason } from './muhurtham';
 
 const pair = (ta: string, en: string) => ({ ta, en });
 export const labels = {
+  lookupTab: pair('நட்சத்திரம்', 'Stars'),
+  matchTab: pair('பொருத்தம்', 'Match'),
+  weddingTab: pair('முகூர்த்தம்', 'Muhurtham'),
   lookup: pair('பொருந்தும் நட்சத்திரங்கள்', 'Matching stars'),
   lookupHint: pair('இந்தச் செயலியின் 10 பொருத்த முறையில் பார்க்க ஒருவரின் நட்சத்திரத்தையும் ராசியையும் தேர்ந்தெடுக்கவும்.', 'Choose either person’s birth star and Rasi to see matches under the app’s 10 Porutham method.'),
   checkDate: pair('இந்தத் தேதியில் திருமண முகூர்த்தம் பார்க்க', 'Check wedding Muhurtham on this date'),

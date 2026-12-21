@@ -1,5 +1,5 @@
 import { BAD_NAKSHATRAS, BAD_YOGAS, MILD_BAD_TITHI_POSITIONS, STRONG_BAD_TITHI_POSITIONS } from '@core/astro/inauspicious';
-import { daySummary, isVishti, karanaIndexAt, moonRashiAt, nakshatraIndexAt, tithiIndexAt, tithiPosition, yogaIndexAt, type DaySummary, type TamilDate } from '@core/astro/panchang';
+import { daySummary, isVishti, karanaIndexAt, moonRashiAt, nakshatraIndexAt, nakshatraSpans, tithiIndexAt, tithiPosition, yogaIndexAt, type DaySummary, type TamilDate } from '@core/astro/panchang';
 import { specialDays, type SpecialDay } from '@core/astro/specialDays';
 import type { Place } from '@core/astro/sunrise';
 import { addDays, localInstant, julianDay, weekdayOf, type CivilDate } from '@core/astro/time';
@@ -29,6 +29,11 @@ export type DayVerdict = {
   tamil: TamilDate;
   tithi: number;
   nakshatra: number;
+  /** U3: Star at local sunrise and local morning assessment time (sunrise + 0.25 * daylight). */
+  sunriseNakshatra: number;
+  assessmentTimeMs: number;
+  /** Timestamp when sunrise star changes before assessment, or `null` if unchanged. */
+  nakshatraTransitionMs: number | null;
   yoga: number;
   karana: number;
   wedding?: WeddingDay;
@@ -61,6 +66,14 @@ export function judgeMorning(
   const morning = new Date(sunrise.getTime() + 0.25 * (sunset.getTime() - sunrise.getTime()));
   const tithi = tithiIndexAt(morning);
   const nakshatra = nakshatraIndexAt(morning);
+  const sunriseNakshatra = nakshatraIndexAt(sunrise);
+  let nakshatraTransitionMs: number | null = null;
+  if (sunriseNakshatra !== nakshatra) {
+    const spans = nakshatraSpans(sunrise, morning);
+    if (spans.length > 0 && spans[0].index === sunriseNakshatra) {
+      nakshatraTransitionMs = spans[0].end.getTime();
+    }
+  }
   const yoga = yogaIndexAt(morning);
   const karana = karanaIndexAt(morning);
   const month = panchang.tamil.month;
@@ -143,6 +156,9 @@ export function judgeMorning(
     tamil: panchang.tamil,
     tithi,
     nakshatra,
+    sunriseNakshatra,
+    assessmentTimeMs: morning.getTime(),
+    nakshatraTransitionMs,
     yoga,
     karana,
     score,

@@ -2,12 +2,17 @@ import type ta from './ta';
 
 const en: typeof ta = {
   title: 'Rasi Palan',
-  subtitle: "Today's Moon-transit daily horoscope",
-  goToday: 'Today',
-  moonTransit: "Today's Moon: {{rashi}} · {{star}}",
-  chandrashtamaLine: 'Chandrashtamam today: {{rashi}}',
+  subtitle: 'Moon-transit daily horoscope',
+  subtitleToday: "Today's Moon-transit daily horoscope",
+  subtitleDate: 'Moon-transit horoscope for {{date}}',
+  goToday: 'Back to today',
+  moonTransit: 'Moon on {{date}}: {{rashi}} · {{star}}',
+  moonTransitToday: "Today's Moon: {{rashi}} · {{star}}",
+  chandrashtamaLine: 'Chandrashtamam ({{date}}): {{rashi}}',
+  chandrashtamaLineToday: 'Chandrashtamam today: {{rashi}}',
+  readingFor: 'Reading for: {{name}}',
   yourRashi: 'Your Rashi',
-  setMine: 'Set as my Rashi',
+  setMine: 'Save Rashi for…',
   luckyColor: 'Colour',
   luckyNumber: 'Number',
   luckyDirection: 'Direction',
@@ -17,7 +22,8 @@ const en: typeof ta = {
     fair: 'Balanced',
     caution: 'Be Mindful',
   },
-  disclaimer: 'Note: Calculated offline from today’s Moon transit (Chandra Gochara) and Chandrabalam.',
+  disclaimer: 'Note: Calculated offline from Moon transit (Chandra Gochara) and Chandrabalam for {{date}}.',
+  disclaimerToday: 'Note: Calculated offline from today’s Moon transit (Chandra Gochara) and Chandrabalam.',
 };
 
 export default en;

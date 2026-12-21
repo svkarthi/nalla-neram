@@ -3,6 +3,7 @@ import type { ZoneId } from '../data/zones';
 
 export type Placements = Partial<Record<RoomId, ZoneId>>;
 export type Verdict = 'ideal' | 'acceptable' | 'neutral' | 'avoid';
+export type Coverage = 'empty' | 'single' | 'partial' | 'complete';
 
 export const VERDICT_SCORE: Record<Verdict, number> = {
   ideal: 100,
@@ -10,6 +11,9 @@ export const VERDICT_SCORE: Record<Verdict, number> = {
   neutral: 30,
   avoid: 0,
 };
+
+/** F6: Key rooms derived directly from existing room weights (`weight === 2`). */
+export const KEY_ROOM_IDS: RoomId[] = ROOMS.filter((r) => r.weight === 2).map((r) => r.id);
 
 export function verdictFor(room: Room, zone: ZoneId): Verdict {
   if (room.ideal.includes(zone)) return 'ideal';
@@ -30,6 +34,14 @@ export type Analysis = {
   score: number | null;
   findings: Finding[];
   unplaced: RoomId[];
+  /** F6: Coverage metadata so single-room or partial plans never pose as complete property scores. */
+  coverage: Coverage;
+  assessedCount: number;
+  totalRooms: number;
+  keyRoomsAssessed: number;
+  keyRoomsTotal: number;
+  keyRoomsMissing: RoomId[];
+  isProvisional: boolean;
 };
 
 export function analyse(placements: Placements): Analysis {
@@ -51,10 +63,29 @@ export function analyse(placements: Placements): Analysis {
     totalWeight += room.weight;
   }
 
+  const keyRoomsMissing = KEY_ROOM_IDS.filter((id) => !placements[id]);
+  const keyRoomsAssessed = KEY_ROOM_IDS.length - keyRoomsMissing.length;
+  const assessedCount = findings.length;
+  const coverage: Coverage =
+    assessedCount === 0
+      ? 'empty'
+      : assessedCount === 1
+        ? 'single'
+        : keyRoomsMissing.length > 0
+          ? 'partial'
+          : 'complete';
+
   return {
     score: totalWeight === 0 ? null : Math.round(weighted / totalWeight),
     findings,
     unplaced,
+    coverage,
+    assessedCount,
+    totalRooms: ROOMS.length,
+    keyRoomsAssessed,
+    keyRoomsTotal: KEY_ROOM_IDS.length,
+    keyRoomsMissing,
+    isProvisional: coverage === 'single' || coverage === 'partial',
   };
 }
 

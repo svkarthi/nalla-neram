@@ -1,4 +1,4 @@
-import { useIsFocused } from '@react-navigation/native';
+import { useIsFocused, useNavigation } from '@react-navigation/native';
 import { useEffect, useState } from 'react';
 import { AppState, FlatList, Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -14,7 +14,8 @@ import { useLang } from '@core/hooks/useLang';
 import { clearReadings, lockReading, setDeclination } from '../store/compassSlice';
 import { useAppDispatch, useAppSelector } from '@core/store/hooks';
 import { placeRoom, setRotation } from '../store/planSlice';
-import { colors, spacing } from '@core/theme';
+import { useTheme } from '@core/themeContext';
+import { colors as defaultColors, spacing } from '@core/theme';
 import { hapticImpact, hapticSuccess } from '@core/utils/haptics';
 import { normalizeDegrees, zoneForHeading } from '../utils/heading';
 import { speak } from '@core/utils/speech';
@@ -30,6 +31,8 @@ function cardinalOf(deg: number): 'N' | 'E' | 'S' | 'W' {
 export default function CompassScreen() {
   const { t } = useTranslation('vastu');
   const { lang, tr } = useLang();
+  const { colors } = useTheme();
+  const navigation = useNavigation<{ navigate: (screen: string) => void }>();
   const dispatch = useAppDispatch();
   const focused = useIsFocused();
   const { width } = useWindowDimensions();
@@ -79,20 +82,15 @@ export default function CompassScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={[styles.container, { paddingBottom: bottomInset }]}>
+    <ScrollView contentContainerStyle={[styles.container, { backgroundColor: colors.bg, paddingBottom: bottomInset }]}>
       {available === false ? (
         <Card style={styles.stack}>
           <AppText color={colors.bad}>{t('compass.unavailable')}</AppText>
           <View style={styles.row}>
-            <Button title={t('compass.retry')} icon="refresh" variant="outline" onPress={retry} style={styles.flex} />
-            <Button
-              title={t('compass.openSettings')}
-              icon="cog-outline"
-              variant="outline"
-              onPress={() => { void Linking.openSettings().catch(() => {}); }}
-              style={styles.flex}
-            />
+            <Button title={t('tabs.guide')} icon="book-open-outline" variant="outline" onPress={() => navigation.navigate('Guide')} style={styles.flex} />
+            <Button title={t('tabs.plan')} icon="floor-plan" variant="outline" onPress={() => navigation.navigate('Plan')} style={styles.flex} />
           </View>
+          <Button title={t('compass.retry')} icon="refresh" variant="outline" onPress={retry} />
         </Card>
       ) : (
         <>
@@ -275,7 +273,7 @@ export default function CompassScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: spacing.md, gap: spacing.md, backgroundColor: colors.bg },
+  container: { padding: spacing.md, gap: spacing.md, backgroundColor: defaultColors.bg },
   center: { alignItems: 'center', gap: spacing.xs },
   stack: { gap: spacing.sm },
   row: { flexDirection: 'row', gap: spacing.sm },

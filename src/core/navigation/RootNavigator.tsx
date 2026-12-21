@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
-import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
+import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { Pressable } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import TamilDateFinderScreen from '../../features/anniversary/screens/TamilDateFinderScreen';
@@ -12,40 +12,54 @@ import PadhigamNavigator from '../../features/padhigam/navigation/PadhigamNaviga
 import PoruthamScreen from '../../features/porutham/screens/PoruthamScreen';
 import RasiPalanScreen from '../../features/rasi-palan/screens/RasiPalanScreen';
 import VastuNavigator from '../../features/vastu/navigation/VastuNavigator';
+import AllToolsScreen from '../screens/AllToolsScreen';
 import HomeScreen from '../screens/HomeScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import RulebookScreen from '../screens/RulebookScreen';
+import SearchScreen from '../screens/SearchScreen';
 import SettingsScreen from '../screens/SettingsScreen';
-import { colors } from '../theme';
+import { fonts } from '../theme';
+import { useTheme } from '../themeContext';
 import { HeaderRightActions, navigateToMainHome } from './HeaderActions';
-import { headerStyle } from './headerStyle';
 import type { RootStackParamList } from './types';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
-const theme = {
-  ...DefaultTheme,
-  colors: {
-    ...DefaultTheme.colors,
-    background: colors.bg,
-    primary: colors.primary,
-    card: colors.card,
-    text: colors.text,
-    border: colors.border,
-  },
-};
-
-/** Add a new feature by registering its navigator here and in `features/registry.ts`. */
+/** Add a new feature by registering its navigator here and in `features/registry.ts` / `destinations.ts`. */
 export default function RootNavigator() {
   const { t } = useTranslation();
+  const { colors, isDark } = useTheme();
+
+  const navTheme = {
+    ...(isDark ? DarkTheme : DefaultTheme),
+    colors: {
+      ...(isDark ? DarkTheme.colors : DefaultTheme.colors),
+      background: colors.bg,
+      primary: colors.primary,
+      card: colors.card,
+      text: colors.text,
+      border: colors.border,
+    },
+  };
+
+  const themedHeader = {
+    headerStyle: {
+      backgroundColor: colors.heroBg,
+      borderBottomWidth: 2,
+      borderBottomColor: colors.heroAccent,
+    },
+    headerTitleStyle: { fontFamily: fonts.bold, color: colors.heroText },
+    headerTintColor: colors.heroText,
+    headerShadowVisible: false,
+  };
 
   return (
-    <NavigationContainer theme={theme}>
+    <NavigationContainer theme={navTheme}>
       <Stack.Navigator
         screenOptions={({ navigation, route }) => {
           const depth = navigation.getState().index;
           return {
-            ...headerStyle,
+            ...themedHeader,
             ...(route.name !== 'Home' && depth > 1
               ? {
                   headerRight: () => (
@@ -65,21 +79,34 @@ export default function RootNavigator() {
           options={({ navigation }) => ({
             title: t('home.title'),
             headerRight: () => (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('home.openSettings')}
-                onPress={() => navigation.navigate('Settings')}
-                hitSlop={12}
-                style={({ pressed }) => ({ opacity: pressed ? 0.65 : 1, paddingHorizontal: 4 })}
-              >
-                <Ionicons name="settings-outline" size={23} color={colors.heroText} />
-              </Pressable>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('home.openSearch')}
+                  onPress={() => navigation.navigate('Search')}
+                  hitSlop={10}
+                  style={({ pressed }) => ({ opacity: pressed ? 0.65 : 1, paddingHorizontal: 4 })}
+                >
+                  <Ionicons name="search-outline" size={22} color={colors.heroText} />
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('home.openSettings')}
+                  onPress={() => navigation.navigate('Settings')}
+                  hitSlop={10}
+                  style={({ pressed }) => ({ opacity: pressed ? 0.65 : 1, paddingHorizontal: 4 })}
+                >
+                  <Ionicons name="settings-outline" size={23} color={colors.heroText} />
+                </Pressable>
+              </View>
             ),
           })}
         />
         <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: t('settings.title') }} />
         <Stack.Screen name="Profile" component={ProfileScreen} options={{ title: t('profile.title') }} />
         <Stack.Screen name="Rulebook" component={RulebookScreen} options={{ title: t('rulebook.title') }} />
+        <Stack.Screen name="Search" component={SearchScreen} options={{ title: t('search.title') }} />
+        <Stack.Screen name="AllTools" component={AllToolsScreen} options={{ title: t('allTools.title') }} />
         <Stack.Screen name="Vastu" component={VastuNavigator} options={{ headerShown: false }} />
         <Stack.Screen name="NallaNeram" component={NallaNeramScreen} options={{ title: t('title', { ns: 'nallaNeram' }) }} />
         <Stack.Screen

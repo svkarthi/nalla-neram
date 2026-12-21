@@ -274,6 +274,18 @@ const en: typeof ta = {
     disclaimer: 'This report follows traditional Vastu guidance. It is not a guarantee of outcomes. Consult an experienced Vastu practitioner for important decisions.',
     pdfHeading: 'Vastu report',
     generatedOn: 'Date: {{date}}',
+    coverageSingle: '1 room assessed',
+    coveragePartial: 'Provisional score · {{count}} rooms assessed (key rooms: {{keyDone}}/{{keyTotal}})',
+    coverageComplete: '{{count}}/{{total}} rooms assessed, including all {{keyTotal}} key rooms.',
+    coverageMissingKeys: 'Key rooms remaining: {{rooms}}',
+    coverageSingleNote: 'This reflects only this single room — not a whole-property rating.',
+    propertiesTitle: 'Saved properties',
+    newProperty: 'New property',
+    renameProperty: 'Rename',
+    duplicateProperty: 'Duplicate',
+    compareProperties: 'Compare',
+    propertyNamePlaceholder: 'e.g. New home, Rental flat',
+    deletePropertyConfirm: 'Delete property {{name}}?',
   },
 };
 

@@ -219,17 +219,55 @@ class NallaNeramWidgetProvider : AppWidgetProvider() {
             appWidgetManager: AppWidgetManager,
             appWidgetId: Int
         ) {
-            val cal = Calendar.getInstance()
-            val wd = (cal.get(Calendar.DAY_OF_WEEK) - Calendar.SUNDAY).coerceIn(0, 6)
-            val day = cal.get(Calendar.DAY_OF_MONTH)
-            val month = cal.get(Calendar.MONTH).coerceIn(0, 11)
-
             val views = RemoteViews(context.packageName, R.layout.widget_nalla_neram)
-            views.setTextViewText(R.id.widget_date, "\${WEEKDAYS_TA[wd]} · \$day \${MONTHS_TA[month]}")
-            views.setTextViewText(R.id.widget_nn_morning, NALLA_MORNING[wd])
-            views.setTextViewText(R.id.widget_nn_evening, NALLA_EVENING[wd])
-            views.setTextViewText(R.id.widget_rahu, RAHU[wd])
-            views.setTextViewText(R.id.widget_yama, YAMA[wd])
+            val snapshot = readSnapshot(context)
+            var rendered = false
+
+            if (snapshot != null) {
+                try {
+                    val tzId = snapshot.optString("timeZone", "UTC")
+                    val cal = Calendar.getInstance(java.util.TimeZone.getTimeZone(tzId))
+                    val dateKey = String.format(
+                        java.util.Locale.US,
+                        "%04d-%02d-%02d",
+                        cal.get(Calendar.YEAR),
+                        cal.get(Calendar.MONTH) + 1,
+                        cal.get(Calendar.DAY_OF_MONTH)
+                    )
+                    val city = snapshot.optString("placeName", "")
+                    val days = snapshot.optJSONArray("days")
+                    var matched: org.json.JSONObject? = null
+                    if (days != null) {
+                        for (i in 0 until days.length()) {
+                            val d = days.optJSONObject(i)
+                            if (d != null && d.optString("dateKey") == dateKey) {
+                                matched = d
+                                break
+                            }
+                        }
+                    }
+                    if (matched != null) {
+                        val tamilDate = matched.optString("tamilDate", "நல்ல நேரம்")
+                        views.setTextViewText(R.id.widget_date, if (city.isNotEmpty()) "\$city · \$tamilDate" else tamilDate)
+                        views.setTextViewText(R.id.widget_nn_morning, matched.optString("morning", "—"))
+                        views.setTextViewText(R.id.widget_nn_evening, matched.optString("evening", "—"))
+                        views.setTextViewText(R.id.widget_rahu, matched.optString("rahu", "—"))
+                        views.setTextViewText(R.id.widget_yama, if (matched.optBoolean("karinaal", false)) "கரிநாள்" else "")
+                        rendered = true
+                    }
+                } catch (_: Throwable) {
+                    rendered = false
+                }
+            }
+
+            if (!rendered) {
+                // Honest expired/unsynced state instead of showing hardcoded weekday tables.
+                views.setTextViewText(R.id.widget_date, "Open app to sync")
+                views.setTextViewText(R.id.widget_nn_morning, "Tap to refresh")
+                views.setTextViewText(R.id.widget_nn_evening, "—")
+                views.setTextViewText(R.id.widget_rahu, "—")
+                views.setTextViewText(R.id.widget_yama, "")
+            }
 
             val launchIntent = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -243,6 +281,36 @@ class NallaNeramWidgetProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.widget_root, pendingIntent)
 
             appWidgetManager.updateAppWidget(appWidgetId, views)
+        }
+
+        private fun readSnapshot(context: Context): org.json.JSONObject? {
+            return try {
+                val dbFile = context.getDatabasePath("RKStorage")
+                if (!dbFile.exists()) return null
+                val db = android.database.sqlite.SQLiteDatabase.openDatabase(
+                    dbFile.path,
+                    null,
+                    android.database.sqlite.SQLiteDatabase.OPEN_READONLY
+                )
+                try {
+                    val cursor = db.rawQuery(
+                        "SELECT value FROM catalystLocalStorage WHERE key = ?",
+                        arrayOf("nalla-neram.widget-snapshot.v1")
+                    )
+                    try {
+                        if (cursor.moveToFirst()) {
+                            val raw = cursor.getString(0)
+                            if (!raw.isNullOrEmpty()) org.json.JSONObject(raw) else null
+                        } else null
+                    } finally {
+                        cursor.close()
+                    }
+                } finally {
+                    db.close()
+                }
+            } catch (_: Throwable) {
+                null
+            }
         }
     }
 }

@@ -74,14 +74,15 @@ describe('Vastu UX polish', () => {
     }
   });
 
-  it('shows retry and settings actions when the compass sensor is unavailable', async () => {
+  it('shows retry, guide, and plan actions when the compass sensor is unavailable', async () => {
     mockedHeading.mockReturnValue({
       heading: null, source: null, accuracy: null, available: false,
     });
     await render(<Provider store={makeStore()}><CompassScreen /></Provider>);
     expect(screen.getByText('இந்த சாதனத்தில் திசைகாட்டி சென்சார் கிடைக்கவில்லை.')).toBeTruthy();
     expect(screen.getByText('மீண்டும் சரிபார்')).toBeTruthy();
-    expect(screen.getByText('அமைப்புகளைத் திற')).toBeTruthy();
+    expect(screen.getByText('வழிகாட்டி')).toBeTruthy();
+    expect(screen.getByText('வரைபடம்')).toBeTruthy();
   });
 
   it('shows all ideal directions and opens room guides from the Vastu guide', async () => {
@@ -97,15 +98,23 @@ describe('Vastu UX polish', () => {
     mockedSharingAvailable.mockResolvedValue(true);
     mockedShare.mockResolvedValue(undefined);
     const store = makeStore();
+    // Place 1 room (single-room coverage — must NOT claim whole-property score!)
     store.dispatch(placeRoom({ roomId: 'pooja', zone: 'SW' }));
-    const analysis = analyse({ pooja: 'SW' });
-    await render(<Provider store={store}><ReportScreen /></Provider>);
-    expect(screen.getByLabelText(new RegExp(`^மதிப்பெண் 100 இல் ${analysis.score} —`))).toBeTruthy();
-    expect(screen.getByText(/இதுவரை வைத்த அறைகளின் அடிப்படையில்/)).toBeTruthy();
+    const { rerender } = await render(<Provider store={store}><ReportScreen /></Provider>);
+    expect(screen.getByText('1 அறை மட்டுமே மதிப்பிடப்பட்டுள்ளது')).toBeTruthy();
+    expect(screen.getByText(/இது ஒரே ஒரு அறையின் தனிப்பட்ட முடிவு/)).toBeTruthy();
     await fireEvent.press(screen.getByLabelText(/^பூஜை அறை · .* · /));
     expect(mockNavigate).toHaveBeenCalledWith('RoomDetail', { roomId: 'pooja' });
     await fireEvent.press(screen.getByLabelText(/^சமையலறை/));
     expect(mockNavigate).toHaveBeenCalledWith('RoomDetail', { roomId: 'kitchen' });
+
+    // Place a second room (partial coverage — shows provisional score + remaining key rooms!)
+    store.dispatch(placeRoom({ roomId: 'kitchen', zone: 'SE' }));
+    const partial = analyse({ pooja: 'SW', kitchen: 'SE' });
+    await rerender(<Provider store={store}><ReportScreen /></Provider>);
+    expect(screen.getByLabelText(new RegExp(`^மதிப்பெண் 100 இல் ${partial.score} —`))).toBeTruthy();
+    expect(screen.getByText(/தற்காலிக மதிப்பெண்/)).toBeTruthy();
+
     await fireEvent.press(screen.getByText('PDF ஆகப் பகிர்'));
     await act(async () => {
       await Promise.resolve();
@@ -169,15 +178,16 @@ describe('Vastu UX polish', () => {
     expect(checklistGrade(5, 6)).toBe('great');
 
     await render(<Provider store={makeStore()}><HomeChecklistScreen /></Provider>);
-    expect(screen.getByText('0 / 6 பொருந்துகின்றன')).toBeTruthy();
-    await fireEvent.press(screen.getByLabelText(/^தலைவாசல் \(கிழக்கு\)/));
-    expect(screen.getByText('1 / 6 பொருந்துகின்றன')).toBeTruthy();
+    expect(screen.getByText('0/6 சரிபார்க்கப்பட்டது')).toBeTruthy();
+    await fireEvent.press(screen.getAllByText('ஆம்')[0]);
+    expect(screen.getByText('1/6 சரிபார்க்கப்பட்டது')).toBeTruthy();
     await fireEvent.press(screen.getByText('வடக்கு'));
     expect(screen.getByText('தலைவாசல் (வடக்கு)')).toBeTruthy();
+    // U6: Switching facing clears the stale entrance answer back to 0/6.
+    expect(screen.getByText('0/6 சரிபார்க்கப்பட்டது')).toBeTruthy();
+    expect(screen.getByText(/திசை மாற்றப்பட்டது/)).toBeTruthy();
     await fireEvent.press(screen.getByText('8-நிலை வாசல் வழிகாட்டி'));
     expect(mockNavigate).toHaveBeenCalledWith('EntranceFinder', { facing: 'N' });
-    await fireEvent.press(screen.getByText('மீட்டமை'));
-    expect(screen.getByText('0 / 6 பொருந்துகின்றன')).toBeTruthy();
 
     await render(<Provider store={makeStore()}><GuideScreen /></Provider>);
     await fireEvent.press(screen.getByLabelText('வீடு வாங்கும் / வாடகைச் சரிபார்ப்பு'));

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { colors } from '../theme';
+import { useTheme } from '../themeContext';
 import { hapticTap } from '../utils/haptics';
 import BottomSheet from './BottomSheet';
 import { AppText, Button } from './ui';
@@ -11,27 +11,36 @@ import { AppText, Button } from './ui';
 type Props = {
   title: string;
   text: string;
+  /** Optional explicit accessible label; defaults to localized "Information about <title>". */
+  accessibilityLabel?: string;
 };
 
-/** Small info button that opens explanatory copy in a bottom sheet. */
-export default function InfoNote({ title, text }: Props) {
+/** Small info button with topic-specific accessible label (N5) and 44x44 minimum hit area. */
+export default function InfoNote({ title, text, accessibilityLabel }: Props) {
   const { t } = useTranslation();
+  const { colors, touchMin } = useTheme();
   const [open, setOpen] = useState(false);
+
+  const label = accessibilityLabel ?? t('common.infoAbout', { topic: title, defaultValue: `${t('common.info')}: ${title}` });
 
   return (
     <>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={t('common.info')}
+        accessibilityLabel={label}
         hitSlop={10}
         onPress={(e) => {
           e.stopPropagation?.();
           hapticTap();
           setOpen(true);
         }}
-        style={({ pressed }) => [styles.btn, pressed && { opacity: 0.65 }]}
+        style={({ pressed }) => [
+          styles.btn,
+          { minWidth: touchMin, minHeight: touchMin },
+          pressed && { opacity: 0.65 },
+        ]}
       >
-        <MaterialCommunityIcons name="information-outline" size={16} color={colors.muted} />
+        <MaterialCommunityIcons name="information-outline" size={18} color={colors.muted} />
       </Pressable>
       <BottomSheet visible={open} title={title} onClose={() => setOpen(false)} maxHeight="60%">
         <AppText size={14} color={colors.text}>
@@ -45,9 +54,7 @@ export default function InfoNote({ title, text }: Props) {
 
 const styles = StyleSheet.create({
   btn: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
   },

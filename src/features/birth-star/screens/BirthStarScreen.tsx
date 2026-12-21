@@ -6,13 +6,13 @@ import { birthStarTradition } from '../tradition';
 import BottomSheet from '@core/components/BottomSheet';
 import { placeById } from '@core/astro/places';
 import PlacePicker from '@core/components/PlacePicker';
+import SaveForSheet from '@core/components/SaveForSheet';
 import { AppText, Button, Card, IconBadge, useBottomInset } from '@core/components/ui';
 import { useLang } from '@core/hooks/useLang';
 import { usePlace } from '@core/hooks/usePlace';
-import { useAppDispatch } from '@core/store/hooks';
-import { setBirthNakshatra, setBirthRashi } from '@core/store/profileSlice';
-import { colors, spacing } from '@core/theme';
-import { hapticSuccess, hapticTap } from '@core/utils/haptics';
+import { colors as defaultColors, spacing } from '@core/theme';
+import { useTheme } from '@core/themeContext';
+import { hapticTap } from '@core/utils/haptics';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -27,6 +27,7 @@ const MAX_YEAR = 2035;
 export default function BirthStarScreen() {
   const { t } = useTranslation('birthStar');
   const { tr } = useLang();
+  const { colors } = useTheme();
   const current = usePlace();
   const [birthCity, setBirthCity] = useState(current.id);
   const place = placeById(birthCity);
@@ -34,14 +35,15 @@ export default function BirthStarScreen() {
   const [birthMinutes, setBirthMinutes] = useState<number | null>(null);
   const [occurrence, setOccurrence] = useState<Occurrence>();
   const hasTime = birthMinutes !== null;
-  const dispatch = useAppDispatch();
+  const { t: tc } = useTranslation();
   const bottomInset = useBottomInset();
 
   const [year, setYear] = useState(1995);
   const [month, setMonth] = useState(1);
   const [day, setDay] = useState(15);
   const [showPadas, setShowPadas] = useState(false);
-  const [savedMsg, setSavedMsg] = useState(false);
+  const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const [saveSheetOpen, setSaveSheetOpen] = useState(false);
 
   const [dateSheetOpen, setDateSheetOpen] = useState(false);
   const [draftYear, setDraftYear] = useState(1995);
@@ -78,7 +80,7 @@ export default function BirthStarScreen() {
     setYear(y);
     setMonth(m);
     setDay(safeDay);
-    setSavedMsg(false);
+    setSavedNotice(null);
     setDateSheetOpen(false);
   };
 
@@ -90,7 +92,7 @@ export default function BirthStarScreen() {
   const applyTime = (minutes: number) => {
     setOccurrence(undefined);
     setBirthMinutes(minutes);
-    setSavedMsg(false);
+    setSavedNotice(null);
     setTimeSheetOpen(false);
   };
 
@@ -102,25 +104,29 @@ export default function BirthStarScreen() {
   const draftMaxDay = daysInMonth(draftYear, draftMonth);
   const clampedDraftDay = Math.min(draftDay, draftMaxDay);
 
-  const saveToProfile = () => {
+  const openSaveFor = () => {
     if (!result) return;
-    hapticSuccess();
-    dispatch(setBirthNakshatra(result.nakshatra));
-    dispatch(setBirthRashi(result.rashi));
-    setSavedMsg(true);
+    hapticTap();
+    setSaveSheetOpen(true);
   };
 
   return (
-    <ScrollView contentContainerStyle={[styles.container, { paddingBottom: bottomInset }]}>
+    <ScrollView contentContainerStyle={[styles.container, { backgroundColor: colors.bg, paddingBottom: bottomInset }]}>
       <AppText size={13} color={colors.muted}>
         {t('subtitle')}
       </AppText>
 
-      <PlacePicker selection={{ place, onChange: (id) => {
-        setOccurrence(undefined);
-        setBirthCity(id);
-        setSavedMsg(false);
-      } }} />
+      <PlacePicker
+        label={tc('place.chooseBirth')}
+        selection={{
+          place,
+          onChange: (id) => {
+            setOccurrence(undefined);
+            setBirthCity(id);
+            setSavedNotice(null);
+          },
+        }}
+      />
 
       <Pressable
         accessibilityRole="button"
@@ -169,7 +175,7 @@ export default function BirthStarScreen() {
       </Pressable>
 
       {resolution && <BirthTimeNotice resolution={resolution} occurrence={occurrence}
-        onSelect={value => { setOccurrence(value); setSavedMsg(false); }} />}
+        onSelect={value => { setOccurrence(value); setSavedNotice(null); }} />}
       {result && syllable && <Card variant="hero" style={styles.gap}>
         <AppText bold size={17} color={colors.heroAccent}>
           {t('resultTitle')}
@@ -223,10 +229,16 @@ export default function BirthStarScreen() {
         </View>
 
         <Button
-          title={savedMsg ? t('saved') : t('saveProfile')}
-          icon={savedMsg ? 'check-circle-outline' : 'content-save-outline'}
-          disabled={savedMsg}
-          onPress={saveToProfile}
+          title={savedNotice ?? tc('profile.saveForAction')}
+          icon={savedNotice ? 'check-circle-outline' : 'account-arrow-right-outline'}
+          onPress={openSaveFor}
+        />
+        <SaveForSheet
+          visible={saveSheetOpen}
+          newNakshatra={result.nakshatra}
+          newRashi={result.rashi}
+          onClose={() => setSaveSheetOpen(false)}
+          onSaved={(name) => setSavedNotice(tc('profile.savedFor', { name }))}
         />
       </Card>}
 
@@ -380,8 +392,8 @@ export default function BirthStarScreen() {
 }
 
 const styles = StyleSheet.create({
-  swatch: { width: 17, height: 17, borderRadius: 9, borderWidth: 1, borderColor: colors.border },
-  container: { padding: spacing.md, gap: spacing.md, backgroundColor: colors.bg },
+  swatch: { width: 17, height: 17, borderRadius: 9, borderWidth: 1, borderColor: defaultColors.border },
+  container: { padding: spacing.md, gap: spacing.md, backgroundColor: defaultColors.bg },
   pressed: { opacity: 0.86, transform: [{ scale: 0.99 }] },
   dateSummaryCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   gap: { gap: spacing.sm },
@@ -394,36 +406,36 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 999,
-    backgroundColor: colors.card,
+    backgroundColor: defaultColors.card,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: defaultColors.border,
   },
   yearGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   yearCell: {
     width: '18%',
     paddingVertical: 6,
     borderRadius: 8,
-    backgroundColor: colors.card,
+    backgroundColor: defaultColors.card,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: defaultColors.border,
   },
   monthGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   cell: {
     width: '23%',
     paddingVertical: 6,
     borderRadius: 8,
-    backgroundColor: colors.card,
+    backgroundColor: defaultColors.card,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: defaultColors.border,
   },
   dayGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
   dayCell: {
     width: '13%',
     paddingVertical: 6,
     borderRadius: 8,
-    backgroundColor: colors.card,
+    backgroundColor: defaultColors.card,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: defaultColors.border,
   },
-  cellActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  cellActive: { backgroundColor: defaultColors.primary, borderColor: defaultColors.primary },
 });

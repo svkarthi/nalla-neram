@@ -1,11 +1,16 @@
 const ta = {
   title: 'இராசி பலன்',
-  subtitle: 'இன்றைய சந்திர சஞ்சாரப் பலன்கள்',
-  goToday: 'இன்று',
-  moonTransit: 'இன்றைய சந்திரன்: {{rashi}} · {{star}}',
-  chandrashtamaLine: 'இன்று சந்திராஷ்டமம்: {{rashi}}',
+  subtitle: 'சந்திர சஞ்சாரப் பலன்கள்',
+  subtitleToday: 'இன்றைய சந்திர சஞ்சாரப் பலன்கள்',
+  subtitleDate: '{{date}} · சந்திர சஞ்சாரப் பலன்கள்',
+  goToday: 'இன்றுக்குத் திரும்பு',
+  moonTransit: 'சந்திரன் ({{date}}): {{rashi}} · {{star}}',
+  moonTransitToday: 'இன்றைய சந்திரன்: {{rashi}} · {{star}}',
+  chandrashtamaLine: 'சந்திராஷ்டமம் ({{date}}): {{rashi}}',
+  chandrashtamaLineToday: 'இன்று சந்திராஷ்டமம்: {{rashi}}',
+  readingFor: 'பார்க்கும் சுயவிவரம்: {{name}}',
   yourRashi: 'உங்கள் ராசி',
-  setMine: 'என் ராசியாக அமை',
+  setMine: 'ராசியாகச் சேமி…',
   luckyColor: 'நிறம்',
   luckyNumber: 'எண்',
   luckyDirection: 'திசை',
@@ -15,7 +20,8 @@ const ta = {
     fair: 'சுமாரான நாள்',
     caution: 'கவனம்',
   },
-  disclaimer: 'குறிப்பு: இன்றைய சந்திர சஞ்சாரம் (கோச்சாரம்) மற்றும் சந்திரபலத்தின் அடிப்படையில் கணிக்கப்பட்டது.',
+  disclaimer: 'குறிப்பு: {{date}} சந்திர சஞ்சாரம் (கோச்சாரம்) மற்றும் சந்திரபலத்தின் அடிப்படையில் கணிக்கப்பட்டது.',
+  disclaimerToday: 'குறிப்பு: இன்றைய சந்திர சஞ்சாரம் (கோச்சாரம்) மற்றும் சந்திரபலத்தின் அடிப்படையில் கணிக்கப்பட்டது.',
 };
 
 export default ta;

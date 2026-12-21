@@ -1,15 +1,17 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
-import { useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet } from 'react-native';
+import { useMemo, useState } from 'react';
+import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { nearestPlace, PLACES } from '../astro/places';
+import { formatClock } from '../astro/time';
 import { useLang } from '../hooks/useLang';
+import { useNow } from '../hooks/useNow';
 import { usePlace } from '../hooks/usePlace';
 import { setPlace } from '../store/profileSlice';
 import { useAppDispatch } from '../store/hooks';
-import { colors } from '../theme';
+import { useTheme } from '../themeContext';
 import { hapticSuccess, hapticTap } from '../utils/haptics';
 import BottomSheet from './BottomSheet';
 import { AppText, Button } from './ui';
@@ -20,39 +22,63 @@ type Props = {
   variant?: 'default' | 'hero';
   /** Optional prefix text shown before the city name (e.g. Tamil year). */
   prefixText?: string;
+  /** U2: Explicit sheet/context label distinguishing Current, Birthplace, or Wedding venue. */
+  label?: string;
 };
 
-/** Compact button showing the chosen city that opens a swipeable sheet to change it. */
-export default function PlacePicker({ variant = 'default', prefixText, selection }: Props = {}) {
+/**
+ * U2: Searchable city picker with Tamil & English aliases, selected local time,
+ * timezone label, and non-blocking nearest-city fallback.
+ */
+export default function PlacePicker({ variant = 'default', prefixText, selection, label }: Props = {}) {
   const { t } = useTranslation();
   const { tr } = useLang();
+  const { colors } = useTheme();
   const dispatch = useAppDispatch();
   const current = usePlace();
+  const now = useNow(60_000);
   const place = selection?.place ?? current;
   const select = (id: string) => {
     if (selection) selection.onChange(id);
     else dispatch(setPlace(id));
   };
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
   const [detecting, setDetecting] = useState(false);
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
   const isHero = variant === 'hero';
+  const sheetTitle = label ?? t('place.choose');
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return PLACES;
+    return PLACES.filter(
+      (p) =>
+        p.name.ta.toLowerCase().includes(q) ||
+        p.name.en.toLowerCase().includes(q) ||
+        p.id.toLowerCase().includes(q) ||
+        (p.timeZone ?? '').toLowerCase().includes(q),
+    );
+  }, [query]);
 
   const detectCity = async () => {
     setDetecting(true);
+    setStatusMsg(null);
     try {
       const perm = await Location.requestForegroundPermissionsAsync();
       if (!perm.granted) {
-        Alert.alert(t('place.detectFailed'));
+        setStatusMsg(t('place.detectFailed'));
         return;
       }
       const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       const closest = nearestPlace(pos.coords.latitude, pos.coords.longitude);
       select(closest.id);
+      setStatusMsg(t('place.nearestNote', { city: tr(closest.name) }));
       hapticSuccess();
       setOpen(false);
     } catch {
-      Alert.alert(t('place.detectFailed'));
+      setStatusMsg(t('place.detectFailed'));
     } finally {
       setDetecting(false);
     }
@@ -62,16 +88,20 @@ export default function PlacePicker({ variant = 'default', prefixText, selection
     <>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={t('place.choose')}
+        accessibilityLabel={sheetTitle}
         accessibilityValue={{ text: tr(place.name) }}
         hitSlop={5}
         onPress={(e) => {
           e.stopPropagation?.();
           hapticTap();
+          setQuery('');
+          setStatusMsg(null);
           setOpen(true);
         }}
         style={({ pressed }) => [
-          isHero ? styles.heroButton : styles.button,
+          isHero
+            ? styles.heroButton
+            : [styles.button, { borderColor: colors.border, backgroundColor: colors.card }],
           pressed && { opacity: 0.75 },
         ]}
       >
@@ -88,7 +118,14 @@ export default function PlacePicker({ variant = 'default', prefixText, selection
         <Ionicons name="chevron-down" size={isHero ? 12 : 14} color={isHero ? colors.heroAccent : colors.primary} />
       </Pressable>
 
-      <BottomSheet visible={open} title={t('place.choose')} onClose={() => setOpen(false)} maxHeight="72%">
+      <BottomSheet visible={open} title={sheetTitle} onClose={() => setOpen(false)} maxHeight="80%">
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder={t('place.searchPlaceholder')}
+          placeholderTextColor={colors.muted}
+          style={[styles.searchInput, { borderColor: colors.border, backgroundColor: colors.card, color: colors.text }]}
+        />
         <Button
           title={detecting ? t('place.detecting') : t('place.detect')}
           icon="crosshairs-gps"
@@ -96,12 +133,23 @@ export default function PlacePicker({ variant = 'default', prefixText, selection
           disabled={detecting}
           onPress={detectCity}
         />
+        {statusMsg ? (
+          <AppText size={12} color={colors.ok}>
+            {statusMsg}
+          </AppText>
+        ) : null}
         <FlatList
-          data={PLACES}
+          data={filtered}
           keyExtractor={(p) => p.id}
           style={styles.list}
+          ListEmptyComponent={
+            <AppText size={13} color={colors.muted} center style={styles.empty}>
+              {t('place.noMatch')}
+            </AppText>
+          }
           renderItem={({ item }) => {
             const selected = item.id === place.id;
+            const localNow = formatClock(now.getTime(), item);
             return (
               <Pressable
                 accessibilityRole="button"
@@ -113,13 +161,18 @@ export default function PlacePicker({ variant = 'default', prefixText, selection
                 }}
                 style={({ pressed }) => [
                   styles.option,
-                  selected && styles.active,
+                  selected && { backgroundColor: colors.surface },
                   pressed && { opacity: 0.75 },
                 ]}
               >
-                <AppText bold={selected} color={selected ? colors.primaryDark : colors.text} style={styles.flex}>
-                  {tr(item.name)}
-                </AppText>
+                <View style={styles.flex}>
+                  <AppText bold={selected} color={selected ? colors.primaryDark : colors.text}>
+                    {tr(item.name)}
+                  </AppText>
+                  <AppText size={11} color={colors.muted}>
+                    {t('place.localTime', { time: localNow })} · {item.timeZone ?? `UTC${item.utcOffsetMin >= 0 ? '+' : ''}${item.utcOffsetMin / 60}`}
+                  </AppText>
+                </View>
                 {selected ? <Ionicons name="checkmark-circle" size={18} color={colors.primary} /> : null}
               </Pressable>
             );
@@ -137,13 +190,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 5,
     alignSelf: 'flex-start',
-    minHeight: 36,
+    minHeight: 40,
     paddingVertical: 5,
     paddingHorizontal: 11,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.card,
   },
   heroButton: {
     flexDirection: 'row',
@@ -158,8 +209,16 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: 'rgba(255, 248, 236, 0.08)',
   },
+  searchInput: {
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    fontSize: 14,
+  },
   label: { flexShrink: 1 },
   list: { flexGrow: 0 },
+  empty: { paddingVertical: 16 },
   flex: { flex: 1 },
   option: {
     flexDirection: 'row',
@@ -167,6 +226,6 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 12,
     borderRadius: 12,
+    minHeight: 50,
   },
-  active: { backgroundColor: colors.surface },
 });

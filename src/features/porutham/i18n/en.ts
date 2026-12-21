@@ -38,6 +38,13 @@ const en: typeof ta = {
   shareCopyMuhurthamTitle: 'Copy Muhurtham results',
   shareCopyHint: 'Select and copy the text to share it.',
   note: 'A traditional 10-Porutham guide only. For marriage decisions, please verify full horoscope (jathagam) matching with an experienced astrologer.',
+  savedTitle: 'Saved comparisons',
+  saveComparison: 'Save comparison',
+  saveNamePlaceholder: 'Label (e.g. Match 1)',
+  renameComparison: 'Rename',
+  deleteComparisonConfirm: 'Delete comparison {{name}}?',
+  versionChanged: 'Calculation version updated — recomputed with current rules.',
+  importedFrom: 'From profile: {{name}} ({{role}})',
 };
 
 export default en;

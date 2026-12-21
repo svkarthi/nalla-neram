@@ -9,18 +9,35 @@ import {
   PURGE,
   REGISTER,
   REHYDRATE,
+  type PersistedState,
 } from 'redux-persist';
 
 import padhigam from '../../features/padhigam/store/padhigamSlice';
+import savedComparisons from '../../features/porutham/store/savedComparisonsSlice';
 import compass from '../../features/vastu/store/compassSlice';
 import plan from '../../features/vastu/store/planSlice';
+import { migratePersistedState } from './migrations';
 import profile from './profileSlice';
 import settings from './settingsSlice';
 
-const rootReducer = combineReducers({ settings, profile, plan, compass, padhigam });
+const rootReducer = combineReducers({
+  settings,
+  profile,
+  plan,
+  compass,
+  padhigam,
+  savedComparisons,
+});
 
 const persistedReducer = persistReducer(
-  { key: 'utility-root', version: 1, storage: AsyncStorage, whitelist: ['settings', 'profile', 'plan', 'compass', 'padhigam'] },
+  {
+    key: 'utility-root',
+    version: 2,
+    storage: AsyncStorage,
+    whitelist: ['settings', 'profile', 'plan', 'compass', 'padhigam', 'savedComparisons'],
+    migrate: async (state: PersistedState) =>
+      migratePersistedState(state as Record<string, unknown> | undefined) as PersistedState,
+  },
   rootReducer,
 );
 

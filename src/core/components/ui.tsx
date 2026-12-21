@@ -16,7 +16,8 @@ import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import Svg, { Circle, G, Path } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 
-import { colors, fonts, shadows, spacing } from '../theme';
+import { fonts, spacing } from '../theme';
+import { useTheme } from '../themeContext';
 import { hapticTap } from '../utils/haptics';
 
 export type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
@@ -34,18 +35,21 @@ type AppTextProps = TextProps & {
   center?: boolean;
 };
 
-/** Text with the Tamil-capable font and a line height that avoids clipping. */
-export function AppText({ bold, size = 16, color = colors.text, center, style, ...rest }: AppTextProps) {
+/** Text with the Tamil-capable font, dynamic Dark/Senior theme scaling, and clipping-safe line height. */
+export function AppText({ bold, size = 16, color, center, style, ...rest }: AppTextProps) {
+  const { colors, fontScaleFactor } = useTheme();
+  const resolvedSize = Math.round(size * fontScaleFactor);
+  const resolvedColor = color ?? colors.text;
   return (
     <Text
-      maxFontSizeMultiplier={1.25}
+      maxFontSizeMultiplier={1.4}
       {...rest}
       style={[
         {
           fontFamily: bold ? fonts.bold : fonts.regular,
-          fontSize: size,
-          lineHeight: Math.round(size * 1.55),
-          color,
+          fontSize: resolvedSize,
+          lineHeight: Math.round(resolvedSize * 1.55),
+          color: resolvedColor,
           textAlign: center ? 'center' : undefined,
         },
         style,
@@ -65,23 +69,24 @@ type IconBadgeProps = {
 /** Tinted circular/squircle vector icon container. */
 export function IconBadge({
   icon,
-  color = colors.primary,
-  bg = colors.primaryBg,
+  color,
+  bg,
   size = 44,
   iconSize = Math.round(size * 0.52),
 }: IconBadgeProps) {
+  const { colors } = useTheme();
   return (
     <View
       style={{
         width: size,
         height: size,
         borderRadius: Math.round(size * 0.34),
-        backgroundColor: bg,
+        backgroundColor: bg ?? colors.primaryBg,
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
-      <MaterialCommunityIcons name={icon} size={iconSize} color={color} />
+      <MaterialCommunityIcons name={icon} size={iconSize} color={color ?? colors.primary} />
     </View>
   );
 }
@@ -100,14 +105,15 @@ export function SectionHeader({
   icon,
   iconNode,
   title,
-  color = colors.primaryDark,
-  bg = colors.primaryBg,
+  color,
+  bg,
   right,
 }: SectionHeaderProps) {
+  const { colors } = useTheme();
   return (
     <View style={styles.sectionHeader}>
-      <View style={[styles.sectionIcon, { backgroundColor: bg }]}>
-        {iconNode ?? (icon ? <MaterialCommunityIcons name={icon} size={17} color={color} /> : null)}
+      <View style={[styles.sectionIcon, { backgroundColor: bg ?? colors.primaryBg }]}>
+        {iconNode ?? (icon ? <MaterialCommunityIcons name={icon} size={17} color={color ?? colors.primaryDark} /> : null)}
       </View>
       <AppText bold size={16} color={colors.primaryDark} style={styles.flex}>
         {title}
@@ -129,19 +135,21 @@ type ButtonProps = {
 };
 
 export function Button({ title, onPress, variant = 'primary', icon, disabled, style, accessibilityLabel, accessibilityHint }: ButtonProps) {
+  const { colors, touchMin, padScale } = useTheme();
   const filled = variant !== 'outline';
   const tint = variant === 'danger' ? colors.bad : colors.primary;
   const fg = filled ? '#fff' : tint;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
+      accessibilityLabel={accessibilityLabel ?? title}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
+        { minHeight: touchMin, paddingVertical: Math.round(11 * padScale) },
         filled ? { backgroundColor: tint } : { borderColor: tint, borderWidth: 1.5, backgroundColor: colors.card },
         (pressed || disabled) && { opacity: disabled ? 0.45 : 0.82 },
         pressed && !disabled && { transform: [{ scale: 0.985 }] },
@@ -165,13 +173,20 @@ type CardProps = {
 };
 
 export function Card({ children, variant = 'default', style }: CardProps) {
+  const { colors, shadows, padScale } = useTheme();
   if (variant === 'hero') {
     return (
       <LinearGradient
-        colors={['#C23B22', '#9E231E', '#7C1919']}
+        colors={colors.heroGradient}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
-        style={[styles.card, styles.cardHero, style]}
+        style={[
+          styles.card,
+          styles.cardHero,
+          { backgroundColor: colors.heroBg, padding: Math.round(spacing.md * padScale) },
+          shadows.hero,
+          style,
+        ]}
       >
         <View pointerEvents="none" style={styles.heroWatermark}>
           <Svg width={156} height={156} viewBox="0 0 120 120">
@@ -197,7 +212,12 @@ export function Card({ children, variant = 'default', style }: CardProps) {
     <View
       style={[
         styles.card,
-        variant === 'tinted' && styles.cardTinted,
+        {
+          backgroundColor: variant === 'tinted' ? colors.surface : colors.card,
+          borderColor: colors.border,
+          padding: Math.round(spacing.md * padScale),
+        },
+        shadows.card,
         style,
       ]}
     >
@@ -253,6 +273,7 @@ export function PillButton({
   accessibilityLabel,
   style,
 }: PillButtonProps) {
+  const { colors, touchMin } = useTheme();
   const fg = active ? colors.heroText : colors.primaryDark;
   const iconColor = active ? colors.heroText : colors.primary;
   return (
@@ -264,8 +285,12 @@ export function PillButton({
       onPress={onPress}
       style={({ pressed }) => [
         styles.pillBtn,
+        {
+          minHeight: touchMin,
+          borderColor: active ? colors.primary : colors.border,
+          backgroundColor: active ? colors.primary : colors.card,
+        },
         compact && styles.pillBtnCompact,
-        active && styles.pillBtnActive,
         pressed && !active && { opacity: 0.72 },
         style,
       ]}
@@ -289,6 +314,7 @@ type EmptyStateProps = {
 
 /** Shared empty-state card with optional reset action. */
 export function EmptyState({ icon, message, actionLabel, onAction, style }: EmptyStateProps) {
+  const { colors } = useTheme();
   return (
     <Card style={[styles.emptyState, style]}>
       <IconBadge icon={icon} color={colors.muted} bg={colors.surface} size={48} />
@@ -303,22 +329,31 @@ export function EmptyState({ icon, message, actionLabel, onAction, style }: Empt
 }
 
 type SegmentedProps<T extends string> = {
-  options: { value: T; label: string }[];
+  options: { value: T; label: string; accessibilityLabel?: string }[];
   value: T;
   onChange: (value: T) => void;
 };
 
 export function Segmented<T extends string>({ options, value, onChange }: SegmentedProps<T>) {
+  const { colors, touchMin, seniorMode } = useTheme();
   const { width, fontScale } = useWindowDimensions();
-  const compact = options.length >= 4 && width / fontScale < 435;
+  const effectiveScale = fontScale * (seniorMode ? 1.18 : 1);
+  const compact = options.length >= 3 && width / effectiveScale < (options.length >= 4 ? 435 : 360);
   return (
-    <View style={[styles.segmented, compact && { flexWrap: 'wrap' }]}>
+    <View
+      style={[
+        styles.segmented,
+        { backgroundColor: colors.surface, borderColor: colors.border },
+        compact && { flexWrap: 'wrap' },
+      ]}
+    >
       {options.map((o) => {
         const active = o.value === value;
         return (
           <Pressable
             key={o.value}
             accessibilityRole="button"
+            accessibilityLabel={o.accessibilityLabel ?? o.label}
             accessibilityState={{ selected: active }}
             onPress={() => {
               if (!active) hapticTap();
@@ -326,8 +361,9 @@ export function Segmented<T extends string>({ options, value, onChange }: Segmen
             }}
             style={({ pressed }) => [
               styles.segment,
+              { minHeight: touchMin },
               compact && { flexBasis: '46%', flexGrow: 1, flexShrink: 0 },
-              active && styles.segmentActive,
+              active && { backgroundColor: colors.primary },
               pressed && !active && { opacity: 0.7 },
             ]}
           >
@@ -359,8 +395,15 @@ type StepperProps = {
 /** ‹ label › control for stepping through days or months. */
 export function Stepper({ label, onPrev, onNext, prevDisabled = false, nextDisabled = false, onReset, resetLabel }: StepperProps) {
   const { t } = useTranslation();
+  const { colors, shadows, touchMin } = useTheme();
   return (
-    <View style={styles.stepper}>
+    <View
+      style={[
+        styles.stepper,
+        { backgroundColor: colors.card, borderColor: colors.border, minHeight: touchMin },
+        shadows.card,
+      ]}
+    >
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('common.previous')}
@@ -371,7 +414,12 @@ export function Stepper({ label, onPrev, onNext, prevDisabled = false, nextDisab
           onPrev();
         }}
         hitSlop={10}
-        style={({ pressed }) => [styles.stepButton, prevDisabled && styles.stepButtonDisabled, pressed && !prevDisabled && { opacity: 0.6 }]}
+        style={({ pressed }) => [
+          styles.stepButton,
+          { minWidth: touchMin, minHeight: touchMin, justifyContent: 'center', alignItems: 'center' },
+          prevDisabled && styles.stepButtonDisabled,
+          pressed && !prevDisabled && { opacity: 0.6 },
+        ]}
       >
         <MaterialCommunityIcons name="chevron-left" size={26} color={prevDisabled ? colors.muted : colors.primary} />
       </Pressable>
@@ -405,7 +453,12 @@ export function Stepper({ label, onPrev, onNext, prevDisabled = false, nextDisab
           onNext();
         }}
         hitSlop={10}
-        style={({ pressed }) => [styles.stepButton, nextDisabled && styles.stepButtonDisabled, pressed && !nextDisabled && { opacity: 0.6 }]}
+        style={({ pressed }) => [
+          styles.stepButton,
+          { minWidth: touchMin, minHeight: touchMin, justifyContent: 'center', alignItems: 'center' },
+          nextDisabled && styles.stepButtonDisabled,
+          pressed && !nextDisabled && { opacity: 0.6 },
+        ]}
       >
         <MaterialCommunityIcons name="chevron-right" size={26} color={nextDisabled ? colors.muted : colors.primary} />
       </Pressable>
@@ -426,11 +479,8 @@ const styles = StyleSheet.create({
   stepper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.card,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: colors.border,
-    ...shadows.card,
   },
   stepButton: { paddingHorizontal: spacing.sm + 2, paddingVertical: spacing.sm },
   stepButtonDisabled: { opacity: 0.55 },
@@ -445,27 +495,18 @@ const styles = StyleSheet.create({
   },
   buttonInner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   card: {
-    backgroundColor: colors.card,
     borderRadius: 16,
     padding: spacing.md,
     borderWidth: 1,
-    borderColor: colors.border,
-    ...shadows.card,
   },
   cardHero: {
-    backgroundColor: colors.heroBg,
     borderColor: 'rgba(245, 196, 105, 0.35)',
     overflow: 'hidden',
-    ...shadows.hero,
   },
   heroWatermark: {
     position: 'absolute',
     top: -26,
     right: -24,
-  },
-  cardTinted: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
   },
   chip: {
     borderWidth: 1,
@@ -477,15 +518,12 @@ const styles = StyleSheet.create({
   },
   segmented: {
     flexDirection: 'row',
-    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
     borderRadius: 12,
     padding: 3,
     gap: 3,
   },
   segment: { flex: 1, minHeight: 44, justifyContent: 'center', paddingVertical: 9, paddingHorizontal: 6, borderRadius: 9 },
-  segmentActive: { backgroundColor: colors.primary },
   pillBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -496,11 +534,8 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.card,
   },
   pillBtnCompact: { paddingHorizontal: 10, paddingVertical: 5 },
-  pillBtnActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   emptyState: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.lg },
   emptyAction: { alignSelf: 'stretch', marginTop: spacing.xs },
 });

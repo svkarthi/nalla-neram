@@ -272,6 +272,18 @@ const ta = {
     disclaimer: 'இந்த அறிக்கை பாரம்பரிய வாஸ்து வழிகாட்டுதலை அடிப்படையாகக் கொண்டது. இது உறுதியான பலன்களுக்கான உத்தரவாதம் அல்ல. முக்கிய முடிவுகளுக்கு அனுபவமிக்க வாஸ்து நிபுணரை அணுகவும்.',
     pdfHeading: 'வாஸ்து அறிக்கை',
     generatedOn: 'தேதி: {{date}}',
+    coverageSingle: '1 அறை மட்டுமே மதிப்பிடப்பட்டுள்ளது',
+    coveragePartial: 'தற்காலிக மதிப்பெண் · {{count}} அறைகள் மதிப்பிடப்பட்டன (முக்கிய அறைகள்: {{keyDone}}/{{keyTotal}})',
+    coverageComplete: 'அனைத்து {{keyTotal}} முக்கிய அறைகளும் உட்பட {{count}}/{{total}} அறைகள் மதிப்பிடப்பட்டன.',
+    coverageMissingKeys: 'மீதமுள்ள முக்கிய அறைகள்: {{rooms}}',
+    coverageSingleNote: 'இது ஒரே ஒரு அறையின் தனிப்பட்ட முடிவு மட்டுமே; முழு வீட்டின் மதிப்பீடு அல்ல.',
+    propertiesTitle: 'சேமித்த சொத்துக்கள்',
+    newProperty: 'புதிய சொத்து',
+    renameProperty: 'பெயர் மாற்று',
+    duplicateProperty: 'நகலெடு',
+    compareProperties: 'ஒப்பிடு',
+    propertyNamePlaceholder: 'எ.கா. புதிய வீடு, அண்ணா நகர்',
+    deletePropertyConfirm: '{{name}} சொத்தை நீக்கவா?',
   },
 };
 

@@ -6,6 +6,7 @@ import { HOLIDAY_KIND_LABEL, holidaysOn } from '@core/astro/holidays';
 import { GREGORIAN_MONTHS, PLANETS, RASHIS, SPECIAL_DAYS, TAMIL_MONTHS, TAMIL_YEARS, WEEKDAYS } from '@core/astro/names';
 import { addDays, daysBetween, daysInMonth, formatClock, formatClockRange, sameDate, toLocal, type CivilDate } from '@core/astro/time';
 import BottomSheet from '@core/components/BottomSheet';
+import CalendarEventSheet from '@core/components/CalendarEventSheet';
 import ExpandableSection from '@core/components/ExpandableSection';
 import ObservanceIcon from '@core/components/ObservanceIcon';
 import PlacePicker from '@core/components/PlacePicker';
@@ -16,7 +17,9 @@ import { useNow } from '@core/hooks/useNow';
 import { usePlace } from '@core/hooks/usePlace';
 import type { RootStackParamList } from '@core/navigation/types';
 import { useAppSelector } from '@core/store/hooks';
-import { colors, spacing } from '@core/theme';
+import { colors as defaultColors, spacing } from '@core/theme';
+import { useTheme } from '@core/themeContext';
+import type { CalendarEventInput } from '@core/utils/calendarEvent';
 import { hapticTap } from '@core/utils/haptics';
 import { useContext, useMemo, useState } from 'react';
 import { Platform, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
@@ -26,13 +29,17 @@ import { todayPadhigamRecommendation } from '../../padhigam/data';
 import CalendarShare from '../components/CalendarShare';
 import DayTimes from '../components/DayTimes';
 import { festivalTimingsForDay, formatFestivalRange, upcomingFestivalTimings, type FestivalTimingCard } from '../festivalTimings';
-import { nallaNeramDay, statusAt } from '../logic';
+import { activeGoodHora, isKarinaalDay, nallaNeramDay, statusAt } from '../logic';
 
-const QUALITY_COLOR = { good: colors.good, mixed: colors.ok, avoid: colors.bad };
+type Props = {
+  route?: { params?: { date?: CivilDate } };
+};
 
-export default function NallaNeramScreen() {
+export default function NallaNeramScreen({ route }: Props = {}) {
   const { t } = useTranslation('nallaNeram');
   const { tr } = useLang();
+  const { colors } = useTheme();
+  const QUALITY_COLOR = { good: colors.good, mixed: colors.ok, avoid: colors.bad };
   const place = usePlace();
   const basis = useAppSelector((s) => s.profile.dayPartBasis) ?? 'sun';
   const birthRashi = useAppSelector((s) => s.profile.birthRashi);
@@ -41,11 +48,12 @@ export default function NallaNeramScreen() {
   const navigation = useContext(NavigationContext) as NativeStackNavigationProp<RootStackParamList> | undefined;
   const localNow = useMemo(() => toLocal(now, place), [now, place]);
   const today = localNow.date;
-  const [picked, setPicked] = useState<CivilDate | null>(null);
+  const [picked, setPicked] = useState<CivilDate | null>(route?.params?.date ?? null);
   const [shareOpen, setShareOpen] = useState(false);
   const [jumpOpen, setJumpOpen] = useState(false);
   const [festivalsOpen, setFestivalsOpen] = useState(false);
   const [shareText, setShareText] = useState<string | null>(null);
+  const [calendarEvent, setCalendarEvent] = useState<{ event: CalendarEventInput; dateSummary: string; timeSummary: string } | null>(null);
   const [draft, setDraft] = useState<CivilDate>(today);
 
   const date = picked ?? today;
@@ -62,6 +70,8 @@ export default function NallaNeramScreen() {
     [festivalsOpen, today, place, basis],
   );
   const status = isToday ? statusAt(day, now.getTime()) : null;
+  const goodHora = isToday ? activeGoodHora(day, now.getTime()) : null;
+  const karinaal = isKarinaalDay(day);
   const localHour = isToday ? Math.floor(localNow.minutes / 60) : undefined;
   const padhigamRec = useMemo(
     () => todayPadhigamRecommendation(day, birthRashi, localHour),
@@ -171,7 +181,7 @@ export default function NallaNeramScreen() {
   const maxDay = daysInMonth(draft.y, draft.m);
 
   return (
-    <ScrollView contentContainerStyle={[styles.container, { paddingBottom: bottomInset }]}>
+    <ScrollView contentContainerStyle={[styles.container, { backgroundColor: colors.bg, paddingBottom: bottomInset }]}>
       <View style={styles.topBar}>
         <PlacePicker />
         <View style={styles.topActions}>
@@ -259,6 +269,20 @@ export default function NallaNeramScreen() {
               {statusText}
             </AppText>
           ) : null}
+          {goodHora ? (
+            <AppText size={12} color={colors.muted} center>
+              {t('home.horaiActive', {
+                ns: 'translation',
+                planet: tr(PLANETS[goodHora.planet]),
+                time: formatClock(goodHora.end, place),
+              })}
+            </AppText>
+          ) : null}
+          {karinaal ? (
+            <AppText bold size={12} color={colors.bad} center>
+              {t('home.karinaalNote', { ns: 'translation' })}
+            </AppText>
+          ) : null}
           {status && myChandrashtama && birthRashi !== null ? <View style={styles.statusDivider} /> : null}
           {myChandrashtama && birthRashi !== null ? (
             <View style={styles.row}>
@@ -283,11 +307,34 @@ export default function NallaNeramScreen() {
                 {tr(card.heading)}
               </AppText>
             </View>
-            <PillButton
-              icon="share-variant-outline"
-              label={t('common.share', { ns: 'translation' })}
-              onPress={() => void shareFestivalCard(card, date, day.weekday)}
-            />
+            <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+              <PillButton
+                icon="calendar-plus"
+                compact
+                label={t('common.addToCalendar', { ns: 'translation' })}
+                onPress={() => {
+                  const firstSlot = card.slots[0];
+                  setCalendarEvent({
+                    event: {
+                      title: `${tr(card.festival)} — ${tr(firstSlot.label)}`,
+                      description: tr(card.tip),
+                      location: tr(place.name),
+                      timezone: place.timeZone ?? 'UTC',
+                      startMs: firstSlot.window.start,
+                      endMs: firstSlot.window.end,
+                    },
+                    dateSummary: `${date.d} ${tr(GREGORIAN_MONTHS[date.m - 1])} ${date.y}`,
+                    timeSummary: formatFestivalRange(firstSlot.window, date, place, tr, t('datetime.nextDay', { ns: 'translation' })),
+                  });
+                }}
+              />
+              <PillButton
+                icon="share-variant-outline"
+                compact
+                label={t('common.share', { ns: 'translation' })}
+                onPress={() => void shareFestivalCard(card, date, day.weekday)}
+              />
+            </View>
           </View>
           <View style={styles.slotList}>
             {card.slots.map((s, idx) => (
@@ -542,12 +589,19 @@ export default function NallaNeramScreen() {
           onClose={() => setShareText(null)}
         />
       )}
+      <CalendarEventSheet
+        visible={calendarEvent !== null}
+        event={calendarEvent?.event ?? null}
+        dateSummary={calendarEvent?.dateSummary ?? ''}
+        timeSummary={calendarEvent?.timeSummary ?? ''}
+        onClose={() => setCalendarEvent(null)}
+      />
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { padding: spacing.md, gap: spacing.md, backgroundColor: colors.bg },
+  container: { padding: spacing.md, gap: spacing.md, backgroundColor: defaultColors.bg },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: spacing.sm },
   topActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   heroCenter: { alignItems: 'center', gap: 6 },
@@ -556,14 +610,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: colors.heroSurface,
+    backgroundColor: defaultColors.heroSurface,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 999,
   },
   statusCard: { borderWidth: 1.5, paddingVertical: 10, gap: spacing.sm },
-  statusDivider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
-  padhigamCard: { borderColor: colors.primary + '44', paddingVertical: 12 },
+  statusDivider: { height: StyleSheet.hairlineWidth, backgroundColor: defaultColors.border },
+  padhigamCard: { borderColor: defaultColors.primary + '44', paddingVertical: 12 },
   padhigamTopRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   gap: { gap: spacing.sm },
   flex: { flex: 1 },
@@ -578,33 +632,33 @@ const styles = StyleSheet.create({
     width: '23%',
     paddingVertical: 6,
     borderRadius: 8,
-    backgroundColor: colors.card,
+    backgroundColor: defaultColors.card,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: defaultColors.border,
   },
   dayGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
   dayCell: {
     width: '13%',
     paddingVertical: 6,
     borderRadius: 8,
-    backgroundColor: colors.card,
+    backgroundColor: defaultColors.card,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: defaultColors.border,
   },
-  cellActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  festivalCard: { gap: spacing.sm, borderColor: colors.primary + '55' },
+  cellActive: { backgroundColor: defaultColors.primary, borderColor: defaultColors.primary },
+  festivalCard: { gap: spacing.sm, borderColor: defaultColors.primary + '55' },
   slotList: { gap: 6 },
   slotRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.sm,
-    backgroundColor: colors.card,
+    backgroundColor: defaultColors.card,
     paddingHorizontal: 10,
     paddingVertical: 7,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: defaultColors.border,
   },
   slotTime: { flexShrink: 1, textAlign: 'right' },
   festivalActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },

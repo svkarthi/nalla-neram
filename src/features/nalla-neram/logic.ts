@@ -116,10 +116,14 @@ export function nallaNeramDay(date: CivilDate, place: Place, basis: DayPartBasis
 
 export type NowStatus =
   | { kind: 'rahu' | 'yama' | 'kuligai'; until: number }
-  | { kind: 'good'; until: number }
+  | { kind: 'good'; until: number; source: 'nallaNeram' }
   | { kind: 'neutral' };
 
-/** What the current moment is, when the day being viewed contains it. */
+/**
+ * F3: Primary moment status strictly using avoid-period priority and the displayed
+ * Nalla Neram slots (`morning`/`evening`). Favourable Horai is returned separately
+ * by `activeGoodHora()` so Home, Nalla Neram, timeline, shares, and widgets never disagree.
+ */
 export function statusAt(day: NallaNeramDay, now: number): NowStatus | null {
   const { sunrise, nextSunrise } = day.panchang;
   if (now < sunrise.getTime() || now >= nextSunrise.getTime()) return null;
@@ -127,6 +131,25 @@ export function statusAt(day: NallaNeramDay, now: number): NowStatus | null {
     const part = day[kind];
     if (now >= part.start && now < part.end) return { kind, until: part.end };
   }
-  const window = [day.calendarNallaNeram.morning, day.calendarNallaNeram.evening, ...day.goodWindows].find((w) => w && now >= w.start && now < w.end);
-  return window ? { kind: 'good', until: window.end } : { kind: 'neutral' };
+  const slot = [day.calendarNallaNeram.morning, day.calendarNallaNeram.evening].find(
+    (w) => w && now >= w.start && now < w.end,
+  );
+  return slot ? { kind: 'good', until: slot.end, source: 'nallaNeram' } : { kind: 'neutral' };
+}
+
+/**
+ * F3: Returns the active favourable Horai (outside Rahu/Yama/Kuligai) separately from Nalla Neram,
+ * with its own planet ruler and end timestamp.
+ */
+export function activeGoodHora(day: NallaNeramDay, now: number): Hora | null {
+  for (const kind of ['rahu', 'yama', 'kuligai'] as const) {
+    const part = day[kind];
+    if (now >= part.start && now < part.end) return null;
+  }
+  return day.horas.find((h) => h.quality === 'good' && now >= h.start && now < h.end) ?? null;
+}
+
+/** True when the day carries Karinaal (daily caution that is separate from clock-window favourability). */
+export function isKarinaalDay(day: NallaNeramDay): boolean {
+  return day.specials.some((s) => s.id === 'karinaal');
 }

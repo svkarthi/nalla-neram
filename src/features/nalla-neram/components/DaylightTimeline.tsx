@@ -3,7 +3,8 @@ import type { Interval } from '@core/astro/intervals';
 import type { Place } from '@core/astro/sunrise';
 import { formatClock } from '@core/astro/time';
 import { AppText, Card } from '@core/components/ui';
-import { colors, spacing } from '@core/theme';
+import { colors as defaultColors, spacing } from '@core/theme';
+import { useTheme } from '@core/themeContext';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -35,13 +36,14 @@ function clipToSpan(interval: Interval, start: number, end: number): { leftPct: 
  */
 export default function DaylightTimeline({ day, place, nowMs }: Props) {
   const { t } = useTranslation('nallaNeram');
+  const { colors } = useTheme();
   const start = day.panchang.sunrise.getTime();
   const end = day.panchang.sunset.getTime();
   const total = end - start;
   if (total <= 0) return null;
 
+  // F3: Show ONLY displayed Nalla Neram slots as primary green; favourable Horai is distinct!
   const goodIntervals: Interval[] = [
-    ...day.goodWindows,
     ...(day.calendarNallaNeram.morning ? [day.calendarNallaNeram.morning] : []),
     ...(day.calendarNallaNeram.evening ? [day.calendarNallaNeram.evening] : []),
   ];
@@ -154,9 +156,9 @@ const styles = StyleSheet.create({
   track: {
     height: 16,
     borderRadius: 999,
-    backgroundColor: colors.surface,
+    backgroundColor: defaultColors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: defaultColors.border,
     overflow: 'hidden',
     position: 'relative',
   },
@@ -173,10 +175,10 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: colors.primaryDark,
+    backgroundColor: defaultColors.primaryDark,
     borderWidth: 1.5,
     borderColor: '#fff',
   },
-  nowLine: { width: 2, flex: 1, backgroundColor: colors.primaryDark, borderRadius: 1 },
+  nowLine: { width: 2, flex: 1, backgroundColor: defaultColors.primaryDark, borderRadius: 1 },
   ticks: { flexDirection: 'row', justifyContent: 'space-between' },
 });

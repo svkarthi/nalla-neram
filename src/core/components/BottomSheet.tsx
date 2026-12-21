@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 import { useEffect } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 
-import { colors, spacing } from '../theme';
+import { spacing } from '../theme';
+import { useTheme } from '../themeContext';
 import { hapticTap } from '../utils/haptics';
 import { AppText, useBottomInset } from './ui';
 
@@ -17,16 +18,26 @@ type Props = {
 };
 
 /**
- * Animated bottom sheet with swipe-down gesture dismissal on the handle/header
- * and automatic bottom safe-area padding.
+ * Animated bottom sheet with swipe-down gesture dismissal on the handle/header,
+ * Escape-key dismissal on web, theme awareness, and automatic bottom safe-area padding.
  */
 export default function BottomSheet({ visible, title, onClose, maxHeight = '75%', children }: Props) {
+  const { colors } = useTheme();
   const bottomInset = useBottomInset(spacing.sm);
   const translateY = useSharedValue(0);
 
   useEffect(() => {
     if (visible) translateY.value = 0;
   }, [visible, translateY]);
+
+  useEffect(() => {
+    if (!visible || Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [visible, onClose]);
 
   const dismiss = () => {
     hapticTap();
@@ -57,11 +68,17 @@ export default function BottomSheet({ visible, title, onClose, maxHeight = '75%'
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <GestureHandlerRootView style={styles.root}>
-        <Pressable style={styles.backdrop} onPress={onClose} />
-        <Animated.View style={[styles.sheet, { maxHeight, paddingBottom: bottomInset }, sheetStyle]}>
+        <Pressable style={[styles.backdrop, { backgroundColor: colors.overlay }]} onPress={onClose} />
+        <Animated.View
+          style={[
+            styles.sheet,
+            { backgroundColor: colors.bg, maxHeight, paddingBottom: bottomInset },
+            sheetStyle,
+          ]}
+        >
           <GestureDetector gesture={pan}>
             <View style={styles.dragArea}>
-              <View style={styles.handle} />
+              <View style={[styles.handle, { backgroundColor: colors.border }]} />
               {title ? (
                 <AppText bold size={17} color={colors.primaryDark}>
                   {title}
@@ -78,12 +95,11 @@ export default function BottomSheet({ visible, title, onClose, maxHeight = '75%'
 
 const styles = StyleSheet.create({
   root: { flex: 1, justifyContent: 'flex-end' },
-  backdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(20,10,5,0.45)' },
+  backdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
   sheet: {
     width: '100%',
     maxWidth: 600,
     alignSelf: 'center',
-    backgroundColor: colors.bg,
     paddingHorizontal: spacing.md,
     paddingTop: spacing.sm,
     gap: spacing.sm,
@@ -95,7 +111,6 @@ const styles = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: colors.border,
     alignSelf: 'center',
   },
 });

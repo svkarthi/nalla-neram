@@ -5,23 +5,26 @@ import { tithiSeverity } from '@core/astro/inauspicious';
 import { pakshaOf } from '@core/astro/panchang';
 import type { SpecialId } from '@core/astro/specialDays';
 import type { Place } from '@core/astro/sunrise';
-import { addDays, daysBetween, formatClockRange, localInstant, toLocal } from '@core/astro/time';
+import { addDays, daysBetween, formatClock, formatClockRange, localInstant, toLocal } from '@core/astro/time';
 import { NavigationContext } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import BottomSheet from '@core/components/BottomSheet';
+import CalendarEventSheet from '@core/components/CalendarEventSheet';
 import ExpandableSection from '@core/components/ExpandableSection';
 import FamilySwitcher from '@core/components/FamilySwitcher';
 import ObservanceIcon, { MuhurthamIcon, OBSERVANCE_COLOR, primaryObservance } from '@core/components/ObservanceIcon';
 import PlacePicker from '@core/components/PlacePicker';
 import ReminderDayChip from '@core/components/ReminderDayChip';
-import { AppText, Button, Card, Chip, EmptyState, PillButton, Segmented, Stepper, useBottomInset } from '@core/components/ui';
+import { AppText, Button, Card, Chip, EmptyState, PillButton, Stepper, useBottomInset } from '@core/components/ui';
 import { useLang } from '@core/hooks/useLang';
 import { useNow } from '@core/hooks/useNow';
 import { usePlace } from '@core/hooks/usePlace';
 import type { RootStackParamList } from '@core/navigation/types';
 import { useAppDispatch, useAppSelector } from '@core/store/hooks';
 import { setPlannerView, setReminderDays, setReminders } from '@core/store/settingsSlice';
-import { colors, spacing } from '@core/theme';
+import { colors as defaultColors, spacing } from '@core/theme';
+import { useTheme } from '@core/themeContext';
+import type { CalendarEventInput } from '@core/utils/calendarEvent';
 import { hapticSuccess, hapticTap } from '@core/utils/haptics';
 import { formatProfileSummary } from '@core/utils/profile';
 import { REMINDABLE_SPECIALS, allowReminders } from '@core/utils/reminders';
@@ -39,21 +42,20 @@ import DayCardSkeleton from '../components/DayCardSkeleton';
 import { PURPOSES, PURPOSE_BY_ID, type PurposeId } from '../data/purposes';
 import { judgeMonthDays, monthDays, type DayVerdict, type Grade, type MonthDay } from '../logic';
 
-const GRADE_COLOR: Record<Grade, string> = {
-  excellent: colors.good,
-  good: colors.good,
-  fair: colors.ok,
-  poor: colors.bad,
-};
-
-type FilterMode = 'good' | 'all' | 'muhurtham' | 'viratham' | 'holidays';
-
-
 /** The Nalla Neram of one day, computed only when the day is opened. */
 function DayDetail({ verdict, place, purposeName }: { verdict: DayVerdict; place: Place; purposeName: string }) {
   const { t } = useTranslation('nallaNaal');
   const { t: tn } = useTranslation('nallaNeram');
-  const { tr } = useLang();
+  const { t: tc } = useTranslation();
+  const { tr, lang } = useLang();
+  const { colors } = useTheme();
+  const navigation = useContext(NavigationContext) as NativeStackNavigationProp<RootStackParamList> | undefined;
+  const GRADE_COLOR: Record<Grade, string> = {
+    excellent: colors.good,
+    good: colors.good,
+    fair: colors.ok,
+    poor: colors.bad,
+  };
   const basis = useAppSelector((s) => s.profile.dayPartBasis) ?? 'sun';
   const day = useMemo(() => verdict.wedding ? null : nallaNeramDay(verdict.date, place, basis), [verdict, place, basis]);
 
@@ -85,12 +87,32 @@ function DayDetail({ verdict, place, purposeName }: { verdict: DayVerdict; place
   return (
     <View style={styles.gap}>
       {wedding && !!details && <AppText bold color={GRADE_COLOR[verdict.grade]}>{details}</AppText>}
-      <Button
-        title={t('common.share', { ns: 'translation' })}
-        icon="share-variant-outline"
-        variant="outline"
-        onPress={shareVerdict}
-      />
+      {verdict.sunriseNakshatra !== verdict.nakshatra && verdict.nakshatraTransitionMs !== null ? (
+        <Card variant="tinted" style={{ paddingVertical: 8, paddingHorizontal: 10 }}>
+          <AppText size={12} color={colors.muted}>
+            {lang === 'ta'
+              ? `உதய நட்சத்திரம்: ${tr(NAKSHATRAS[verdict.sunriseNakshatra])} → ${formatClock(verdict.nakshatraTransitionMs, place)} முதல் ${tr(NAKSHATRAS[verdict.nakshatra])} (காலை மதிப்பீடு: ${formatClock(verdict.assessmentTimeMs, place)})`
+              : `Sunrise star: ${tr(NAKSHATRAS[verdict.sunriseNakshatra])} → changes to ${tr(NAKSHATRAS[verdict.nakshatra])} at ${formatClock(verdict.nakshatraTransitionMs, place)} (morning verdict at ${formatClock(verdict.assessmentTimeMs, place)})`}
+          </AppText>
+        </Card>
+      ) : null}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <PillButton
+          icon="share-variant-outline"
+          label={t('common.share', { ns: 'translation' })}
+          onPress={shareVerdict}
+        />
+        {navigation ? (
+          <PillButton
+            icon="help-circle-outline"
+            label={tc('rulebook.whyResult', { defaultValue: tr({ ta: 'இந்த முடிவு ஏன்?', en: 'Why this result?' }) })}
+            onPress={() => {
+              hapticTap();
+              navigation.navigate('Rulebook', { section: 'nallaNaal' });
+            }}
+          />
+        ) : null}
+      </View>
       {day && <>
         <AppText bold size={16} color={colors.primaryDark}>
           {t('details.timesTitle')}
@@ -101,6 +123,8 @@ function DayDetail({ verdict, place, purposeName }: { verdict: DayVerdict; place
   );
 }
 
+type FilterMode = 'good' | 'all' | 'muhurtham' | 'viratham' | 'holidays';
+
 type Props = {
   route?: { params?: { initialFilter?: FilterMode } };
 };
@@ -108,6 +132,13 @@ type Props = {
 function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
   const { t } = useTranslation('nallaNaal');
   const { tr, lang } = useLang();
+  const { colors, isDark } = useTheme();
+  const GRADE_COLOR: Record<Grade, string> = {
+    excellent: colors.good,
+    good: colors.good,
+    fair: colors.ok,
+    poor: colors.bad,
+  };
   const dispatch = useAppDispatch();
   const place = usePlace();
   const now = useNow(60_000);
@@ -121,6 +152,7 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
   const [reminderSheetOpen, setReminderSheetOpen] = useState(false);
   const [draftReminders, setDraftReminders] = useState<SpecialId[]>([]);
   const [savingReminders, setSavingReminders] = useState(false);
+  const [calendarEvent, setCalendarEvent] = useState<{ event: CalendarEventInput; dateSummary: string; timeSummary: string } | null>(null);
 
   const openReminderSheet = (preselect?: SpecialId) => {
     hapticTap();
@@ -290,7 +322,24 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
                 <AppText bold color={colors.primaryDark}>{tr(SPECIAL_DAYS[id])}</AppText>
                 {window && <AppText size={13}>{formatClockRange(window, place)}</AppText>}
               </View>
-              {REMINDABLE_SPECIALS.includes(id) && (
+              <PillButton
+                icon="calendar-plus"
+                compact
+                label={t('common.addToCalendar', { ns: 'translation' })}
+                onPress={() =>
+                  setCalendarEvent({
+                    event: {
+                      title: tr(SPECIAL_DAYS[id]),
+                      location: tr(place.name),
+                      timezone: place.timeZone ?? 'UTC',
+                      ...(window ? { startMs: window.start, endMs: window.end } : { allDayDate: v.date }),
+                    },
+                    dateSummary: `${v.date.d} ${tr(GREGORIAN_MONTHS[v.date.m - 1])} ${v.date.y}`,
+                    timeSummary: window ? formatClockRange(window, place) : t('common.calendarAllDay', { ns: 'translation' }),
+                  })
+                }
+              />
+              {REMINDABLE_SPECIALS.includes(id) && Platform.OS !== 'web' && (
                 <PillButton
                   icon={activeReminderSet.has(id) ? 'bell-ring-outline' : 'bell-plus-outline'}
                   active={activeReminderSet.has(id)}
@@ -336,8 +385,8 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
                 {(() => {
                   const paksha = pakshaOf(v.tithi);
                   const waxing = paksha === 'shukla';
-                  const fg = waxing ? '#B45309' : '#475569';
-                  const bg = waxing ? '#FEF3C7' : '#F1F5F9';
+                  const fg = waxing ? (isDark ? '#FDE68A' : '#B45309') : (isDark ? '#CBD5E1' : '#475569');
+                  const bg = waxing ? (isDark ? '#3A2B12' : '#FEF3C7') : (isDark ? '#2A2530' : '#F1F5F9');
                   return (
                     <View style={[styles.pakshaPill, { backgroundColor: bg }]}>
                       <MaterialCommunityIcons
@@ -409,11 +458,22 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
                   <Pressable
                     key={s.id}
                     accessibilityRole="button"
+                    accessibilityLabel={`${tr(SPECIAL_DAYS[s.id])} · ${t('reminders.button')}`}
+                    hitSlop={4}
                     onPress={(e) => {
                       e.stopPropagation?.();
                       openReminderSheet(s.id);
                     }}
-                    style={[styles.obsChip, { backgroundColor: c + '16', borderColor: c + '66' }]}
+                    style={[
+                      styles.obsChip,
+                      {
+                        minHeight: 44,
+                        minWidth: 44,
+                        justifyContent: 'center',
+                        backgroundColor: c + '16',
+                        borderColor: c + '66',
+                      },
+                    ]}
                   >
                     {chipBody}
                   </Pressable>
@@ -464,7 +524,7 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
   };
 
   return (
-    <ScrollView contentContainerStyle={[styles.container, { paddingBottom: bottomInset }]}>
+    <ScrollView contentContainerStyle={[styles.container, { backgroundColor: colors.bg, paddingBottom: bottomInset }]}>
       <View style={styles.topBar}>
         <PlacePicker />
         <View style={styles.topActions}>
@@ -560,17 +620,29 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
       />
 
       {initialFilter !== 'viratham' && (
-        <Segmented<FilterMode>
-          value={filter}
-          onChange={value => { setFilter(value); setExpanded(null); setShowPast(false); }}
-          options={[
-            { value: 'all', label: t('filterAll') },
-            { value: 'good', label: t('filterGood') },
-            { value: 'muhurtham', label: t('filterMuhurtham') },
-            { value: 'viratham', label: t('filterViratham') },
-            { value: 'holidays', label: t('filterHolidays') },
-          ]}
-        />
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingVertical: 2 }}>
+          {(
+            [
+              { value: 'all', label: t('filterAll') },
+              { value: 'good', label: t('filterGood') },
+              { value: 'muhurtham', label: t('filterMuhurtham') },
+              { value: 'viratham', label: t('filterViratham') },
+              { value: 'holidays', label: t('filterHolidays') },
+            ] as const
+          ).map((opt) => (
+            <PillButton
+              key={opt.value}
+              compact
+              active={filter === opt.value}
+              label={opt.label}
+              onPress={() => {
+                setFilter(opt.value);
+                setExpanded(null);
+                setShowPast(false);
+              }}
+            />
+          ))}
+        </ScrollView>
       )}
       {viewMode === 'list' && currentMonth && todayLocal.d > 1 && (
         <PillButton icon="history" active={showPast} label={t('earlier')}
@@ -582,20 +654,33 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
       ) : viewMode === 'calendar' ? (
         <>
           <Card style={styles.gap}>
-            {!viratham && <View style={styles.legendRow}>
-              <View style={styles.legendItem}>
-                <View style={[styles.dot, { backgroundColor: colors.good }]} />
-                <AppText size={11} color={colors.muted}>{weddingView ? tr(weddingLabels.generalGood) : t('grade.good')}</AppText>
+            {holidayMode ? (
+              <View style={styles.legendRow}>
+                <View style={styles.legendItem}>
+                  <MaterialCommunityIcons name="bank-outline" size={14} color={colors.holidayGovt} />
+                  <AppText size={11} color={colors.muted}>{tr(HOLIDAY_KIND_LABEL.govt)}</AppText>
+                </View>
+                <View style={styles.legendItem}>
+                  <MaterialCommunityIcons name="office-building-outline" size={14} color={colors.holidayOffice} />
+                  <AppText size={11} color={colors.muted}>{tr(HOLIDAY_KIND_LABEL.bank)}</AppText>
+                </View>
               </View>
-              <View style={styles.legendItem}>
-                <View style={[styles.dot, { backgroundColor: colors.ok }]} />
-                <AppText size={11} color={colors.muted}>{weddingView ? tr(weddingLabels.caution) : t('grade.fair')}</AppText>
+            ) : !viratham && (
+              <View style={styles.legendRow}>
+                <View style={styles.legendItem}>
+                  <View style={[styles.dot, { backgroundColor: colors.good }]} />
+                  <AppText size={11} color={colors.muted}>{weddingView ? tr(weddingLabels.generalGood) : t('grade.good')}</AppText>
+                </View>
+                <View style={styles.legendItem}>
+                  <View style={[styles.dot, { backgroundColor: colors.ok }]} />
+                  <AppText size={11} color={colors.muted}>{weddingView ? tr(weddingLabels.caution) : t('grade.fair')}</AppText>
+                </View>
+                <View style={styles.legendItem}>
+                  <View style={[styles.dot, { backgroundColor: colors.bad }]} />
+                  <AppText size={11} color={colors.muted}>{weddingView ? tr(weddingLabels.avoid) : t('grade.poor')}</AppText>
+                </View>
               </View>
-              <View style={styles.legendItem}>
-                <View style={[styles.dot, { backgroundColor: colors.bad }]} />
-                <AppText size={11} color={colors.muted}>{weddingView ? tr(weddingLabels.avoid) : t('grade.poor')}</AppText>
-              </View>
-            </View>}
+            )}
             <View style={styles.calRow}>
               {WEEKDAYS.map((w, idx) => (
                 <View key={idx} style={styles.calCell}>
@@ -611,12 +696,17 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
               ))}
               {verdicts.map((v) => {
                 const matched = visible.includes(v);
-                const gradeColor = viratham ? colors.primary : GRADE_COLOR[v.grade];
+                const dayHols = holidayMode ? holidaysOn(v.date, v.specials.map((s) => s.id)) : [];
+                const gradeColor = holidayMode
+                  ? (dayHols.some((h) => h.kind === 'govt') ? colors.holidayGovt : dayHols.length > 0 ? colors.holidayOffice : colors.neutral)
+                  : viratham
+                    ? colors.primary
+                    : GRADE_COLOR[v.grade];
                 const selected = matched && expanded === v.date.d;
                 const isToday = v.date.y === todayLocal.y && v.date.m === todayLocal.m && v.date.d === todayLocal.d;
-                const status = v.wedding?.best?.status;
-                const isMuhurtham = status === 'good' || status === 'caution';
-                const obs = primaryObservance(viratham ? v.specials.filter(s => s.id !== 'karinaal') : v.specials);
+                const status = holidayMode ? undefined : v.wedding?.best?.status;
+                const isMuhurtham = !holidayMode && (status === 'good' || status === 'caution');
+                const obs = holidayMode ? undefined : primaryObservance(viratham ? v.specials.filter(s => s.id !== 'karinaal') : v.specials);
                 return (
                   <Pressable
                     key={v.date.d}
@@ -696,8 +786,23 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
       ) : list.length === 0 ? (
         <EmptyState
           icon="calendar-remove-outline"
-          message={visible.length ? t('noMore') : holidayMode ? t('noHolidayDays') : viratham ? t('noVirathamDays') :
-            filter === 'muhurtham' ? t('noMuhurthamDays') : t('noGoodDays')}
+          message={
+            visible.length > 0
+              ? holidayMode
+                ? (lang === 'ta' ? 'இந்த மாதத்தில் இனி விடுமுறைகள் இல்லை.' : 'No more holidays this month.')
+                : viratham
+                  ? (lang === 'ta' ? 'இந்த மாதத்தில் இனி விரத நாட்கள் இல்லை.' : 'No more fasting/observance days this month.')
+                  : lang === 'ta'
+                    ? `இந்த மாதத்தில் இனி ${filter === 'muhurtham' ? 'திருமணத்திற்கு ஏற்ற நாட்கள்' : purposeName} இல்லை.`
+                    : `No more suitable ${filter === 'muhurtham' ? 'wedding' : purposeName} dates this month.`
+              : holidayMode
+                ? t('noHolidayDays')
+                : viratham
+                  ? t('noVirathamDays')
+                  : filter === 'muhurtham'
+                    ? t('noMuhurthamDays')
+                    : t('noGoodDays')
+          }
           actionLabel={t('nextMonth')}
           onAction={() => shiftMonth(1)}
         />
@@ -751,6 +856,13 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
           </View>}
         </View>
       </BottomSheet>
+      <CalendarEventSheet
+        visible={calendarEvent !== null}
+        event={calendarEvent?.event ?? null}
+        dateSummary={calendarEvent?.dateSummary ?? ''}
+        timeSummary={calendarEvent?.timeSummary ?? ''}
+        onClose={() => setCalendarEvent(null)}
+      />
       {navigation ? (
         <View style={{ alignItems: 'flex-start', marginTop: 4 }}>
           <PillButton
@@ -775,7 +887,7 @@ export default function NallaNaalScreen({ route }: Props = {}) {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: spacing.md, gap: spacing.sm + 4, backgroundColor: colors.bg },
+  container: { padding: spacing.md, gap: spacing.sm + 4, backgroundColor: defaultColors.bg },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: spacing.sm },
   topActions: { flexWrap: 'wrap', flexDirection: 'row', alignItems: 'center', gap: 6 },
   dateTitleRow: {
@@ -812,10 +924,10 @@ const styles = StyleSheet.create({
   },
   viewToggle: {
     flexDirection: 'row',
-    backgroundColor: colors.surface,
+    backgroundColor: defaultColors.surface,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: defaultColors.border,
     padding: 2,
     gap: 2,
   },
@@ -826,7 +938,7 @@ const styles = StyleSheet.create({
     height: 42,
     borderRadius: 999,
   },
-  viewBtnActive: { backgroundColor: colors.primary },
+  viewBtnActive: { backgroundColor: defaultColors.primary },
   chips: { gap: spacing.sm, paddingVertical: 2 },
   purpose: {
     minHeight: 44,
@@ -837,10 +949,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 13,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.card,
+    borderColor: defaultColors.border,
+    backgroundColor: defaultColors.card,
   },
-  purposeActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  purposeActive: { backgroundColor: defaultColors.primary, borderColor: defaultColors.primary },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   tapRow: {
     flexDirection: 'row',
@@ -848,7 +960,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     gap: 2,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
+    borderTopColor: defaultColors.border,
     paddingTop: 6,
   },
   tapHintText: { opacity: 0.72 },
@@ -867,7 +979,7 @@ const styles = StyleSheet.create({
   calDay: {
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: defaultColors.border,
     paddingVertical: 4,
     alignItems: 'center',
   },
@@ -891,6 +1003,6 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingTop: 6,
     borderTopWidth: 1,
-    borderTopColor: colors.border,
+    borderTopColor: defaultColors.border,
   },
 });

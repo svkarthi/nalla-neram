@@ -8,7 +8,8 @@ import { useLang } from '@core/hooks/useLang';
 import { useNow } from '@core/hooks/useNow';
 import { usePlace } from '@core/hooks/usePlace';
 import { useAppDispatch, useAppSelector } from '@core/store/hooks';
-import { colors, fonts, shadows, spacing } from '@core/theme';
+import { useTheme } from '@core/themeContext';
+import { colors as defaultColors, fonts, shadows, spacing } from '@core/theme';
 import { hapticSuccess, hapticTap } from '@core/utils/haptics';
 import { speak, stopSpeaking } from '@core/utils/speech';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -47,6 +48,7 @@ const NIGHT = {
 export default function PadhigamReaderScreen({ route, navigation }: Props) {
   const { t } = useTranslation('padhigam');
   const { tr } = useLang();
+  const { colors, isDark } = useTheme();
   const dispatch = useAppDispatch();
   const place = usePlace();
   const now = useNow();
@@ -56,7 +58,8 @@ export default function PadhigamReaderScreen({ route, navigation }: Props) {
   const favorites = useAppSelector((s) => s.padhigam.favorites);
   const fontSize = useAppSelector((s) => s.padhigam.fontSize);
   const showMeaning = useAppSelector((s) => s.padhigam.showMeaning);
-  const nightMode = useAppSelector((s) => s.padhigam.nightMode) ?? false;
+  const savedNightMode = useAppSelector((s) => s.padhigam.nightMode) ?? false;
+  const nightMode = savedNightMode || isDark;
   const completedByDate = useAppSelector((s) => s.padhigam.completedByDate);
 
   const todayKey = dateKeyOf(toLocal(now, place).date);
@@ -591,7 +594,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   container: { padding: spacing.md, gap: spacing.md, flexGrow: 1 },
-  emptyWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.lg, backgroundColor: colors.bg },
+  emptyWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.lg, backgroundColor: defaultColors.bg },
   flex: { flex: 1 },
   heroCard: {
     gap: 6,
@@ -617,7 +620,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: defaultColors.border,
   },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 2 },
   toolGroup: { flexDirection: 'row', gap: 5 },
@@ -630,7 +633,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 1,
   },
-  toolBtnActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  toolBtnActive: { backgroundColor: defaultColors.primary, borderColor: defaultColors.primary },
   toolDisabled: { opacity: 0.4 },
   iconOnlyBtn: {
     width: 32,
@@ -665,7 +668,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: colors.heroBg,
+    backgroundColor: defaultColors.heroBg,
     borderRadius: 999,
     paddingVertical: 8,
     paddingHorizontal: 14,
@@ -678,7 +681,7 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: colors.heroAccent,
+    backgroundColor: defaultColors.heroAccent,
     alignItems: 'center',
     justifyContent: 'center',
   },

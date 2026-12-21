@@ -4,7 +4,9 @@ import { placeById } from '@core/astro/places';
 import { useNow } from '@core/hooks/useNow';
 import { daysBetween, formatClock, formatClockRange, toLocal, weekdayOf } from '@core/astro/time';
 import BottomSheet from '@core/components/BottomSheet';
+import CalendarEventSheet from '@core/components/CalendarEventSheet';
 import ShareTextSheet from '@core/components/ShareTextSheet';
+import { type CalendarEventInput } from '@core/utils/calendarEvent';
 import { useAppDispatch, useAppSelector } from '@core/store/hooks';
 import { setVastuReminders } from '@core/store/settingsSlice';
 import { allowReminders } from '@core/utils/reminders';
@@ -72,6 +74,7 @@ export function VastuDaysScreen() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [shareText, setShareText] = useState<string | null>(null);
+  const [calendarDraft, setCalendarDraft] = useState<{ event: CalendarEventInput; dateSummary: string; timeSummary: string } | null>(null);
   const previous = selected && saved.find(item => eventId(item) === eventId(selected));
   const close = () => { select(null); setListing(false); };
   const basisName = (item: VastuEvent) => t(item.basis === 'sunrise' ? 'traditional.localSunrise' : 'traditional.fixed');
@@ -182,15 +185,40 @@ export function VastuDaysScreen() {
               ) : null}
             </View>
           </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`${t('traditional.share')} · ${eventLabel(event, lang)}`}
-            hitSlop={6}
-            onPress={() => void shareDay(day)}
-            style={({ pressed }) => [styles.shareButton, pressed && { opacity: 0.65 }]}
-          >
-            <MaterialCommunityIcons name="share-variant-outline" size={18} color={colors.primary} />
-          </Pressable>
+          <View style={styles.actions}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${t('common.calendarTitle', { ns: 'translation' })} · ${eventLabel(event, lang)}`}
+              hitSlop={6}
+              onPress={() => {
+                hapticTap();
+                setCalendarDraft({
+                  event: {
+                    title: `${t('traditional.pooja')} · ${eventLabel(event, lang)}`,
+                    description: `${t('traditional.waking')} · ${formatClockRange({ start: waking, end }, place)} (${basisName(event)})`,
+                    location: tr(place.name),
+                    timezone: place.timeZone ?? 'UTC',
+                    startMs: +pooja,
+                    endMs: +end,
+                  },
+                  dateSummary: `${tr(WEEKDAYS[weekdayOf(date)])} · ${date.d} ${tr(GREGORIAN_MONTHS[date.m - 1])} ${date.y}`,
+                  timeSummary: formatClockRange({ start: pooja, end }, place),
+                });
+              }}
+              style={({ pressed }) => [styles.shareButton, pressed && { opacity: 0.65 }]}
+            >
+              <MaterialCommunityIcons name="calendar-plus" size={18} color={colors.primary} />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${t('traditional.share')} · ${eventLabel(event, lang)}`}
+              hitSlop={6}
+              onPress={() => void shareDay(day)}
+              style={({ pressed }) => [styles.shareButton, pressed && { opacity: 0.65 }]}
+            >
+              <MaterialCommunityIcons name="share-variant-outline" size={18} color={colors.primary} />
+            </Pressable>
+          </View>
         </View>
         <AppText bold color={colors.primaryDark}>{t('traditional.pooja')} · {formatClockRange({ start: pooja, end }, place)}</AppText>
         <AppText size={13} color={colors.muted}>{t('traditional.waking')} · {formatClockRange({ start: waking, end }, place)}</AppText>
@@ -205,6 +233,13 @@ export function VastuDaysScreen() {
         onClose={() => setShareText(null)}
       />
     )}
+    <CalendarEventSheet
+      visible={calendarDraft !== null}
+      event={calendarDraft?.event ?? null}
+      dateSummary={calendarDraft?.dateSummary ?? ''}
+      timeSummary={calendarDraft?.timeSummary ?? ''}
+      onClose={() => setCalendarDraft(null)}
+    />
     <BottomSheet visible={!!selected || listing} title={t(selected ? 'traditional.remind' : 'traditional.saved')}
       onClose={() => { if (!busy) close(); }}>
       <ScrollView contentContainerStyle={styles.stack}>
@@ -242,6 +277,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 1,
   },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   shareButton: {
     width: 44,
     height: 44,

@@ -22,7 +22,8 @@ import { useLang } from '@core/hooks/useLang';
 import { useNow } from '@core/hooks/useNow';
 import { usePlace } from '@core/hooks/usePlace';
 import { useAppSelector } from '@core/store/hooks';
-import { colors, spacing } from '@core/theme';
+import { useTheme } from '@core/themeContext';
+import { colors as defaultColors, spacing } from '@core/theme';
 import { hapticTap } from '@core/utils/haptics';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
@@ -32,7 +33,8 @@ type Mode = 'star' | 'thithi' | 'convert';
 
 export default function TamilDateFinderScreen() {
   const { t } = useTranslation('anniversary');
-  const { tr } = useLang();
+  const { tr, lang } = useLang();
+  const { colors } = useTheme();
   const place = usePlace();
   const now = useNow(3_600_000);
   const bottomInset = useBottomInset();
@@ -92,7 +94,7 @@ export default function TamilDateFinderScreen() {
   const maxDay = daysInMonth(convertDate.y, convertDate.m);
 
   return (
-    <ScrollView contentContainerStyle={[styles.container, { paddingBottom: bottomInset }]}>
+    <ScrollView contentContainerStyle={[styles.container, { backgroundColor: colors.bg, paddingBottom: bottomInset }]}>
       <View style={styles.topRow}>
         <PlacePicker />
       </View>
@@ -100,6 +102,13 @@ export default function TamilDateFinderScreen() {
       <AppText size={13} color={colors.muted}>
         {t('subtitle')}
       </AppText>
+      {mode !== 'convert' && savedStar === null ? (
+        <AppText size={11} color={colors.muted}>
+          {lang === 'ta'
+            ? 'குறிப்பு: சுயவிவர நட்சத்திரம் இல்லாததால் உதாரணத் தேர்வு (ஆவணி / ரோகிணி / சுக்ல ஏகாதசி) காட்டப்படுகிறது.'
+            : 'Note: Showing example defaults (Aavani / Rohini / Shukla Ekadashi) — pick your own inputs below.'}
+        </AppText>
+      ) : null}
 
       <Segmented<Mode>
         value={mode}
@@ -206,6 +215,13 @@ export default function TamilDateFinderScreen() {
           )}
 
           <SectionHeader icon="calendar-check-outline" title={t('resultsTitle', { year })} />
+          {matches.length > 1 ? (
+            <AppText size={12} color={colors.muted}>
+              {lang === 'ta'
+                ? `${matches.length} தேதிகள் பொருந்துகின்றன — ஒரே தமிழ் மாதத்தில் நட்சத்திரம் / திதி இரண்டு முறை வருவதால் இரண்டும் காட்டப்பட்டுள்ளன.`
+                : `${matches.length} dates match because this star or Tithi occurs twice in the same Tamil solar month.`}
+            </AppText>
+          ) : null}
 
           {matches.length === 0 ? (
             <EmptyState icon="calendar-remove-outline" message={t('noMatches')} />
@@ -357,7 +373,7 @@ export default function TamilDateFinderScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: spacing.md, gap: spacing.md, backgroundColor: colors.bg },
+  container: { padding: spacing.md, gap: spacing.md, backgroundColor: defaultColors.bg },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   gap: { gap: spacing.sm },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
@@ -370,8 +386,8 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderColor: defaultColors.border,
+    backgroundColor: defaultColors.surface,
   },
   dayGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
   dayCell: {
@@ -379,10 +395,10 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderColor: defaultColors.border,
+    backgroundColor: defaultColors.surface,
   },
-  cellActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  cellActive: { backgroundColor: defaultColors.primary, borderColor: defaultColors.primary },
   heroResult: { gap: spacing.sm, alignItems: 'center' },
   heroMetaRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 },
   heroPill: {

@@ -8,8 +8,10 @@ export type RootStackParamList = {
   Settings: undefined;
   Profile: undefined;
   Rulebook: { section?: string } | undefined;
-  Vastu: undefined;
-  NallaNeram: undefined;
+  Search: undefined;
+  AllTools: undefined;
+  Vastu: { screen?: string } | undefined;
+  NallaNeram: { date?: CivilDate } | undefined;
   NallaNaal: { initialFilter?: 'all' | 'muhurtham' | 'viratham' | 'holidays' } | undefined;
   RasiPalan: undefined;
   Porutham: { weddingDate: CivilDate; venueId: string } | undefined;
