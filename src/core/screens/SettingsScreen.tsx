@@ -17,6 +17,7 @@ import type { Lang } from '../i18n';
 import type { RootStackParamList } from '../navigation/types';
 import { resetAll } from '../store/actions';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
+import { removeAllOwnedPlanImages } from '../../features/vastu/utils/planImages';
 import {
   setLanguage,
   setMorningMinutes,
@@ -39,6 +40,8 @@ export default function SettingsScreen() {
   const { tr } = useLang();
   const { colors } = useTheme();
   const dispatch = useAppDispatch();
+  const planProperties = useAppSelector((s) => s.plan.properties) ?? [];
+  const planImageUri = useAppSelector((s) => s.plan.imageUri);
   const place = usePlace();
   const {
     morningSummary = false,
@@ -291,6 +294,7 @@ export default function SettingsScreen() {
         onCancel={() => setResetOpen(false)}
         onConfirm={() => {
           setResetOpen(false);
+          removeAllOwnedPlanImages(planProperties, planImageUri);
           dispatch(resetAll());
         }}
       />

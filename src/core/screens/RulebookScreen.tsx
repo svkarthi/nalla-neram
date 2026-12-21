@@ -6,7 +6,8 @@ import { useTranslation } from 'react-i18next';
 import { AppText, Card, IconBadge, PillButton, useBottomInset } from '../components/ui';
 import { RULEBOOK_SECTIONS } from '../data/rulebook';
 import { useLang } from '../hooks/useLang';
-import { colors, spacing } from '../theme';
+import { spacing } from '../theme';
+import { useTheme } from '../themeContext';
 import { hapticTap } from '../utils/haptics';
 
 type Props = {
@@ -16,6 +17,7 @@ type Props = {
 export default function RulebookScreen({ route }: Props = {}) {
   const { t } = useTranslation();
   const { tr } = useLang();
+  const { colors } = useTheme();
   const bottomInset = useBottomInset();
   const initialSection = route?.params?.section;
   const [openIds, setOpenIds] = useState<string[]>(() =>
@@ -37,7 +39,7 @@ export default function RulebookScreen({ route }: Props = {}) {
   };
 
   return (
-    <ScrollView contentContainerStyle={[styles.container, { paddingBottom: bottomInset }]}>
+    <ScrollView contentContainerStyle={[styles.container, { backgroundColor: colors.bg, paddingBottom: bottomInset }]}>
       <Card variant="tinted" style={styles.introCard}>
         <View style={styles.introHeader}>
           <IconBadge icon="book-open-variant" color={colors.primary} bg={colors.primaryBg} size={40} />
@@ -86,7 +88,7 @@ export default function RulebookScreen({ route }: Props = {}) {
             </Pressable>
 
             {isOpen ? (
-              <View style={styles.body}>
+              <View style={[styles.body, { borderTopColor: colors.border }]}>
                 {section.rules.map((rule, idx) => (
                   <View key={idx} style={styles.bulletRow}>
                     <AppText bold size={13} color={colors.primary}>
@@ -97,7 +99,7 @@ export default function RulebookScreen({ route }: Props = {}) {
                     </AppText>
                   </View>
                 ))}
-                <View style={styles.sourceBox}>
+                <View style={[styles.sourceBox, { backgroundColor: colors.surface }]}>
                   <AppText bold size={11} color={colors.primaryDark}>
                     {t('rulebook.sourceLabel')}
                   </AppText>
@@ -115,7 +117,7 @@ export default function RulebookScreen({ route }: Props = {}) {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: spacing.md, gap: spacing.sm, backgroundColor: colors.bg },
+  container: { padding: spacing.md, gap: spacing.sm },
   introCard: { gap: spacing.sm },
   introHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   actionsRow: { flexDirection: 'row', justifyContent: 'flex-end' },
@@ -132,7 +134,6 @@ const styles = StyleSheet.create({
     paddingTop: 2,
     gap: 8,
     borderTopWidth: 1,
-    borderTopColor: colors.border,
   },
   bulletRow: {
     flexDirection: 'row',
@@ -144,7 +145,6 @@ const styles = StyleSheet.create({
     marginTop: 6,
     padding: 10,
     borderRadius: 10,
-    backgroundColor: colors.surface,
     gap: 2,
   },
   flex: { flex: 1 },

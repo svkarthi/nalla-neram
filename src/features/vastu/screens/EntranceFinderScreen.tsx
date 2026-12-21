@@ -6,7 +6,8 @@ import { useTranslation } from 'react-i18next';
 
 import { AppText, Card, Chip, Segmented, useBottomInset } from '@core/components/ui';
 import { useLang } from '@core/hooks/useLang';
-import { colors, spacing } from '@core/theme';
+import { spacing } from '@core/theme';
+import { useTheme } from '@core/themeContext';
 import { hapticTap } from '@core/utils/haptics';
 import {
   FACING_ORDER,
@@ -20,18 +21,6 @@ import type { VastuStackParamList } from '../navigation/types';
 
 type Props = Partial<Pick<NativeStackScreenProps<VastuStackParamList, 'EntranceFinder'>, 'route'>>;
 
-const VERDICT_COLOR: Record<EntranceVerdict, string> = {
-  ucham: colors.good,
-  caution: colors.ok,
-  neecham: colors.bad,
-};
-
-const VERDICT_BG: Record<EntranceVerdict, string> = {
-  ucham: colors.goodBg,
-  caution: colors.okBg,
-  neecham: colors.badBg,
-};
-
 const VERDICT_ICON: Record<EntranceVerdict, 'check-circle-outline' | 'alert-outline' | 'close-circle-outline'> = {
   ucham: 'check-circle-outline',
   caution: 'alert-outline',
@@ -41,6 +30,17 @@ const VERDICT_ICON: Record<EntranceVerdict, 'check-circle-outline' | 'alert-outl
 export default function EntranceFinderScreen({ route }: Props = {}) {
   const { t } = useTranslation('vastu');
   const { tr } = useLang();
+  const { colors } = useTheme();
+  const VERDICT_COLOR: Record<EntranceVerdict, string> = {
+    ucham: colors.good,
+    caution: colors.ok,
+    neecham: colors.bad,
+  };
+  const VERDICT_BG: Record<EntranceVerdict, string> = {
+    ucham: colors.goodBg,
+    caution: colors.okBg,
+    neecham: colors.badBg,
+  };
   const bottomInset = useBottomInset();
 
   const initialFacing: FacingDirection = route?.params?.facing ?? 'E';
@@ -64,7 +64,7 @@ export default function EntranceFinderScreen({ route }: Props = {}) {
   const toName = tr(ZONE_BY_ID[wall.toZone].name);
 
   return (
-    <ScrollView contentContainerStyle={[styles.container, { paddingBottom: bottomInset }]}>
+    <ScrollView contentContainerStyle={[styles.container, { backgroundColor: colors.bg, paddingBottom: bottomInset }]}>
       <AppText size={13} color={colors.muted}>
         {t('entrance.subtitle')}
       </AppText>
@@ -190,8 +190,8 @@ export default function EntranceFinderScreen({ route }: Props = {}) {
               }}
               style={({ pressed }) => [
                 styles.listRow,
-                idx > 0 && styles.rowBorder,
-                active && styles.listRowActive,
+                idx > 0 && { borderTopWidth: 1, borderTopColor: colors.border },
+                active && { backgroundColor: colors.surface },
                 pressed && !active && { opacity: 0.72 },
               ]}
             >
@@ -222,7 +222,7 @@ export default function EntranceFinderScreen({ route }: Props = {}) {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: spacing.md, gap: spacing.md, backgroundColor: colors.bg },
+  container: { padding: spacing.md, gap: spacing.md },
   wallCard: { gap: spacing.sm },
   cornerRow: {
     flexDirection: 'row',
@@ -270,8 +270,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xs,
     borderRadius: 10,
   },
-  listRowActive: { backgroundColor: colors.surface },
-  rowBorder: { borderTopWidth: 1, borderTopColor: colors.border },
   codeBadge: {
     width: 40,
     height: 32,

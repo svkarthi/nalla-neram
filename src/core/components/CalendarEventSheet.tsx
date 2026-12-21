@@ -25,7 +25,7 @@ export default function CalendarEventSheet({ visible, event, timeSummary, dateSu
   const { t } = useTranslation();
   const { colors } = useTheme();
   const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState<'saved' | 'cancelled' | 'error' | null>(null);
+  const [status, setStatus] = useState<'saved' | 'opened' | 'cancelled' | 'error' | null>(null);
 
   if (!event) return null;
 
@@ -73,9 +73,17 @@ export default function CalendarEventSheet({ visible, event, timeSummary, dateSu
         <AppText bold size={12} color={colors.good}>
           {t('common.calendarSaved')}
         </AppText>
+      ) : status === 'opened' ? (
+        <AppText bold size={12} color={colors.ok}>
+          {t('common.calendarOpened')}
+        </AppText>
       ) : status === 'cancelled' ? (
         <AppText size={12} color={colors.muted}>
           {t('common.calendarCancelled')}
+        </AppText>
+      ) : status === 'error' ? (
+        <AppText bold size={12} color={colors.bad} accessibilityLiveRegion="polite">
+          {t('common.calendarError')}
         </AppText>
       ) : null}
 

@@ -4,7 +4,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 
-import { colors, spacing } from '../theme';
+import { spacing } from '../theme';
+import { useTheme } from '../themeContext';
 import { hapticTap } from '../utils/haptics';
 import { AppText, Card, SectionHeader } from './ui';
 
@@ -36,19 +37,23 @@ export default function ExpandableSection({
   title,
   icon,
   iconNode,
-  color = colors.primaryDark,
-  bg = colors.primaryBg,
+  color,
+  bg,
   defaultOpen = true,
   open: controlledOpen,
   onToggle,
   summary,
-  summaryColor = colors.text,
+  summaryColor,
   showLabel,
   hideLabel,
   extra,
   children,
 }: Props) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
+  const resolvedColor = color ?? colors.primaryDark;
+  const resolvedBg = bg ?? colors.primaryBg;
+  const resolvedSummaryColor = summaryColor ?? colors.text;
   const [localOpen, setLocalOpen] = useState(defaultOpen);
   const open = controlledOpen ?? localOpen;
 
@@ -76,12 +81,12 @@ export default function ExpandableSection({
           icon={icon}
           iconNode={iconNode}
           title={title}
-          color={color}
-          bg={bg}
+          color={resolvedColor}
+          bg={resolvedBg}
           right={
             <View style={styles.headerRight}>
               {extra}
-              <View style={styles.togglePill}>
+              <View style={[styles.togglePill, { backgroundColor: colors.primaryBg }]}>
                 <AppText size={12} bold color={colors.primary}>
                   {open ? resolvedHide : resolvedShow}
                 </AppText>
@@ -101,7 +106,7 @@ export default function ExpandableSection({
           style={({ pressed }) => pressed && { opacity: 0.85 }}
         >
           <Card style={styles.compactSummary}>
-            <AppText size={13} bold color={summaryColor} style={styles.flex}>
+            <AppText size={13} bold color={resolvedSummaryColor} style={styles.flex}>
               {summary}
             </AppText>
             <MaterialCommunityIcons name="chevron-down" size={18} color={colors.muted} />
@@ -123,7 +128,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 999,
-    backgroundColor: colors.primaryBg,
   },
   compactSummary: {
     flexDirection: 'row',

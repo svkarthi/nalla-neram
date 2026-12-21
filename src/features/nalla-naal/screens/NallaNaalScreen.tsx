@@ -70,11 +70,20 @@ function DayDetail({ verdict, place, purposeName }: { verdict: DayVerdict; place
 
   const shareVerdict = () => {
     const paksha = tr(PAKSHA[pakshaOf(verdict.tithi)]);
+    const transitionLine =
+      verdict.sunriseNakshatra !== verdict.nakshatra && verdict.nakshatraTransitionMs !== null
+        ? [
+            lang === 'ta'
+              ? `உதய நட்சத்திரம்: ${tr(NAKSHATRAS[verdict.sunriseNakshatra])} → ${formatClock(verdict.nakshatraTransitionMs, place)} முதல் ${tr(NAKSHATRAS[verdict.nakshatra])} (காலை மதிப்பீடு: ${formatClock(verdict.assessmentTimeMs, place)})`
+              : `Sunrise star: ${tr(NAKSHATRAS[verdict.sunriseNakshatra])} → changes to ${tr(NAKSHATRAS[verdict.nakshatra])} at ${formatClock(verdict.nakshatraTransitionMs, place)} (morning verdict at ${formatClock(verdict.assessmentTimeMs, place)})`,
+          ]
+        : [];
     const lines = [
       `📅 ${verdict.date.d} ${tr(GREGORIAN_MONTHS[verdict.date.m - 1])} ${verdict.date.y} (${tr(WEEKDAYS[verdict.weekday])})`,
       `🗓 ${tr(TAMIL_MONTHS[verdict.tamil.month])} ${verdict.tamil.day} · ${paksha} · ${tr(place.name)}`,
       wedding ? ['✨ ' + purposeName, tr(status), details].filter(Boolean).join(' · ') : `✨ ${purposeName}: ${t(`grade.${verdict.grade}`)} (${verdict.score}/100)`,
       `📜 ${tr(tithiName(verdict.tithi))} (${paksha}) · ${tr(NAKSHATRAS[verdict.nakshatra])}`,
+      ...transitionLine,
       ...(verdict.specials.length > 0 ? [`🪔 ${verdict.specials.map((s) => tr(SPECIAL_DAYS[s.id])).join(', ')}`] : []),
       ...(day && day.muhurthaWindows.length > 0
         ? [`🪔 ${tn('good.muhurtham')}: ${day.muhurthaWindows.map((w) => formatClockRange(w, place)).join(', ')}`]
@@ -288,16 +297,16 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
           {dayHols.map((h) => (
             <View key={h.id} style={styles.row}>
               <MaterialCommunityIcons
-                name={h.kind === 'bank' ? 'bank-outline' : 'office-building-outline'}
+                name={h.kind === 'govt' ? 'flag-outline' : 'bank-outline'}
                 size={20}
-                color={h.kind === 'bank' ? colors.indigo : colors.primary}
+                color={h.kind === 'govt' ? colors.holidayGovt : colors.holidayOffice}
               />
               <AppText bold color={colors.primaryDark} style={styles.flex}>
                 {tr(h.name)}
               </AppText>
               <Chip
                 label={tr(HOLIDAY_KIND_LABEL[h.kind])}
-                color={h.kind === 'bank' ? colors.indigo : colors.primary}
+                color={h.kind === 'govt' ? colors.holidayGovt : colors.holidayOffice}
               />
             </View>
           ))}
@@ -420,11 +429,11 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
           {v.specials.length > 0 || dayHolidays.length > 0 ? (
             <View style={styles.wrap}>
               {dayHolidays.map((h) => {
-                const hc = h.kind === 'govt' ? '#1D4ED8' : '#0F766E';
+                const hc = h.kind === 'govt' ? colors.holidayGovt : colors.holidayOffice;
                 return (
                   <View key={h.id} style={[styles.obsChip, { backgroundColor: hc + '14', borderColor: hc + '66' }]}>
                     <MaterialCommunityIcons
-                      name={h.kind === 'govt' ? 'bank-outline' : 'office-building-outline'}
+                      name={h.kind === 'govt' ? 'flag-outline' : 'bank-outline'}
                       size={15}
                       color={hc}
                     />
@@ -510,7 +519,7 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
               <DayDetail verdict={v} place={place} purposeName={purposeName} />
             </Animated.View>
           ) : (
-            <View style={styles.tapRow}>
+            <View style={[styles.tapRow, { borderTopColor: colors.border }]}>
               <AppText size={10} color={colors.muted} style={styles.tapHintText}>
                 {t('details.tapHint')}
               </AppText>
@@ -538,14 +547,14 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
             }
             onPress={() => openReminderSheet()}
           />
-          <View style={styles.viewToggle}>
+          <View style={[styles.viewToggle, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t('viewList')}
               accessibilityState={{ selected: viewMode === 'list' }}
               hitSlop={8}
               onPress={() => dispatch(setPlannerView('list'))}
-              style={[styles.viewBtn, viewMode === 'list' && styles.viewBtnActive]}
+              style={[styles.viewBtn, viewMode === 'list' && { backgroundColor: colors.primary }]}
             >
               <MaterialCommunityIcons
                 name="format-list-bulleted"
@@ -559,7 +568,7 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
               accessibilityState={{ selected: viewMode === 'calendar' }}
               hitSlop={8}
               onPress={() => dispatch(setPlannerView('calendar'))}
-              style={[styles.viewBtn, viewMode === 'calendar' && styles.viewBtnActive]}
+              style={[styles.viewBtn, viewMode === 'calendar' && { backgroundColor: colors.primary }]}
             >
               <MaterialCommunityIcons
                 name="calendar-month-outline"
@@ -599,7 +608,11 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
                     setPurposeOpen(false);
                     setExpanded(null);
                   }}
-                  style={({ pressed }) => [styles.purpose, active && styles.purposeActive, pressed && { opacity: 0.8 }]}
+                  style={({ pressed }) => [
+                    styles.purpose,
+                    { backgroundColor: active ? colors.primary : colors.card, borderColor: active ? colors.primary : colors.border },
+                    pressed && { opacity: 0.8 },
+                  ]}
                 >
                   <MaterialCommunityIcons name={p.icon} size={15} color={active ? '#fff' : colors.primary} />
                   <AppText size={13} style={styles.flex} bold={active} color={active ? '#fff' : colors.primaryDark}>
@@ -657,16 +670,22 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
             {holidayMode ? (
               <View style={styles.legendRow}>
                 <View style={styles.legendItem}>
-                  <MaterialCommunityIcons name="bank-outline" size={14} color={colors.holidayGovt} />
+                  <MaterialCommunityIcons name="flag-outline" size={14} color={colors.holidayGovt} />
                   <AppText size={11} color={colors.muted}>{tr(HOLIDAY_KIND_LABEL.govt)}</AppText>
                 </View>
                 <View style={styles.legendItem}>
-                  <MaterialCommunityIcons name="office-building-outline" size={14} color={colors.holidayOffice} />
+                  <MaterialCommunityIcons name="bank-outline" size={14} color={colors.holidayOffice} />
                   <AppText size={11} color={colors.muted}>{tr(HOLIDAY_KIND_LABEL.bank)}</AppText>
                 </View>
               </View>
             ) : !viratham && (
               <View style={styles.legendRow}>
+                {weddingView ? (
+                  <View style={styles.legendItem}>
+                    <MuhurthamIcon size={16} />
+                    <AppText size={11} color={colors.muted}>{t('muhurthamBadge')}</AppText>
+                  </View>
+                ) : null}
                 <View style={styles.legendItem}>
                   <View style={[styles.dot, { backgroundColor: colors.good }]} />
                   <AppText size={11} color={colors.muted}>{weddingView ? tr(weddingLabels.generalGood) : t('grade.good')}</AppText>
@@ -707,13 +726,22 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
                 const status = holidayMode ? undefined : v.wedding?.best?.status;
                 const isMuhurtham = !holidayMode && (status === 'good' || status === 'caution');
                 const obs = holidayMode ? undefined : primaryObservance(viratham ? v.specials.filter(s => s.id !== 'karinaal') : v.specials);
+                const hasGovt = dayHols.some((h) => h.kind === 'govt');
+                const hasBank = dayHols.some((h) => h.kind === 'bank');
+                const holLabel = dayHols.length > 0
+                  ? [
+                      v.date.d,
+                      tr(GREGORIAN_MONTHS[v.date.m - 1]),
+                      ...dayHols.map((h) => `${tr(h.name)} (${tr(HOLIDAY_KIND_LABEL[h.kind])})`),
+                    ].join(' · ')
+                  : undefined;
                 return (
                   <Pressable
                     key={v.date.d}
                     accessibilityRole="button"
-                    accessibilityLabel={isMuhurtham ? [v.date.d, tr(GREGORIAN_MONTHS[v.date.m - 1]),
+                    accessibilityLabel={holLabel ?? (isMuhurtham ? [v.date.d, tr(GREGORIAN_MONTHS[v.date.m - 1]),
                       status === 'caution' ? tr(weddingLabels.cautionBadge) : t('muhurthamBadge'),
-                      obs && tr(SPECIAL_DAYS[obs])].filter(Boolean).join(' · ') : undefined}
+                      obs && tr(SPECIAL_DAYS[obs])].filter(Boolean).join(' · ') : undefined)}
                     disabled={!matched}
                     accessibilityState={{ selected, disabled: !matched }}
                     onPress={() => {
@@ -723,6 +751,7 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
                     style={[
                       styles.calCell,
                       styles.calDay,
+                      { borderColor: colors.border },
                       matched && { backgroundColor: gradeColor + '1A', borderColor: gradeColor + '88' },
                       !matched && styles.calDim,
                       isToday && { borderWidth: 2, borderColor: colors.primary },
@@ -733,7 +762,24 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
                       {v.date.d}
                     </AppText>
                     <View style={styles.calSub}>
-                      {isMuhurtham ? (
+                      {holidayMode && (hasGovt || hasBank) ? (
+                        <View style={styles.holIconRow}>
+                          {hasGovt ? (
+                            <MaterialCommunityIcons
+                              name="flag-outline"
+                              size={14}
+                              color={selected ? '#fff' : colors.holidayGovt}
+                            />
+                          ) : null}
+                          {hasBank ? (
+                            <MaterialCommunityIcons
+                              name="bank-outline"
+                              size={14}
+                              color={selected ? '#fff' : colors.holidayOffice}
+                            />
+                          ) : null}
+                        </View>
+                      ) : isMuhurtham ? (
                         <MuhurthamIcon size={20} onDark={selected} />
                       ) : obs ? (
                         <ObservanceIcon id={obs} size={20} onDark={selected} />
@@ -754,7 +800,7 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
               color={colors.muted}
               bg={colors.surface}
             >
-              <View style={styles.obsLegend}>
+              <View style={[styles.obsLegend, { borderTopColor: colors.border }]}>
                 {weddingView && <View style={styles.legendItem}>
                   <MuhurthamIcon size={18} />
                   <AppText size={10} color={colors.muted}>
@@ -984,6 +1030,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   calSub: { height: 22, alignItems: 'center', justifyContent: 'center' },
+  holIconRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2 },
   calDim: { opacity: 0.28 },
   obsChip: {
     flexDirection: 'row',

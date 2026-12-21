@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import Animated, { Easing, useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
 
-import { colors } from '../theme';
+import { useTheme } from '../themeContext';
 import { AppText } from './ui';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
@@ -21,19 +21,14 @@ type Props = {
   accessibilityLabel?: string;
 };
 
-function scoreColor(percent: number): string {
-  if (percent >= 65) return colors.good;
-  if (percent >= 40) return colors.ok;
-  return colors.bad;
-}
-
 /** Animated circular score ring shared by Vastu Report and 10 Porutham. */
 export default function ScoreRing({ score, max = 100, size = 140, color, label, accessibilityLabel }: Props) {
+  const { colors } = useTheme();
   const stroke = Math.max(9, Math.round(size * 0.085));
   const r = (size - stroke) / 2;
   const circumference = 2 * Math.PI * r;
   const ratio = Math.max(0, Math.min(1, max > 0 ? score / max : 0));
-  const tint = color ?? scoreColor(ratio * 100);
+  const tint = color ?? (ratio * 100 >= 65 ? colors.good : ratio * 100 >= 40 ? colors.ok : colors.bad);
 
   const progress = useSharedValue(0);
 

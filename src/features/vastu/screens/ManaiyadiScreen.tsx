@@ -3,7 +3,8 @@ import ExpandableSection from '@core/components/ExpandableSection';
 import ShareTextSheet from '@core/components/ShareTextSheet';
 import { AppText, Card, Chip, PillButton, SectionHeader, Segmented, useBottomInset } from '@core/components/ui';
 import { useLang } from '@core/hooks/useLang';
-import { colors, spacing } from '@core/theme';
+import { spacing, type ThemePalette } from '@core/theme';
+import { useTheme } from '@core/themeContext';
 import { hapticSuccess, hapticTap } from '@core/utils/haptics';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useMemo, useState } from 'react';
@@ -36,7 +37,7 @@ type ScreenTab = 'check' | 'yoga' | 'tables';
 type TableScope = 'floor' | 'height';
 type RatingFilter = 'all' | ManaiyadiRating;
 
-function statusVisual(status: ManaiyadiCheckStatus) {
+function statusVisual(status: ManaiyadiCheckStatus, colors: ThemePalette) {
   if (status === 'favourable') return { color: colors.good, icon: 'check-circle-outline' as const };
   if (status === 'mixed') return { color: colors.ok, icon: 'minus-circle-outline' as const };
   if (status === 'unfavourable') return { color: colors.bad, icon: 'alert-circle-outline' as const };
@@ -81,6 +82,7 @@ function MeasureField({
   onChange: (value: string) => void;
   error?: string;
 }) {
+  const { colors } = useTheme();
   return (
     <View style={styles.flex}>
       <AppText size={13}>{label}</AppText>
@@ -90,7 +92,11 @@ function MeasureField({
         value={value}
         keyboardType="number-pad"
         onChangeText={(text) => onChange(text.replace(NON_DIGITS, ''))}
-        style={[styles.input, error && styles.inputError]}
+        style={[
+          styles.input,
+          { borderColor: error ? colors.bad : colors.border, color: colors.text, backgroundColor: colors.card },
+          error && styles.inputError,
+        ]}
       />
       {error ? (
         <AppText size={12} color={colors.bad} accessibilityLiveRegion="polite">
@@ -118,10 +124,11 @@ function DimensionCard({
 }) {
   const { t } = useTranslation('vastu');
   const { tr } = useLang();
+  const { colors } = useTheme();
   const { feet, inches } = value;
   const touched = feet !== '' || inches !== '';
   const { errors, assessment } = evaluateMeasure(feet, inches, checker, t);
-  const vis = assessment ? statusVisual(assessment.status) : null;
+  const vis = assessment ? statusVisual(assessment.status, colors) : null;
 
   return (
     <Card style={styles.stack}>
@@ -224,6 +231,7 @@ export default function ManaiyadiScreen({
 }: Pick<NativeStackScreenProps<VastuStackParamList, 'Manaiyadi'>, 'route'>) {
   const { t } = useTranslation('vastu');
   const { tr } = useLang();
+  const { colors } = useTheme();
   const inset = useBottomInset();
   const room = route.params?.roomId;
 
@@ -311,7 +319,7 @@ export default function ManaiyadiScreen({
   return (
     <ScrollView
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={[styles.container, { paddingBottom: inset }]}
+      contentContainerStyle={[styles.container, { backgroundColor: colors.bg, paddingBottom: inset }]}
     >
       {room && <AppText bold>{tr(ROOM_BY_ID[room].name)}</AppText>}
 
@@ -359,7 +367,7 @@ export default function ManaiyadiScreen({
               </AppText>
 
               {yogaHit ? (
-                <View style={styles.yogaBanner}>
+                <View style={[styles.yogaBanner, { backgroundColor: colors.primaryBg, borderColor: colors.primary + '44' }]}>
                   <MaterialCommunityIcons name="creation" size={16} color={colors.primary} />
                   <View style={styles.flex}>
                     <AppText bold size={13} color={colors.primaryDark}>
@@ -377,7 +385,7 @@ export default function ManaiyadiScreen({
               )}
 
               {hEval.assessment ? (
-                <AppText size={12} color={statusVisual(hEval.assessment.status).color}>
+                <AppText size={12} color={statusVisual(hEval.assessment.status, colors).color}>
                   {t('traditional.wallHeight')}: {t(`traditional.${hEval.assessment.status}`)}
                 </AppText>
               ) : null}
@@ -405,6 +413,11 @@ export default function ManaiyadiScreen({
             hint={t('traditional.wallHeightHint')}
           />
 
+          {(length.feet === '59' || width.feet === '59') ? (
+            <AppText size={12} color={colors.muted}>
+              {t('traditional.mixedYogaNote')}
+            </AppText>
+          ) : null}
           <ExpandableSection
             title={t('traditional.guidelinesTitle')}
             icon="book-open-variant"
@@ -473,7 +486,7 @@ export default function ManaiyadiScreen({
               {t('traditional.roomRecsHint')}
             </AppText>
             {ROOM_SIZE_RECOMMENDATIONS.map((rec, idx) => (
-              <View key={rec.id} style={[styles.roomRecRow, idx > 0 && styles.tableDivider]}>
+              <View key={rec.id} style={[styles.roomRecRow, idx > 0 && { borderTopWidth: 1, borderTopColor: colors.border }]}>
                 <MaterialCommunityIcons name={rec.icon} size={18} color={colors.primary} style={{ marginTop: 2 }} />
                 <View style={styles.flex}>
                   <AppText bold size={13} color={colors.primaryDark}>
@@ -503,7 +516,7 @@ export default function ManaiyadiScreen({
               {t('traditional.quickRefHint')}
             </AppText>
 
-            <View style={styles.quickPreview}>
+            <View style={[styles.quickPreview, { backgroundColor: colors.surface, borderColor: colors.border }]}>
               <View style={styles.sideHeader}>
                 <AppText bold size={15} color={colors.good}>
                   {quickEntry.feet} {t('traditional.feet')}
@@ -542,7 +555,12 @@ export default function ManaiyadiScreen({
                       hapticTap();
                       setSelectedQuickFoot(n);
                     }}
-                    style={[styles.numPill, active && styles.numPillActive]}
+                    style={[
+                      styles.numPill,
+                      active
+                        ? { backgroundColor: colors.good, borderColor: colors.good }
+                        : { backgroundColor: colors.goodBg, borderColor: colors.good + '55' },
+                    ]}
                   >
                     <AppText size={12} bold color={active ? '#fff' : colors.good} center>
                       {n}
@@ -552,6 +570,9 @@ export default function ManaiyadiScreen({
               })}
             </View>
           </Card>
+          <AppText size={12} color={colors.muted}>
+            {t('traditional.mixedYogaNote')}
+          </AppText>
         </>
       ) : (
         <>
@@ -595,7 +616,7 @@ export default function ManaiyadiScreen({
             })}
           </View>
 
-          <View style={styles.searchRow}>
+          <View style={[styles.searchRow, { borderColor: colors.border, backgroundColor: colors.card }]}>
             <MaterialCommunityIcons name="magnify" size={18} color={colors.muted} />
             <TextInput
               value={tableQuery}
@@ -603,7 +624,7 @@ export default function ManaiyadiScreen({
               keyboardType="number-pad"
               placeholder={t('traditional.searchFeet')}
               placeholderTextColor={colors.muted}
-              style={styles.searchInput}
+              style={[styles.searchInput, { color: colors.text }]}
             />
             {tableQuery ? (
               <Pressable onPress={() => setTableQuery('')} hitSlop={8}>
@@ -617,17 +638,17 @@ export default function ManaiyadiScreen({
           </AppText>
           <Card style={styles.tableCard}>
             {filteredRows.map((row, idx) => {
-              const vis = statusVisual(row.status);
+              const vis = statusVisual(row.status, colors);
               const expanded = expandedFeet === row.feet;
               const rating = t(`traditional.shortStatus.${row.status}`);
               return (
-                <View key={row.feet} style={idx > 0 ? styles.tableDivider : undefined}>
+                <View key={row.feet} style={idx > 0 ? { borderTopWidth: 1, borderTopColor: colors.border } : undefined}>
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={`${row.feet} ${t('traditional.feet')}, ${rating}`}
                     aria-expanded={expanded}
                     onPress={() => setExpandedFeet((current) => current === row.feet ? null : row.feet)}
-                    style={({ pressed }) => [styles.tableRow, pressed && styles.tableRowPressed]}
+                    style={({ pressed }) => [styles.tableRow, pressed && { backgroundColor: colors.surface }]}
                   >
                     <View style={[styles.footBadge, { backgroundColor: vis.color + '16', borderColor: vis.color + '55' }]}>
                       <AppText bold size={14} color={vis.color} center>
@@ -640,9 +661,16 @@ export default function ManaiyadiScreen({
                     <MaterialCommunityIcons name={expanded ? 'chevron-up' : 'chevron-down'} size={20} color={colors.muted} />
                   </Pressable>
                   {expanded && (
-                    <AppText size={13} color={colors.text} style={styles.tableDetail}>
-                      {tr(row.effect)}
-                    </AppText>
+                    <View style={styles.tableDetail}>
+                      <AppText size={13} color={colors.text}>
+                        {tr(row.effect)}
+                      </AppText>
+                      {tableScope === 'floor' && row.feet === 59 ? (
+                        <AppText size={12} color={colors.muted} style={{ marginTop: 6 }}>
+                          {t('traditional.mixedYogaNote')}
+                        </AppText>
+                      ) : null}
+                    </View>
                   )}
                 </View>
               );
@@ -651,9 +679,6 @@ export default function ManaiyadiScreen({
         </>
       )}
 
-      <AppText size={12} color={colors.muted}>
-        {t('traditional.mixedYogaNote')}
-      </AppText>
       <AppText size={12} color={colors.muted}>
         {t('traditional.measureSource')}
       </AppText>
@@ -671,7 +696,7 @@ export default function ManaiyadiScreen({
 }
 
 const styles = StyleSheet.create({
-  container: { padding: spacing.md, gap: spacing.md, backgroundColor: colors.bg },
+  container: { padding: spacing.md, gap: spacing.md },
   stack: { gap: spacing.sm },
   row: { flexDirection: 'row', gap: spacing.sm },
   flex: { flex: 1, gap: 2 },
@@ -680,22 +705,18 @@ const styles = StyleSheet.create({
   nearbyRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs },
   input: {
     borderRadius: 10,
-    borderColor: colors.border,
     borderWidth: 1,
     minHeight: 46,
     paddingHorizontal: 10,
-    color: colors.text,
   },
-  inputError: { borderColor: colors.bad, borderWidth: 1.5 },
+  inputError: { borderWidth: 1.5 },
   yogaBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: colors.primaryBg,
     borderRadius: 10,
     padding: 10,
     borderWidth: 1,
-    borderColor: colors.primary + '44',
   },
   guideRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   roomRecRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingTop: spacing.xs },
@@ -703,12 +724,10 @@ const styles = StyleSheet.create({
   yogaCell: { width: '50%', padding: spacing.xs },
   yogaCard: { gap: 6, flexGrow: 1, justifyContent: 'space-between' },
   quickPreview: {
-    backgroundColor: colors.surface,
     borderRadius: 12,
     padding: spacing.sm,
     gap: 6,
     borderWidth: 1,
-    borderColor: colors.border,
   },
   quickGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   numPill: {
@@ -717,12 +736,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: colors.good + '55',
-    backgroundColor: colors.goodBg,
-  },
-  numPillActive: {
-    backgroundColor: colors.good,
-    borderColor: colors.good,
   },
   searchRow: {
     flexDirection: 'row',
@@ -730,17 +743,13 @@ const styles = StyleSheet.create({
     gap: 8,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.card,
     paddingHorizontal: 10,
     minHeight: 44,
   },
-  searchInput: { flex: 1, fontSize: 14, color: colors.text, paddingVertical: 8 },
+  searchInput: { flex: 1, fontSize: 14, paddingVertical: 8 },
   tableCard: { padding: 0, overflow: 'hidden' },
   tableRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm + 2, minHeight: 48 },
-  tableRowPressed: { backgroundColor: colors.surface },
   tableDetail: { paddingHorizontal: spacing.md, paddingBottom: spacing.md },
-  tableDivider: { borderTopWidth: 1, borderTopColor: colors.border },
   footBadge: {
     width: 46,
     paddingVertical: 6,

@@ -12,7 +12,8 @@ import ShareTextSheet from '@core/components/ShareTextSheet';
 import { AppText, Button, Card, Chip, EmptyState, IconBadge, Segmented, SectionHeader, useBottomInset, type IconName } from '@core/components/ui';
 import { useLang } from '@core/hooks/useLang';
 import { useAppDispatch, useAppSelector } from '@core/store/hooks';
-import { colors, spacing } from '@core/theme';
+import { spacing } from '@core/theme';
+import { useTheme } from '@core/themeContext';
 import { hapticSuccess, hapticTap } from '@core/utils/haptics';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, TextInput, View } from 'react-native';
@@ -26,12 +27,6 @@ import {
   rashisForNakshatra,
   type MatchStatus,
 } from '../logic';
-
-const STATUS_COLOR: Record<MatchStatus, string> = {
-  good: colors.good,
-  moderate: colors.ok,
-  bad: colors.bad,
-};
 
 function PersonPicker({
   title,
@@ -58,6 +53,7 @@ function PersonPicker({
 }) {
   const { t } = useTranslation('porutham');
   const { tr } = useLang();
+  const { colors } = useTheme();
   const [open, setOpen] = useState(false);
   const possibleRashis = nakshatra < 0 ? [] : rashisForNakshatra(nakshatra);
   const current = nakshatra < 0
@@ -161,6 +157,7 @@ function PersonPicker({
                 }}
                 style={({ pressed }) => [
                   styles.starCell,
+                  { backgroundColor: colors.card, borderColor: colors.border },
                   active && { backgroundColor: tint, borderColor: tint },
                   pressed && !active && { opacity: 0.72 },
                 ]}
@@ -181,6 +178,12 @@ function PersonPicker({
 export default function PoruthamScreen({ route }: { route?: RouteProp<RootStackParamList, 'Porutham'> } = {}) {
   const { t } = useTranslation('porutham');
   const { tr } = useLang();
+  const { colors, isDark } = useTheme();
+  const STATUS_COLOR: Record<MatchStatus, string> = {
+    good: colors.good,
+    moderate: colors.ok,
+    bad: colors.bad,
+  };
   const bottomInset = useBottomInset();
   const [brideNak, setBrideNak] = useState(-1);
   const [brideRashi, setBrideRashi] = useState(-1);
@@ -329,7 +332,7 @@ export default function PoruthamScreen({ route }: { route?: RouteProp<RootStackP
       accessibilityRole="button"
       accessibilityLabel={t('swap')}
       onPress={swapPeople}
-      style={({ pressed }) => [styles.swapRow, pressed && { opacity: 0.7 }]}
+      style={({ pressed }) => [styles.swapRow, { borderColor: colors.border, backgroundColor: colors.card }, pressed && { opacity: 0.7 }]}
     >
       <MaterialCommunityIcons name="swap-vertical" size={18} color={colors.primary} />
       <AppText size={12} bold color={colors.primary}>{t('swap')}</AppText>
@@ -349,7 +352,7 @@ export default function PoruthamScreen({ route }: { route?: RouteProp<RootStackP
   ) : null;
 
   return (
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.container, { paddingBottom: bottomInset }]}>
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.container, { backgroundColor: colors.bg, paddingBottom: bottomInset }]}>
       <Segmented value={tab} onChange={next => {
         if (next === 'lookup' && (brideNak < 0) !== (groomNak < 0)) setPerson(brideNak < 0 ? 'groom' : 'bride');
         setTab(next);
@@ -430,7 +433,7 @@ export default function PoruthamScreen({ route }: { route?: RouteProp<RootStackP
           </Card>
 
           <Button title={tr(labels.search)} variant="outline" onPress={() => { draft.setMode('basic'); setTab('wedding'); }} />
-          <SectionHeader icon="format-list-checks" title={t('breakdown')} color={colors.rose} bg="#FCE4EC" />
+          <SectionHeader icon="format-list-checks" title={t('breakdown')} color={colors.rose} bg={isDark ? colors.surface : '#FCE4EC'} />
           <AppText size={12} color={colors.muted}>{t('breakdownHint')}</AppText>
           <Card style={styles.gap}>
             {result.items.map((item) => {
@@ -587,6 +590,7 @@ function MatchingResults({ person, nakshatra, rashi, onSelect }: {
 }) {
   const { t } = useTranslation('porutham');
   const { tr } = useLang();
+  const { colors } = useTheme();
   const matches = useMemo(() => nakshatra < 0 || rashi < 0 ? [] : findMatchingStars(person, nakshatra, rashi),
     [person, nakshatra, rashi]);
   if (nakshatra < 0) return <EmptyState icon="star-outline" message={t('lookupEmptyStar')} />;
@@ -633,7 +637,7 @@ function MatchingResults({ person, nakshatra, rashi, onSelect }: {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: spacing.md, gap: spacing.md, backgroundColor: colors.bg },
+  container: { padding: spacing.md, gap: spacing.md },
   center: { alignItems: 'center', gap: spacing.sm },
   gap: { gap: spacing.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
@@ -654,8 +658,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.card,
   },
   clearAction: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 44, alignSelf: 'center', paddingHorizontal: spacing.sm },
   chipOnText: { color: '#fff' },
@@ -671,9 +673,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 6,
     borderRadius: 10,
-    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: colors.border,
   },
   segmentBar: {
     flexDirection: 'row',

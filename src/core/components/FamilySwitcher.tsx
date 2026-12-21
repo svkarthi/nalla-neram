@@ -4,7 +4,7 @@ import { AppText, Chip } from '@core/components/ui';
 import { useLang } from '@core/hooks/useLang';
 import { useAppDispatch, useAppSelector } from '@core/store/hooks';
 import { selectFamilyMember, type FamilyMember } from '@core/store/profileSlice';
-import { colors } from '@core/theme';
+import { useTheme } from '@core/themeContext';
 import { hapticTap } from '@core/utils/haptics';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -21,6 +21,7 @@ type Props = {
 export default function FamilySwitcher({ onSelectMember, onManage }: Props) {
   const { t } = useTranslation();
   const { tr } = useLang();
+  const { colors } = useTheme();
   const dispatch = useAppDispatch();
   const members = useAppSelector((s) => s.profile.members) ?? [];
   const activeMemberId = useAppSelector((s) => s.profile.activeMemberId) ?? null;
@@ -60,7 +61,7 @@ export default function FamilySwitcher({ onSelectMember, onManage }: Props) {
               hapticTap();
               onManage();
             }}
-            style={styles.manageBtn}
+            style={[styles.manageBtn, { borderColor: colors.border, backgroundColor: colors.card }]}
           >
             <MaterialCommunityIcons name="account-plus-outline" size={15} color={colors.primary} />
             <AppText size={12} bold color={colors.primary}>
@@ -84,7 +85,5 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.card,
   },
 });

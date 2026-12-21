@@ -7,7 +7,8 @@ import { useLang } from '@core/hooks/useLang';
 import { useNow } from '@core/hooks/useNow';
 import { usePlace } from '@core/hooks/usePlace';
 import { useAppDispatch, useAppSelector } from '@core/store/hooks';
-import { colors, fonts, spacing } from '@core/theme';
+import { fonts, spacing } from '@core/theme';
+import { useTheme } from '@core/themeContext';
 import { hapticTap } from '@core/utils/haptics';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -34,6 +35,7 @@ import { toggleFavorite } from '../store/padhigamSlice';
 export default function PadhigamLibraryScreen() {
   const { t } = useTranslation('padhigam');
   const { tr } = useLang();
+  const { colors, isDark } = useTheme();
   const navigation = useNavigation<NativeStackNavigationProp<PadhigamStackParamList>>();
   const dispatch = useAppDispatch();
   const place = usePlace();
@@ -135,7 +137,7 @@ export default function PadhigamLibraryScreen() {
             {recitedToday ? <Chip label={t('list.recitedToday')} color={colors.good} /> : null}
           </View>
 
-          <View style={styles.itemFooter}>
+          <View style={[styles.itemFooter, { borderTopColor: colors.border }]}>
             <AppText size={11} color={colors.muted} style={styles.flex} numberOfLines={1}>
               {tr(p.author)} · {tr(p.source)}
             </AppText>
@@ -170,7 +172,7 @@ export default function PadhigamLibraryScreen() {
 
   return (
     <ScrollView
-      contentContainerStyle={[styles.container, { paddingBottom: bottomInset }]}
+      contentContainerStyle={[styles.container, { backgroundColor: colors.bg, paddingBottom: bottomInset }]}
       keyboardShouldPersistTaps="handled"
     >
       {/* Contextual Today's Padhigam Hero Card */}
@@ -181,13 +183,13 @@ export default function PadhigamLibraryScreen() {
       >
         <Card variant="hero" style={styles.heroCard}>
           <View style={styles.heroTop}>
-            <View style={styles.heroBadge}>
+            <View style={[styles.heroBadge, { backgroundColor: colors.heroSurface }]}>
               <MaterialCommunityIcons name="fire" size={14} color={colors.heroAccent} />
               <AppText size={11} bold color={colors.heroAccent}>
                 {tr(recommendation.badge)}
               </AppText>
             </View>
-            <View style={styles.heroCta}>
+            <View style={[styles.heroCta, { backgroundColor: colors.heroSurface }]}>
               <AppText size={11} bold color={colors.heroAccent}>
                 {t('todayBanner.readNow')}
               </AppText>
@@ -205,14 +207,14 @@ export default function PadhigamLibraryScreen() {
       </Pressable>
 
       {/* Bilingual Search Bar */}
-      <View style={styles.searchBox}>
+      <View style={[styles.searchBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
         <MaterialCommunityIcons name="magnify" size={20} color={colors.muted} />
         <TextInput
           value={query}
           onChangeText={setQuery}
           placeholder={t('search.placeholder')}
           placeholderTextColor={colors.muted}
-          style={styles.searchInput}
+          style={[styles.searchInput, { color: colors.text }]}
           returnKeyType="search"
           accessibilityLabel={t('search.placeholder')}
         />
@@ -320,7 +322,7 @@ export default function PadhigamLibraryScreen() {
                 iconNode={<ObservanceIcon id={sec.deity.observanceId} size={18} />}
                 title={tr(sec.deity.label)}
                 color={sec.deity.color}
-                bg={sec.bg}
+                bg={isDark ? colors.surface : sec.bg}
                 right={
                   <AppText size={11} bold color={colors.muted}>
                     {t('list.deityCount', { count: sec.items.length })}
@@ -380,7 +382,7 @@ export default function PadhigamLibraryScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: spacing.md, gap: spacing.md, backgroundColor: colors.bg, flexGrow: 1 },
+  container: { padding: spacing.md, gap: spacing.md, flexGrow: 1 },
   flex: { flex: 1 },
   pressed: { opacity: 0.86, transform: [{ scale: 0.985 }] },
   heroCard: { gap: spacing.sm },
@@ -389,13 +391,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: colors.heroSurface,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 999,
   },
   heroCta: {
-    backgroundColor: colors.heroSurface,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 999,
@@ -404,10 +404,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    backgroundColor: colors.card,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: colors.border,
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
@@ -415,7 +413,6 @@ const styles = StyleSheet.create({
     flex: 1,
     fontFamily: fonts.regular,
     fontSize: 14,
-    color: colors.text,
     paddingVertical: 2,
   },
   filterBlock: { gap: 6 },
@@ -435,6 +432,5 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingTop: 6,
     borderTopWidth: 1,
-    borderTopColor: colors.surface,
   },
 });

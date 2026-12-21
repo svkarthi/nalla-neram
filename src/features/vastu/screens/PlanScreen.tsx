@@ -23,10 +23,10 @@ import {
   setMode,
   setRotation,
   type PlanMode,
-  type SavedProperty,
 } from '../store/planSlice';
 import { colors as defaultColors, spacing } from '@core/theme';
 import { useTheme } from '@core/themeContext';
+import { removeOwnedImageIfUnused } from '../utils/planImages';
 import { verdictFor, type Verdict } from '../utils/scoring';
 
 const VERDICT_FILL: Record<Verdict, string> = {
@@ -36,26 +36,6 @@ const VERDICT_FILL: Record<Verdict, string> = {
   avoid: 'rgba(198,40,40,0.5)',
 };
 const SEVERITY: Verdict[] = ['ideal', 'acceptable', 'neutral', 'avoid'];
-/**
- * N7: Delete an app-owned floor-plan image ONLY when no other saved property references it,
- * preventing duplicate properties from losing their shared image.
- */
-function removeOwnedImageIfUnused(
-  uri: string | null,
-  properties: SavedProperty[],
-  activePropertyId: string,
-  keepUri?: string | null,
-) {
-  if (!uri || uri === keepUri || !uri.startsWith(Paths.document.uri)) return;
-  const stillReferenced = properties.some((p) => p.id !== activePropertyId && p.imageUri === uri);
-  if (stillReferenced) return;
-  try {
-    const file = new File(uri);
-    if (file.exists) file.delete();
-  } catch {
-    // The image may already be gone; replacing it should still succeed.
-  }
-}
 
 export default function PlanScreen() {
   const { t } = useTranslation('vastu');
@@ -245,7 +225,7 @@ export default function PlanScreen() {
                       hapticImpact();
                       dispatch(here ? removeRoom(item.id) : placeRoom({ roomId: item.id, zone: activeZone }));
                     }}
-                    style={({ pressed }) => [styles.option, here && styles.optionActive, pressed && { opacity: 0.75 }]}
+                    style={({ pressed }) => [styles.option, here && { backgroundColor: colors.goodBg }, pressed && { opacity: 0.75 }]}
                   >
                     <IconBadge icon={item.icon} size={38} color={colors.primary} bg={colors.primaryBg} />
                     <View style={styles.flex}>

@@ -11,7 +11,8 @@ import ObservanceIcon, { OBSERVANCE_COLOR } from '@core/components/ObservanceIco
 import { AppText, Card, Chip, SectionHeader } from '@core/components/ui';
 import { useLang } from '@core/hooks/useLang';
 import { useAppSelector } from '@core/store/hooks';
-import { colors, spacing } from '@core/theme';
+import { spacing } from '@core/theme';
+import { useTheme } from '@core/themeContext';
 import { hapticTap } from '@core/utils/haptics';
 import { useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -36,6 +37,8 @@ type Props = {
 export default function DayTimes({ day, date, place, compact = false, nowMs = null }: Props) {
   const { t } = useTranslation('nallaNeram');
   const { tr } = useLang();
+  const { colors, isDark } = useTheme();
+  const badTintBorder = isDark ? '#5C2626' : '#F2C6C6';
   const birthRashi = useAppSelector((s) => s.profile.birthRashi);
   const [showAllLagna, setShowAllLagna] = useState(false);
   const { width, fontScale } = useWindowDimensions();
@@ -118,7 +121,7 @@ export default function DayTimes({ day, date, place, compact = false, nowMs = nu
       />
       <View style={styles.avoidStrip}>
         {(['rahu', 'yama', 'kuligai'] as const).map((k) => (
-          <View key={k} style={styles.avoidPill}>
+          <View key={k} style={[styles.avoidPill, { backgroundColor: colors.badBg, borderColor: badTintBorder }]}>
             <AppText size={12} bold color={colors.primaryDark} center>
               {t(`avoid.${k}`)}
             </AppText>
@@ -170,13 +173,13 @@ export default function DayTimes({ day, date, place, compact = false, nowMs = nu
           {tithi.map((s) =>
             spanRow(t('panchang.tithi'), tr(tithiName(s.index)), s, tithiSeverity(s.index), t(`panchang.${pakshaOf(s.index)}`)),
           )}
-          <View style={styles.divider} />
+          <View style={[styles.divider, { backgroundColor: colors.border }]} />
           {nakshatra.map((s) => spanRow(t('panchang.nakshatra'), tr(NAKSHATRAS[s.index]), s, BAD_NAKSHATRAS.includes(s.index) ? 'avoid' : null))}
-          <View style={styles.divider} />
+          <View style={[styles.divider, { backgroundColor: colors.border }]} />
           {yoga.map((s) => spanRow(t('panchang.yoga'), tr(YOGAS[s.index]), s, isBadYoga(s.index) ? 'avoid' : null))}
-          <View style={styles.divider} />
+          <View style={[styles.divider, { backgroundColor: colors.border }]} />
           {karana.map((s) => spanRow(t('panchang.karana'), tr(karanaName(s.index)), s, isVishti(s.index) ? 'avoid' : null))}
-          <View style={styles.divider} />
+          <View style={[styles.divider, { backgroundColor: colors.border }]} />
           <View style={spanRowStyle}>
             <AppText size={12} color={colors.muted} style={spanLabelStyle}>
               {t('panchang.nokku')}
@@ -215,7 +218,7 @@ export default function DayTimes({ day, date, place, compact = false, nowMs = nu
             const rashi = chandrashtamaRashi(s.index);
             const isMine = birthRashi === rashi;
             return (
-              <View key={`${s.index}-${s.end.getTime()}`} style={[styles.gapXs, isMine && styles.mineBox]}>
+              <View key={`${s.index}-${s.end.getTime()}`} style={[styles.gapXs, isMine && [styles.mineBox, { backgroundColor: colors.badBg, borderColor: badTintBorder }]]}>
                 <View style={styles.row}>
                   <AppText bold size={14} color={colors.bad} style={styles.flex}>
                     {t('chandrashtama.row', { rashi: tr(RASHIS[rashi]) })}
@@ -331,7 +334,7 @@ export default function DayTimes({ day, date, place, compact = false, nowMs = nu
               );
             })
           )}
-          <View style={styles.divider} />
+          <View style={[styles.divider, { backgroundColor: colors.border }]} />
           <View style={styles.row}>
             <MaterialCommunityIcons name="weather-sunset-up" size={18} color={colors.primary} />
             <AppText bold size={14} style={styles.flex}>
@@ -342,7 +345,7 @@ export default function DayTimes({ day, date, place, compact = false, nowMs = nu
             </AppText>
             <InfoNote title={t('good.brahmaMuhurtham')} text={t('good.brahmaMuhurthamNote')} />
           </View>
-          <View style={styles.divider} />
+          <View style={[styles.divider, { backgroundColor: colors.border }]} />
           <View style={styles.row}>
             <MaterialCommunityIcons name="star-outline" size={18} color={colors.ok} />
             <AppText bold size={14} style={styles.flex}>
@@ -378,15 +381,13 @@ const styles = StyleSheet.create({
   spanLabelStacked: { width: '100%' },
   spanValueStacked: { width: '100%' },
   spanFlag: { alignSelf: 'flex-start' },
-  divider: { height: 1, backgroundColor: colors.border, marginVertical: 2 },
+  divider: { height: 1, marginVertical: 2 },
   noMargin: { marginRight: 0, marginBottom: 0 },
   avoidStrip: { flexWrap: 'wrap', flexDirection: 'row', gap: spacing.sm },
   avoidPill: {
     flexGrow: 1,
     flexBasis: 90,
-    backgroundColor: colors.badBg,
     borderWidth: 1,
-    borderColor: '#F2C6C6',
     borderRadius: 14,
     paddingVertical: 10,
     paddingHorizontal: 6,
@@ -394,11 +395,9 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   mineBox: {
-    backgroundColor: colors.badBg,
     borderRadius: 10,
     padding: spacing.sm,
     borderWidth: 1,
-    borderColor: '#F2C6C6',
   },
   showAllBtn: { alignSelf: 'flex-start', paddingVertical: 4 },
 });

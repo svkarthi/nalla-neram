@@ -1,5 +1,6 @@
 import { AppText, PillButton } from '@core/components/ui';
-import { colors, spacing } from '@core/theme';
+import { spacing } from '@core/theme';
+import { useTheme } from '@core/themeContext';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { Occurrence, resolveBirth } from '../logic';
@@ -12,6 +13,7 @@ type Props = {
 
 export default function BirthTimeNotice({ resolution, occurrence, onSelect }: Props) {
   const { t } = useTranslation('birthStar');
+  const { colors } = useTheme();
   const { problem, repeated, nearBoundary } = resolution;
   if (!problem && !repeated && !nearBoundary) return null;
   return <>

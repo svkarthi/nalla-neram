@@ -15,7 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { GRID_9, ZONE_BY_ID, ZONES, type ZoneId } from '../data/zones';
 import type { Lang } from '@core/i18n';
 import type { PlanMode } from '../store/planSlice';
-import { colors } from '@core/theme';
+import { useTheme } from '@core/themeContext';
 import { AppText } from '@core/components/ui';
 import { hapticTap } from '@core/utils/haptics';
 
@@ -36,7 +36,6 @@ type Props = {
   onRotateBy?: (deltaDeg: number) => void;
 };
 
-const EMPTY_FILL = 'rgba(255,255,255,0.35)';
 const rad = (deg: number) => (deg * Math.PI) / 180;
 
 /** Vastu overlay: a 16-zone wheel (plus centre) or a 3x3 grid, with optional pinch/pan/rotate gestures. */
@@ -53,6 +52,8 @@ export default function ZoneMap({
   onRotateBy,
 }: Props) {
   const { t } = useTranslation('vastu');
+  const { colors, isDark } = useTheme();
+  const emptyFill = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.35)';
   const cx = size / 2;
   const cy = size / 2;
   const outer = size / 2 - 2;
@@ -191,7 +192,7 @@ export default function ZoneMap({
                   <Path
                     key={z.id}
                     d={sector(z.angle as number)}
-                    fill={fills[z.id] ?? EMPTY_FILL}
+                    fill={fills[z.id] ?? emptyFill}
                     stroke={colors.primary}
                     strokeWidth={1}
                     accessible={Boolean(onPressZone)}
@@ -203,7 +204,7 @@ export default function ZoneMap({
                   cx={cx}
                   cy={cy}
                   r={inner}
-                  fill={fills.C ?? EMPTY_FILL}
+                  fill={fills.C ?? emptyFill}
                   stroke={colors.primary}
                   strokeWidth={1}
                   accessible={Boolean(onPressZone)}
@@ -220,7 +221,7 @@ export default function ZoneMap({
                     y={r * cell + 1}
                     width={cell - 2}
                     height={cell - 2}
-                    fill={fills[id] ?? EMPTY_FILL}
+                    fill={fills[id] ?? emptyFill}
                     stroke={colors.primary}
                     strokeWidth={1}
                     accessible={Boolean(onPressZone)}
@@ -264,7 +265,7 @@ export default function ZoneMap({
           accessibilityHint={t('plan.resetZoomHint')}
           hitSlop={6}
           onPress={resetZoom}
-          style={({ pressed }) => [styles.resetPill, pressed && { opacity: 0.75 }]}
+          style={({ pressed }) => [styles.resetPill, { backgroundColor: colors.heroBg }, pressed && { opacity: 0.75 }]}
         >
           <MaterialCommunityIcons name="refresh" size={16} color="#fff" />
           <AppText size={11} bold color="#fff">
@@ -292,7 +293,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
-    backgroundColor: colors.heroBg,
     paddingHorizontal: 10,
     borderRadius: 999,
   },

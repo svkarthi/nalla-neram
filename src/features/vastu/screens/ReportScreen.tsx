@@ -21,6 +21,7 @@ import { hapticSuccess, hapticTap } from '@core/utils/haptics';
 import type { VastuStackParamList, VastuTabParamList } from '../navigation/types';
 import { createProperty, deleteProperty, duplicateProperty, renameProperty, switchProperty } from '../store/planSlice';
 import { buildReportHtml } from '../utils/reportHtml';
+import { removeOwnedImageIfUnused } from '../utils/planImages';
 import { analyse, gradeFor, type Verdict } from '../utils/scoring';
 
 type Navigation = NavigationProp<VastuStackParamList & VastuTabParamList>;
@@ -280,7 +281,11 @@ export default function ReportScreen() {
         destructive
         onCancel={() => setDeleteId(null)}
         onConfirm={() => {
-          if (deleteId) dispatch(deleteProperty(deleteId));
+          if (deleteId) {
+            const target = properties.find((p) => p.id === deleteId);
+            removeOwnedImageIfUnused(target?.imageUri, properties, deleteId);
+            dispatch(deleteProperty(deleteId));
+          }
           setDeleteId(null);
         }}
       />

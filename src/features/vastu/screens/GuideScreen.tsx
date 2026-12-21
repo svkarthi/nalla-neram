@@ -10,7 +10,8 @@ import { ROOMS } from '../data/rooms';
 import { DIRECTION_INFO, ZONE_BY_ID } from '../data/zones';
 import { useLang } from '@core/hooks/useLang';
 import type { VastuStackParamList } from '../navigation/types';
-import { colors, spacing } from '@core/theme';
+import { spacing } from '@core/theme';
+import { useTheme } from '@core/themeContext';
 import { hapticTap } from '@core/utils/haptics';
 
 type Section = 'rooms' | 'directions';
@@ -18,12 +19,13 @@ type Section = 'rooms' | 'directions';
 export default function GuideScreen() {
   const { t } = useTranslation('vastu');
   const { tr } = useLang();
+  const { colors } = useTheme();
   const navigation = useNavigation<NativeStackNavigationProp<VastuStackParamList>>();
   const [section, setSection] = useState<Section>('rooms');
   const bottomInset = useBottomInset();
 
   return (
-    <ScrollView contentContainerStyle={[styles.container, { paddingBottom: bottomInset }]}>
+    <ScrollView contentContainerStyle={[styles.container, { backgroundColor: colors.bg, paddingBottom: bottomInset }]}>
       <View style={styles.toolRow}>
         <Pressable
           accessibilityRole="button"
@@ -184,7 +186,7 @@ export default function GuideScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: spacing.md, gap: spacing.md, backgroundColor: colors.bg },
+  container: { padding: spacing.md, gap: spacing.md },
   toolRow: { flexDirection: 'row', gap: spacing.sm },
   toolCell: { flex: 1 },
   toolCard: { alignItems: 'center', gap: 4, paddingVertical: spacing.sm + 4, paddingHorizontal: spacing.sm },

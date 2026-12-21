@@ -6,7 +6,8 @@ import Svg, { G, Line, Polygon, Rect, Text as SvgText } from 'react-native-svg';
 
 import { AppText, Card, Chip, Segmented, useBottomInset } from '@core/components/ui';
 import { useLang } from '@core/hooks/useLang';
-import { colors, spacing } from '@core/theme';
+import { spacing } from '@core/theme';
+import { useTheme } from '@core/themeContext';
 import { hapticTap } from '@core/utils/haptics';
 import {
   PLOT_SHAPES,
@@ -20,21 +21,10 @@ import {
 
 type TabMode = 'shapes' | 'veedhi';
 
-const PLOT_COLOR: Record<PlotVerdict, string> = {
-  ideal: colors.good,
-  caution: colors.ok,
-  avoid: colors.bad,
-};
-
-const PLOT_BG: Record<PlotVerdict, string> = {
-  ideal: colors.goodBg,
-  caution: colors.okBg,
-  avoid: colors.badBg,
-};
-
 function ShapeGraphic({ shape, size }: { shape: PlotShape; size: number }) {
-  const fg = PLOT_COLOR[shape.verdict];
-  const bg = PLOT_BG[shape.verdict];
+  const { colors } = useTheme();
+  const fg = shape.verdict === 'ideal' ? colors.good : shape.verdict === 'caution' ? colors.ok : colors.bad;
+  const bg = shape.verdict === 'ideal' ? colors.goodBg : shape.verdict === 'caution' ? colors.okBg : colors.badBg;
   return (
     <Svg width={size} height={size} viewBox="0 0 100 100">
       <Polygon
@@ -64,6 +54,17 @@ function ShapeGraphic({ shape, size }: { shape: PlotShape; size: number }) {
 export default function PlotGuideScreen() {
   const { t } = useTranslation('vastu');
   const { tr } = useLang();
+  const { colors, isDark } = useTheme();
+  const PLOT_COLOR: Record<PlotVerdict, string> = {
+    ideal: colors.good,
+    caution: colors.ok,
+    avoid: colors.bad,
+  };
+  const PLOT_BG: Record<PlotVerdict, string> = {
+    ideal: colors.goodBg,
+    caution: colors.okBg,
+    avoid: colors.badBg,
+  };
   const bottomInset = useBottomInset();
   const { width } = useWindowDimensions();
 
@@ -78,7 +79,7 @@ export default function PlotGuideScreen() {
   const diagramSize = Math.min(width - spacing.md * 4, 280);
 
   return (
-    <ScrollView contentContainerStyle={[styles.container, { paddingBottom: bottomInset }]}>
+    <ScrollView contentContainerStyle={[styles.container, { backgroundColor: colors.bg, paddingBottom: bottomInset }]}>
       <Segmented<TabMode>
         value={tab}
         onChange={setTab}
@@ -105,7 +106,7 @@ export default function PlotGuideScreen() {
             ]}
           >
             <View style={styles.detailRow}>
-              <View style={styles.previewBox}>
+              <View style={[styles.previewBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
                 <ShapeGraphic shape={selectedShape} size={84} />
               </View>
               <View style={styles.flex}>
@@ -122,7 +123,7 @@ export default function PlotGuideScreen() {
             <AppText size={14} color={colors.text}>
               {tr(selectedShape.about)}
             </AppText>
-            <View style={styles.tipBox}>
+            <View style={[styles.tipBox, { backgroundColor: isDark ? 'rgba(0,0,0,0.28)' : 'rgba(255,255,255,0.72)' }]}>
               <AppText bold size={12} color={colors.primaryDark}>
                 {t('plot.tipLabel')}
               </AppText>
@@ -309,7 +310,7 @@ export default function PlotGuideScreen() {
             <AppText size={14} color={colors.text}>
               {tr(selectedVeedhi.about)}
             </AppText>
-            <View style={styles.tipBox}>
+            <View style={[styles.tipBox, { backgroundColor: isDark ? 'rgba(0,0,0,0.28)' : 'rgba(255,255,255,0.72)' }]}>
               <AppText bold size={12} color={colors.primaryDark}>
                 {t('plot.tipLabel')}
               </AppText>
@@ -338,8 +339,8 @@ export default function PlotGuideScreen() {
                   }}
                   style={({ pressed }) => [
                     styles.listRow,
-                    idx > 0 && styles.rowBorder,
-                    active && styles.listRowActive,
+                    idx > 0 && { borderTopWidth: 1, borderTopColor: colors.border },
+                    active && { backgroundColor: colors.surface },
                     pressed && !active && { opacity: 0.72 },
                   ]}
                 >
@@ -367,19 +368,16 @@ export default function PlotGuideScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: spacing.md, gap: spacing.md, backgroundColor: colors.bg },
+  container: { padding: spacing.md, gap: spacing.md },
   detailCard: { gap: spacing.sm },
   detailRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   detailHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   previewBox: {
-    backgroundColor: colors.card,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: colors.border,
     padding: 4,
   },
   tipBox: {
-    backgroundColor: 'rgba(255,255,255,0.72)',
     borderRadius: 10,
     padding: spacing.sm,
     gap: 2,
@@ -402,8 +400,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xs,
     borderRadius: 10,
   },
-  listRowActive: { backgroundColor: colors.surface },
-  rowBorder: { borderTopWidth: 1, borderTopColor: colors.border },
   codeBadge: {
     width: 44,
     height: 30,

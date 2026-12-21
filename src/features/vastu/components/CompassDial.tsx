@@ -6,7 +6,8 @@ import Svg, { Circle, Line, Polygon, Text as SvgText } from 'react-native-svg';
 import { ZONES } from '../data/zones';
 import { angleDelta } from '../utils/heading';
 import type { Lang } from '@core/i18n';
-import { colors, fonts } from '@core/theme';
+import { fonts } from '@core/theme';
+import { useTheme } from '@core/themeContext';
 
 type Props = { size: number; heading: number; lang: Lang };
 
@@ -17,6 +18,7 @@ const rad = (deg: number) => (deg * Math.PI) / 180;
  * unwrapping across 359°↔0° so the dial never spins backwards.
  */
 export default function CompassDial({ size, heading, lang }: Props) {
+  const { colors } = useTheme();
   const c = size / 2;
   const continuous = useRef(heading);
   const rotation = useSharedValue(-heading);
@@ -80,7 +82,7 @@ export default function CompassDial({ size, heading, lang }: Props) {
         })}
       </Svg>
     );
-  }, [c, size, lang]);
+  }, [c, size, lang, colors]);
 
   return (
     <View style={{ width: size, height: size }}>

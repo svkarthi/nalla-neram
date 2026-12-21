@@ -108,8 +108,15 @@ function BirthFields({ title, input, change, resolution }: {
   </Card>;
 }
 
-function DayResult({ day, place, single, publicDate, onShare }: {
-  day: WeddingDay; place: Place; single: boolean; publicDate: boolean; onShare: (message: string) => void;
+function DayResult({ day, place, single, publicDate, onShare, onFindNext, findingNext, nextNotFound }: {
+  day: WeddingDay;
+  place: Place;
+  single: boolean;
+  publicDate: boolean;
+  onShare: (message: string) => void;
+  onFindNext?: () => void;
+  findingNext?: boolean;
+  nextNotFound?: boolean;
 }) {
   const { tr, lang } = useLang();
   const { t } = useTranslation('porutham');
@@ -132,6 +139,19 @@ function DayResult({ day, place, single, publicDate, onShare }: {
     best.status === 'avoid'
       ? best.avoid.filter((r) => windows.every((w) => w.avoid.includes(r)))
       : [];
+  const topAvoidReasons = (() => {
+    if (best.status !== 'avoid') return [] as { reason: Reason; count: number }[];
+    const counts = new Map<Reason, number>();
+    for (const w of windows) {
+      for (const r of new Set(w.avoid)) counts.set(r, (counts.get(r) ?? 0) + 1);
+    }
+    return [...counts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([reason, count]) => ({ reason, count }));
+  })();
+  const suitableWindows = sortedWindows.filter((w) => w.status !== 'avoid');
+  const blockedCount = sortedWindows.length - suitableWindows.length;
 
   const verdict = (status: WeddingWindow['status']) => tr(publicDate && status === 'good' ? l.generalGood : l[status]);
   const times = (w: WeddingWindow) => formatClockRange({ start: w.from, end: w.until }, place);
@@ -153,21 +173,77 @@ function DayResult({ day, place, single, publicDate, onShare }: {
     lines.push('', tr(l.note));
     onShare(lines.join('\n'));
   };
+  const summaryText =
+    best.status === 'avoid'
+      ? (lang === 'ta' ? 'ஏற்ற நேரம் இல்லை' : 'No suitable window') +
+        (commonAvoid.length ? ' · ' + explain(commonAvoid) : '')
+      : verdict(best.status) + ' · ' + times(best);
   return <ExpandableSection title={title}
     defaultOpen={single} summaryColor={tint[best.status]}
-    summary={
-      best.status === 'avoid'
-        ? (lang === 'ta' ? 'ஏற்ற நேரம் இல்லை' : 'No suitable window') +
-          (commonAvoid.length ? ' · ' + explain(commonAvoid) : '')
-        : verdict(best.status) + ' · ' + times(best)
-    }>
-    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: showBlocked }}
-      style={styles.toggle} onPress={() => setShowBlocked(!showBlocked)}>
-      <AppText bold size={14} color={colors.primary}>
-        {showBlocked ? '− ' : '+ '}
-        {tr(l.blocked)} ({sortedWindows.filter((w) => w.status === 'avoid').length})
-      </AppText>
-    </Pressable>
+    summary={summaryText}>
+    <Card
+      style={[
+        styles.verdictBanner,
+        {
+          borderColor: tint[best.status] + '66',
+          backgroundColor: best.status === 'good' ? colors.goodBg : best.status === 'caution' ? colors.okBg : colors.badBg,
+        },
+      ]}
+    >
+      <View style={styles.windowHeader}>
+        <MaterialCommunityIcons
+          name={best.status === 'good' ? 'check-circle-outline' : best.status === 'caution' ? 'alert-outline' : 'close-circle-outline'}
+          size={18}
+          color={tint[best.status]}
+        />
+        <AppText bold size={14} color={tint[best.status]} style={styles.flex}>
+          {best.status === 'avoid'
+            ? (lang === 'ta' ? 'இந்த நாளில் ஏற்ற முகூர்த்த நேரம் இல்லை' : 'No suitable muhurtham window on this date')
+            : `${verdict(best.status)} · ${times(best)}`}
+        </AppText>
+      </View>
+      {best.status === 'avoid' && topAvoidReasons.length > 0 ? (
+        <AppText size={12} color={colors.text}>
+          {lang === 'ta' ? 'முக்கியக் காரணங்கள்: ' : 'Main reasons: '}
+          {topAvoidReasons
+            .map(({ reason, count }) =>
+              count === windows.length ? tr(reasons[reason]) : `${tr(reasons[reason])} (${count}/${windows.length})`,
+            )
+            .join(' · ')}
+        </AppText>
+      ) : null}
+      {single && best.status === 'avoid' && onFindNext ? (
+        <>
+          <Button
+            variant="outline"
+            icon="calendar-arrow-right"
+            disabled={findingNext}
+            title={
+              findingNext
+                ? (lang === 'ta' ? 'அடுத்த ஏற்ற நாளைத் தேடுகிறது…' : 'Searching next suitable date…')
+                : (lang === 'ta' ? 'அடுத்த ஏற்ற நாளைக் காட்டு' : 'Find next suitable date')
+            }
+            onPress={onFindNext}
+          />
+          {nextNotFound ? (
+            <AppText size={12} color={colors.muted}>
+              {lang === 'ta'
+                ? 'அடுத்த 90 நாட்களில் ஏற்ற முகூர்த்த நாள் கிடைக்கவில்லை.'
+                : 'No suitable date found in the next 90 days.'}
+            </AppText>
+          ) : null}
+        </>
+      ) : null}
+    </Card>
+    {blockedCount > 0 ? (
+      <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: showBlocked }}
+        style={styles.toggle} onPress={() => setShowBlocked(!showBlocked)}>
+        <AppText bold size={14} color={colors.primary}>
+          {showBlocked ? '− ' : '+ '}
+          {tr(l.blocked)} ({blockedCount})
+        </AppText>
+      </Pressable>
+    ) : null}
     {sortedWindows.filter(w => showBlocked || w.status !== 'avoid').map(w => <View key={w.from} style={[styles.window, { borderColor: colors.border }]}>
       <View style={styles.windowHeader}>
         <AppText bold color={tint[w.status]} style={styles.flex}>{times(w)} · {verdict(w.status)}</AppText>
@@ -244,15 +320,58 @@ function EligibleStars({ window }: { window: WeddingWindow }) {
 }
 
 type Query = { place: Place; start: CivilDate; count: number; couple: Couple | null };
-function Search({ query, hint, onShare }: { query: Query | null; hint?: string; onShare: (message: string) => void }) {
+function Search({ query, hint, initialDay, onShare, onJumpDate }: {
+  query: Query | null;
+  hint?: string;
+  initialDay?: WeddingDay | null;
+  onShare: (message: string) => void;
+  onJumpDate?: (day: WeddingDay) => void;
+}) {
   const { tr } = useLang();
   const { colors } = useTheme();
   const [request, setRequest] = useState<Query | null>(null);
-  const [days, setDays] = useState<WeddingDay[]>([]);
+  const [days, setDays] = useState<WeddingDay[]>(() => (initialDay ? [initialDay] : []));
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState(false);
   const [filter, setFilter] = useState<'good' | 'caution' | 'all'>('good');
   const [limit, setLimit] = useState(10);
+  const [findingNext, setFindingNext] = useState(false);
+  const [nextNotFound, setNextNotFound] = useState(false);
+  const findNextDate = (fromDate: CivilDate) => {
+    if (!query || findingNext) return;
+    setFindingNext(true);
+    setNextNotFound(false);
+    const startSearch = addDays(fromDate, 1);
+    const maxDays = 90;
+    let peaks: number[];
+    let offset = 0;
+    const step = () => {
+      try {
+        peaks ??= eclipsePeaks(localInstant(startSearch, 0, query.place), localInstant(addDays(startSearch, maxDays), 0, query.place));
+        const deadline = Date.now() + 12;
+        while (offset < maxDays && Date.now() < deadline) {
+          const candidate = weddingDay(addDays(startSearch, offset), query.place, query.couple, peaks);
+          offset += 1;
+          if (candidate.best && candidate.best.status !== 'avoid') {
+            setFindingNext(false);
+            setDays([candidate]);
+            setFilter('all');
+            onJumpDate?.(candidate);
+            return;
+          }
+        }
+        if (offset < maxDays) setTimeout(step, 1);
+        else {
+          setFindingNext(false);
+          setNextNotFound(true);
+        }
+      } catch {
+        setFindingNext(false);
+        setNextNotFound(true);
+      }
+    };
+    setTimeout(step, 1);
+  };
   useEffect(() => {
     if (!request) return;
     const { count, place, start, couple } = request;
@@ -296,7 +415,19 @@ function Search({ query, hint, onShare }: { query: Query | null; hint?: string; 
     {days.length > 1 && <Segmented value={filter} onChange={value => { setLimit(10); setFilter(value); }}
       options={(['good', 'caution', 'all'] as const).map(value => ({ value, label: tr(l[value]) + ' (' + select(value).length + ')' }))} />}
     {!list.length && <AppText>{tr(l.empty)}</AppText>}
-    {list.slice(0, limit).map(day => <DayResult key={display(day.date)} day={day} place={query.place} single={days.length === 1} publicDate={!query.couple} onShare={onShare} />)}
+    {list.slice(0, limit).map(day => (
+      <DayResult
+        key={display(day.date)}
+        day={day}
+        place={query.place}
+        single={days.length === 1}
+        publicDate={!query.couple}
+        onShare={onShare}
+        onFindNext={days.length === 1 ? () => findNextDate(day.date) : undefined}
+        findingNext={findingNext}
+        nextNotFound={nextNotFound}
+      />
+    ))}
     {limit < list.length && <Button title={tr(l.more)} variant="outline" onPress={() => setLimit(limit + 10)} />}
   </>;
 }
@@ -373,6 +504,9 @@ export default function WeddingPlanner({ manual, children, draft, onShare }: {
         : mode === 'basic' && !couple ? tr(l.missingProfile)
           : birthIncomplete ? tr(l.missingBirth)
             : undefined;
+  const [jumpedDay, setJumpedDay] = useState<WeddingDay | null>(null);
+  const matchingJumpedDay =
+    jumpedDay && start && display(jumpedDay.date) === display(start) ? jumpedDay : null;
   const preset = (key: 'current' | 'next' | 'six') => {
     const monthStart = (n: number) => addDays({ y: today.y, m: today.m + n, d: 1 }, 0);
     setFrom(display(key === 'next' ? monthStart(1) : today));
@@ -409,7 +543,17 @@ export default function WeddingPlanner({ manual, children, draft, onShare }: {
       {rangeError && <AppText size={13} color={colors.bad}>{rangeError}</AppText>}
       <AppText size={12} color={colors.muted}>{tr(l.note)}</AppText>
     </Card>
-    <Search key={JSON.stringify([mode, manual, bride, groom, place.id, period, from, to])} query={query} hint={hint} onShare={onShare} />
+    <Search
+      key={JSON.stringify([mode, manual, bride, groom, place.id, period, from, to])}
+      query={query}
+      hint={hint}
+      initialDay={matchingJumpedDay}
+      onShare={onShare}
+      onJumpDate={(nextDay) => {
+        setJumpedDay(nextDay);
+        setFrom(display(nextDay.date));
+      }}
+    />
     <ExpandableSection title={tr(l.rules)} defaultOpen={false}><View style={styles.stack}>
       <AppText size={13}>{tr(l.ruleText)}</AppText>
       <AppText size={13}>{tr(l.cautionRules)}</AppText>
@@ -428,6 +572,7 @@ const styles = StyleSheet.create({
   inputError: {},
   timeButton: { justifyContent: 'center' },
   window: { borderTopWidth: 1, paddingVertical: spacing.sm, gap: 4 },
+  verdictBanner: { gap: spacing.xs + 2, borderWidth: 1, marginBottom: spacing.xs },
   windowHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   shareButton: {
     width: 36,

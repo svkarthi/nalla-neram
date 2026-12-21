@@ -57,7 +57,7 @@ export function buildIcsEvent(input: CalendarEventInput, uidSeed = 0): string {
   return lines.join('\r\n') + '\r\n';
 }
 
-export type CalendarExportOutcome = 'saved' | 'cancelled' | 'error';
+export type CalendarExportOutcome = 'saved' | 'opened' | 'cancelled' | 'error';
 
 /**
  * Exports an offline `.ics` calendar file using Expo SDK 58's `File` / `Paths` API
@@ -85,7 +85,8 @@ export async function exportCalendarEvent(input: CalendarEventInput): Promise<Ca
     file.write(ics);
     if (await Sharing.isAvailableAsync()) {
       await Sharing.shareAsync(file.uri, { mimeType: 'text/calendar', dialogTitle: input.title });
-      return 'saved';
+      // expo-sharing does not report whether the user saved or dismissed the sheet on Android/iOS.
+      return 'opened';
     }
     return 'error';
   } catch (err) {

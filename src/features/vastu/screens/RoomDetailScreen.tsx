@@ -11,7 +11,8 @@ import { ZONE_BY_ID, type ZoneId } from '../data/zones';
 import { useLang } from '@core/hooks/useLang';
 import type { VastuStackParamList } from '../navigation/types';
 import { useAppSelector } from '@core/store/hooks';
-import { colors, spacing } from '@core/theme';
+import { spacing } from '@core/theme';
+import { useTheme } from '@core/themeContext';
 import { speak, stopSpeaking } from '@core/utils/speech';
 
 type Props = NativeStackScreenProps<VastuStackParamList, 'RoomDetail'>;
@@ -23,6 +24,7 @@ const AVOID_FILL = 'rgba(198,40,40,0.5)';
 export default function RoomDetailScreen({ route, navigation: stack }: Props) {
   const { t } = useTranslation('vastu');
   const { lang, tr } = useLang();
+  const { colors } = useTheme();
   const navigation = useNavigation();
   const { width } = useWindowDimensions();
   const room = ROOM_BY_ID[route.params.roomId];
@@ -66,7 +68,7 @@ export default function RoomDetailScreen({ route, navigation: stack }: Props) {
   );
 
   return (
-    <ScrollView contentContainerStyle={[styles.container, { paddingBottom: bottomInset }]}>
+    <ScrollView contentContainerStyle={[styles.container, { backgroundColor: colors.bg, paddingBottom: bottomInset }]}>
       <View style={styles.center}>
         <IconBadge icon={room.icon} size={62} color={colors.primaryDark} bg={colors.primaryBg} />
         <AppText bold size={22} color={colors.primaryDark} center>
@@ -129,7 +131,7 @@ export default function RoomDetailScreen({ route, navigation: stack }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: spacing.md, gap: spacing.md, backgroundColor: colors.bg },
+  container: { padding: spacing.md, gap: spacing.md },
   center: { alignItems: 'center', gap: spacing.xs },
   chips: { flexDirection: 'row', flexWrap: 'wrap', marginVertical: spacing.xs },
 });

@@ -15,7 +15,8 @@ import PlacePicker from '@core/components/PlacePicker';
 import { AppText, Button, Card, PillButton, Segmented, Stepper, useBottomInset } from '@core/components/ui';
 import { useLang } from '@core/hooks/useLang';
 import { usePlace } from '@core/hooks/usePlace';
-import { colors, spacing } from '@core/theme';
+import { spacing } from '@core/theme';
+import { useTheme } from '@core/themeContext';
 import { hapticSuccess, hapticTap } from '@core/utils/haptics';
 import { useMemo, useState } from 'react';
 import { Alert, Linking, Platform, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
@@ -61,6 +62,7 @@ type VastuDay = ReturnType<typeof vastuDays>[number];
 export function VastuDaysScreen() {
   const { t } = useTranslation('vastu');
   const { tr, lang } = useLang();
+  const { colors } = useTheme();
   const currentPlace = usePlace();
   const [city, setCity] = useState(currentPlace.id);
   const place = placeById(city);
@@ -141,7 +143,7 @@ export function VastuDaysScreen() {
     }
   };
 
-  return <ScrollView contentContainerStyle={[styles.container, { paddingBottom: inset }]}>
+  return <ScrollView contentContainerStyle={[styles.container, { backgroundColor: colors.bg, paddingBottom: inset }]}>
     <PlacePicker selection={{ place, onChange: setCity }} />
     <Segmented value={view} onChange={setView} options={[
       { value: 'upcoming', label: t('traditional.upcoming') }, { value: 'year', label: t('traditional.year') },
@@ -177,7 +179,7 @@ export function VastuDaysScreen() {
             <View style={styles.eventMeta}>
               <AppText size={14}>{tr(TAMIL_MONTHS[tamil.month])} {tamil.day}</AppText>
               {countdown ? (
-                <View style={styles.countdownPill}>
+                <View style={[styles.countdownPill, { backgroundColor: colors.primaryBg }]}>
                   <AppText size={11} bold color={colors.primaryDark}>
                     {countdown}
                   </AppText>
@@ -205,7 +207,7 @@ export function VastuDaysScreen() {
                   timeSummary: formatClockRange({ start: pooja, end }, place),
                 });
               }}
-              style={({ pressed }) => [styles.shareButton, pressed && { opacity: 0.65 }]}
+              style={({ pressed }) => [styles.shareButton, { backgroundColor: colors.primaryBg }, pressed && { opacity: 0.65 }]}
             >
               <MaterialCommunityIcons name="calendar-plus" size={18} color={colors.primary} />
             </Pressable>
@@ -214,7 +216,7 @@ export function VastuDaysScreen() {
               accessibilityLabel={`${t('traditional.share')} · ${eventLabel(event, lang)}`}
               hitSlop={6}
               onPress={() => void shareDay(day)}
-              style={({ pressed }) => [styles.shareButton, pressed && { opacity: 0.65 }]}
+              style={({ pressed }) => [styles.shareButton, { backgroundColor: colors.primaryBg }, pressed && { opacity: 0.65 }]}
             >
               <MaterialCommunityIcons name="share-variant-outline" size={18} color={colors.primary} />
             </Pressable>
@@ -266,13 +268,12 @@ export function VastuDaysScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: spacing.md, gap: spacing.md, backgroundColor: colors.bg },
+  container: { padding: spacing.md, gap: spacing.md },
   stack: { gap: spacing.sm },
   flex: { flex: 1, gap: 4 },
   eventHead: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   eventMeta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs },
   countdownPill: {
-    backgroundColor: colors.primaryBg,
     borderRadius: 999,
     paddingHorizontal: 8,
     paddingVertical: 1,
@@ -284,6 +285,5 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.primaryBg,
   },
 });

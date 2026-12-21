@@ -4,7 +4,7 @@ import { Pressable, StyleSheet } from 'react-native';
 import { SPECIAL_DAYS } from '../astro/names';
 import type { SpecialId } from '../astro/specialDays';
 import { useLang } from '../hooks/useLang';
-import { colors } from '../theme';
+import { useTheme } from '../themeContext';
 import { hapticTap } from '../utils/haptics';
 import ObservanceIcon, { OBSERVANCE_COLOR } from './ObservanceIcon';
 import { AppText } from './ui';
@@ -21,6 +21,7 @@ type Props = {
 /** Reminder-day toggle shared by Settings and Nalla Naal. */
 export default function ReminderDayChip({ id, selected, onPress, disabled, variant = 'chip' }: Props) {
   const { tr } = useLang();
+  const { colors } = useTheme();
   const color = OBSERVANCE_COLOR[id];
   const gridItem = variant === 'gridItem';
   return (
@@ -34,6 +35,7 @@ export default function ReminderDayChip({ id, selected, onPress, disabled, varia
       }}
       style={[
         gridItem ? styles.gridItem : styles.chip,
+        { borderColor: colors.border, backgroundColor: colors.surface },
         selected && { backgroundColor: color + '1A', borderColor: color },
       ]}
     >
@@ -67,8 +69,6 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
   },
   gridItem: {
     flexDirection: 'row',
@@ -81,8 +81,6 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
   },
   flex: { flex: 1 },
 });

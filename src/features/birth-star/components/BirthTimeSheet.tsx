@@ -1,6 +1,7 @@
 import BottomSheet from '@core/components/BottomSheet';
 import { AppText, Button, Segmented } from '@core/components/ui';
-import { colors, spacing } from '@core/theme';
+import { spacing } from '@core/theme';
+import { useTheme } from '@core/themeContext';
 import { hapticTap } from '@core/utils/haptics';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -53,6 +54,7 @@ export default function BirthTimeSheet({ initialMinutes, onClose, onConfirm }: P
 function TimeOptions({ label, values, value, onChange }: {
   label: string; values: number[]; value: number; onChange: (value: number) => void;
 }) {
+  const { colors } = useTheme();
   const isHour = values === HOURS;
   return (
     <>
@@ -67,7 +69,14 @@ function TimeOptions({ label, values, value, onChange }: {
               accessibilityRole="button"
               accessibilityLabel={`${label} ${digits}`}
               accessibilityState={{ selected }}
-              style={[styles.option, isHour && styles.hour, selected && styles.selected]}
+              style={[
+                styles.option,
+                isHour && styles.hour,
+                {
+                  backgroundColor: selected ? colors.primary : colors.card,
+                  borderColor: selected ? colors.primary : colors.border,
+                },
+              ]}
               onPress={() => {
                 hapticTap();
                 onChange(option);
@@ -89,8 +98,7 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
   option: {
     width: '13%', minHeight: 44, justifyContent: 'center', borderRadius: 8,
-    backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border,
+    borderWidth: 1,
   },
   hour: { width: '23%' },
-  selected: { backgroundColor: colors.primary, borderColor: colors.primary },
 });
