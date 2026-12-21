@@ -11,7 +11,7 @@ export type RootStackParamList = {
   Search: undefined;
   AllTools: undefined;
   Vastu: { screen?: string } | undefined;
-  NallaNeram: { date?: CivilDate } | undefined;
+  NallaNeram: { date?: CivilDate; requestId?: number } | undefined;
   NallaNaal: { initialFilter?: 'all' | 'muhurtham' | 'viratham' | 'holidays' } | undefined;
   RasiPalan: undefined;
   Porutham: { weddingDate: CivilDate; venueId: string } | undefined;

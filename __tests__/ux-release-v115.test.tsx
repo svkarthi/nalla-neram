@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { configureStore } from '@reduxjs/toolkit';
 import fs from 'fs';
 import path from 'path';
@@ -290,7 +290,18 @@ describe('v1.15.0 UX Release Plan verification', () => {
 
     await rerender(
       <Provider store={store}>
-        <NallaNeramScreen route={{ params: { date: { y: 2027, m: 1, d: 15 } } }} />
+        <NallaNeramScreen route={{ params: { date: { y: 2027, m: 1, d: 15 }, requestId: 1 } }} />
+      </Provider>,
+    );
+    expect(screen.getByText(/15 ஜனவரி 2027|15 Jan 2027|15 January 2027/)).toBeTruthy();
+
+    // Manually step forward to 16 Jan, then tap the widget for 15 Jan again (new requestId).
+    await fireEvent.press(screen.getByLabelText(/அடுத்தது|Next/));
+    expect(screen.getByText(/16 ஜனவரி 2027|16 Jan 2027|16 January 2027/)).toBeTruthy();
+
+    await rerender(
+      <Provider store={store}>
+        <NallaNeramScreen route={{ params: { date: { y: 2027, m: 1, d: 15 }, requestId: 2 } }} />
       </Provider>,
     );
     expect(screen.getByText(/15 ஜனவரி 2027|15 Jan 2027|15 January 2027/)).toBeTruthy();

@@ -32,7 +32,7 @@ import { festivalTimingsForDay, formatFestivalRange, upcomingFestivalTimings, ty
 import { activeGoodHora, isKarinaalDay, nallaNeramDay, statusAt } from '../logic';
 
 type Props = {
-  route?: { params?: { date?: CivilDate } };
+  route?: { params?: { date?: CivilDate; requestId?: number } };
 };
 
 export default function NallaNeramScreen({ route }: Props = {}) {
@@ -49,7 +49,8 @@ export default function NallaNeramScreen({ route }: Props = {}) {
   const localNow = useMemo(() => toLocal(now, place), [now, place]);
   const today = localNow.date;
   const paramDate = route?.params?.date;
-  const paramDateKey = paramDate ? `${paramDate.y}-${paramDate.m}-${paramDate.d}` : '';
+  const paramRequestId = route?.params?.requestId;
+  const paramDateKey = paramDate ? `${paramDate.y}-${paramDate.m}-${paramDate.d}#${paramRequestId ?? ''}` : '';
   const [picked, setPicked] = useState<CivilDate | null>(paramDate ?? null);
   const [lastParamKey, setLastParamKey] = useState(paramDateKey);
   if (paramDateKey !== lastParamKey) {

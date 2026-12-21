@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { DarkTheme, DefaultTheme, NavigationContainer, useNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { AppState, NativeModules, Platform, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -31,6 +31,7 @@ export default function RootNavigator() {
   const { t } = useTranslation();
   const { colors, isDark } = useTheme();
   const navigationRef = useNavigationContainerRef<RootStackParamList>();
+  const widgetRequestRef = useRef(0);
 
   const openPendingWidgetDate = () => {
     if (Platform.OS !== 'android') return;
@@ -41,7 +42,8 @@ export default function RootNavigator() {
       .then((dateKey) => {
         if (!dateKey || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey) || !navigationRef.isReady()) return;
         const [y, m, d] = dateKey.split('-').map(Number);
-        navigationRef.navigate('NallaNeram', { date: { y, m, d } });
+        widgetRequestRef.current += 1;
+        navigationRef.navigate('NallaNeram', { date: { y, m, d }, requestId: widgetRequestRef.current });
       })
       .catch(() => {});
   };
