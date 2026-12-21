@@ -100,6 +100,7 @@ const WIDGET_LAYOUT_XML = `<?xml version="1.0" encoding="utf-8"?>
             android:orientation="vertical">
 
             <TextView
+                android:id="@+id/widget_nn_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="நல்ல நேரம்"
@@ -134,6 +135,7 @@ const WIDGET_LAYOUT_XML = `<?xml version="1.0" encoding="utf-8"?>
             android:orientation="vertical">
 
             <TextView
+                android:id="@+id/widget_rahu_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="ராகு காலம்"
@@ -189,31 +191,6 @@ class NallaNeramWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
-        private val WEEKDAYS_TA = arrayOf(
-            "ஞாயிறு", "திங்கள்", "செவ்வாய்", "புதன்", "வியாழன்", "வெள்ளி", "சனி"
-        )
-        private val MONTHS_TA = arrayOf(
-            "ஜன", "பிப்", "மார்", "ஏப்", "மே", "ஜூன்",
-            "ஜூலை", "ஆக", "செப்", "அக்", "நவ", "டிச"
-        )
-        // Index 0 = Sunday .. 6 = Saturday (Standard Tamil calendar 6-6 slots)
-        private val NALLA_MORNING = arrayOf(
-            "7:45 – 8:45 AM", "6:15 – 7:15 AM", "7:45 – 8:45 AM",
-            "9:15 – 10:15 AM", "10:45 – 11:45 AM", "9:15 – 10:15 AM", "10:45 – 11:45 AM"
-        )
-        private val NALLA_EVENING = arrayOf(
-            "3:15 – 4:15 PM", "4:45 – 5:45 PM", "4:45 – 5:45 PM",
-            "2:00 – 3:00 PM", "12:15 – 1:15 PM", "4:45 – 5:45 PM", "4:45 – 5:45 PM"
-        )
-        private val RAHU = arrayOf(
-            "4:30 – 6:00 PM", "7:30 – 9:00 AM", "3:00 – 4:30 PM",
-            "12:00 – 1:30 PM", "1:30 – 3:00 PM", "10:30 – 12:00 PM", "9:00 – 10:30 AM"
-        )
-        private val YAMA = arrayOf(
-            "எம: 12:00 – 1:30 PM", "எம: 10:30 – 12:00 PM", "எம: 9:00 – 10:30 AM",
-            "எம: 7:30 – 9:00 AM", "எம: 6:00 – 7:30 AM", "எம: 3:00 – 4:30 PM", "எம: 1:30 – 3:00 PM"
-        )
-
         fun updateWidget(
             context: Context,
             appWidgetManager: AppWidgetManager,
@@ -222,6 +199,19 @@ class NallaNeramWidgetProvider : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.widget_nalla_neram)
             val snapshot = readSnapshot(context)
             var rendered = false
+
+            val labels = snapshot?.optJSONObject("labels")
+            val isEn = snapshot?.optString("language", "ta") == "en"
+            val titleText = labels?.optString("title")?.takeIf { it.isNotEmpty() } ?: if (isEn) "Nalla Neram" else "நல்ல நேரம்"
+            val nnLabel = labels?.optString("nallaNeram")?.takeIf { it.isNotEmpty() } ?: if (isEn) "Nalla Neram" else "நல்ல நேரம்"
+            val rahuLabel = labels?.optString("rahu")?.takeIf { it.isNotEmpty() } ?: if (isEn) "Rahu Kalam" else "ராகு காலம்"
+            val karinaalLabel = labels?.optString("karinaal")?.takeIf { it.isNotEmpty() } ?: if (isEn) "Karinaal" else "கரிநாள்"
+            val syncPrompt = labels?.optString("syncPrompt")?.takeIf { it.isNotEmpty() } ?: if (isEn) "Open app to sync" else "புதுப்பிக்க செயலியைத் திறக்கவும்"
+            val refreshPrompt = labels?.optString("refreshPrompt")?.takeIf { it.isNotEmpty() } ?: if (isEn) "Tap to refresh" else "தட்டிப் புதுப்பிக்கவும்"
+
+            views.setTextViewText(R.id.widget_title, titleText)
+            views.setTextViewText(R.id.widget_nn_label, nnLabel)
+            views.setTextViewText(R.id.widget_rahu_label, rahuLabel)
 
             if (snapshot != null) {
                 try {
@@ -247,12 +237,12 @@ class NallaNeramWidgetProvider : AppWidgetProvider() {
                         }
                     }
                     if (matched != null) {
-                        val tamilDate = matched.optString("tamilDate", "நல்ல நேரம்")
+                        val tamilDate = matched.optString("tamilDate", titleText)
                         views.setTextViewText(R.id.widget_date, if (city.isNotEmpty()) "\$city · \$tamilDate" else tamilDate)
                         views.setTextViewText(R.id.widget_nn_morning, matched.optString("morning", "—"))
                         views.setTextViewText(R.id.widget_nn_evening, matched.optString("evening", "—"))
                         views.setTextViewText(R.id.widget_rahu, matched.optString("rahu", "—"))
-                        views.setTextViewText(R.id.widget_yama, if (matched.optBoolean("karinaal", false)) "கரிநாள்" else "")
+                        views.setTextViewText(R.id.widget_yama, if (matched.optBoolean("karinaal", false)) karinaalLabel else "")
                         rendered = true
                     }
                 } catch (_: Throwable) {
@@ -262,8 +252,8 @@ class NallaNeramWidgetProvider : AppWidgetProvider() {
 
             if (!rendered) {
                 // Honest expired/unsynced state instead of showing hardcoded weekday tables.
-                views.setTextViewText(R.id.widget_date, "Open app to sync")
-                views.setTextViewText(R.id.widget_nn_morning, "Tap to refresh")
+                views.setTextViewText(R.id.widget_date, syncPrompt)
+                views.setTextViewText(R.id.widget_nn_morning, refreshPrompt)
                 views.setTextViewText(R.id.widget_nn_evening, "—")
                 views.setTextViewText(R.id.widget_rahu, "—")
                 views.setTextViewText(R.id.widget_yama, "")

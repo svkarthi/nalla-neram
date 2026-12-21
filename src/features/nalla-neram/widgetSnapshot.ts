@@ -27,6 +27,15 @@ export type WidgetSnapshot = {
   timeZone: string;
   language: Lang;
   basis: DayPartBasis;
+  /** Localized UI labels so the Android/iOS widget follows the user's selected language. */
+  labels: {
+    title: string;
+    nallaNeram: string;
+    rahu: string;
+    karinaal: string;
+    syncPrompt: string;
+    refreshPrompt: string;
+  };
   /** Dated multi-day cache for offline midnight rollover (no family/private data). */
   days: WidgetDayEntry[];
 };
@@ -68,6 +77,23 @@ export function buildWidgetSnapshot(
     timeZone: place.timeZone ?? 'UTC',
     language,
     basis,
+    labels: language === 'ta'
+      ? {
+          title: 'நல்ல நேரம்',
+          nallaNeram: 'நல்ல நேரம்',
+          rahu: 'ராகு காலம்',
+          karinaal: 'கரிநாள்',
+          syncPrompt: 'புதுப்பிக்க செயலியைத் திறக்கவும்',
+          refreshPrompt: 'தட்டிப் புதுப்பிக்கவும்',
+        }
+      : {
+          title: 'Nalla Neram',
+          nallaNeram: 'Nalla Neram',
+          rahu: 'Rahu Kalam',
+          karinaal: 'Karinaal',
+          syncPrompt: 'Open app to sync',
+          refreshPrompt: 'Tap to refresh',
+        },
     days,
   };
 }

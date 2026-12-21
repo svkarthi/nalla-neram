@@ -13,7 +13,7 @@ import { usePlace } from '@core/hooks/usePlace';
 import { useTheme } from '@core/themeContext';
 import { spacing } from '@core/theme';
 import type { CalendarEventInput } from '@core/utils/calendarEvent';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import BirthTimeSheet from '../../birth-star/components/BirthTimeSheet';
@@ -108,15 +108,19 @@ function BirthFields({ title, input, change, resolution }: {
   </Card>;
 }
 
-function DayResult({ day, place, single, publicDate, onShare, onFindNext, findingNext, nextNotFound }: {
+function DayResult({ day, place, single, publicDate, onShare, onFindNext, onCancelFindNext, findingNext, nextNotFound, nextError, earliestCaution, onOpenCaution }: {
   day: WeddingDay;
   place: Place;
   single: boolean;
   publicDate: boolean;
   onShare: (message: string) => void;
   onFindNext?: () => void;
+  onCancelFindNext?: () => void;
   findingNext?: boolean;
   nextNotFound?: boolean;
+  nextError?: boolean;
+  earliestCaution?: WeddingDay | null;
+  onOpenCaution?: () => void;
 }) {
   const { tr, lang } = useLang();
   const { t } = useTranslation('porutham');
@@ -216,21 +220,41 @@ function DayResult({ day, place, single, publicDate, onShare, onFindNext, findin
         <>
           <Button
             variant="outline"
-            icon="calendar-arrow-right"
-            disabled={findingNext}
+            icon={findingNext ? 'close' : 'calendar-arrow-right'}
             title={
               findingNext
-                ? (lang === 'ta' ? 'அடுத்த ஏற்ற நாளைத் தேடுகிறது…' : 'Searching next suitable date…')
+                ? `${tr(l.cancel)} · ${lang === 'ta' ? 'தேடுகிறது…' : 'Searching…'}`
                 : (lang === 'ta' ? 'அடுத்த ஏற்ற நாளைக் காட்டு' : 'Find next suitable date')
             }
-            onPress={onFindNext}
+            onPress={() => {
+              if (findingNext) onCancelFindNext?.();
+              else onFindNext();
+            }}
           />
-          {nextNotFound ? (
-            <AppText size={12} color={colors.muted}>
-              {lang === 'ta'
-                ? 'அடுத்த 90 நாட்களில் ஏற்ற முகூர்த்த நாள் கிடைக்கவில்லை.'
-                : 'No suitable date found in the next 90 days.'}
+          {nextError ? (
+            <AppText size={12} color={colors.bad} accessibilityLiveRegion="polite">
+              {tr(l.failed)}
             </AppText>
+          ) : nextNotFound ? (
+            <View style={{ gap: 6 }}>
+              <AppText size={12} color={colors.muted}>
+                {lang === 'ta'
+                  ? 'அடுத்த 90 நாட்களில் முழுமையாக ஏற்ற முகூர்த்த நாள் கிடைக்கவில்லை.'
+                  : 'No fully suitable date found in the next 90 days.'}
+              </AppText>
+              {earliestCaution && onOpenCaution ? (
+                <Button
+                  variant="outline"
+                  icon="alert-outline"
+                  title={
+                    lang === 'ta'
+                      ? `கவனத்திற்குரிய முதல் நாள் (${display(earliestCaution.date)})`
+                      : `Show earliest caution date (${display(earliestCaution.date)})`
+                  }
+                  onPress={onOpenCaution}
+                />
+              ) : null}
+            </View>
           ) : null}
         </>
       ) : null}
@@ -333,44 +357,92 @@ function Search({ query, hint, initialDay, onShare, onJumpDate }: {
   const [days, setDays] = useState<WeddingDay[]>(() => (initialDay ? [initialDay] : []));
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState(false);
-  const [filter, setFilter] = useState<'good' | 'caution' | 'all'>('good');
+  const [filter, setFilter] = useState<'good' | 'caution' | 'all'>(() => (initialDay ? 'all' : 'good'));
   const [limit, setLimit] = useState(10);
   const [findingNext, setFindingNext] = useState(false);
   const [nextNotFound, setNextNotFound] = useState(false);
+  const [nextError, setNextError] = useState(false);
+  const [earliestCaution, setEarliestCaution] = useState<WeddingDay | null>(null);
+  const nextTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelledRef = useRef(false);
+
+  const cancelFindNext = () => {
+    cancelledRef.current = true;
+    if (nextTimerRef.current !== null) {
+      clearTimeout(nextTimerRef.current);
+      nextTimerRef.current = null;
+    }
+    setFindingNext(false);
+  };
+
+  useEffect(() => {
+    return () => {
+      cancelledRef.current = true;
+      if (nextTimerRef.current !== null) {
+        clearTimeout(nextTimerRef.current);
+        nextTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  const openCandidate = (candidate: WeddingDay) => {
+    setFindingNext(false);
+    setNextNotFound(false);
+    setNextError(false);
+    setEarliestCaution(null);
+    setDays([candidate]);
+    setFilter('all');
+    onJumpDate?.(candidate);
+  };
+
   const findNextDate = (fromDate: CivilDate) => {
     if (!query || findingNext) return;
+    cancelledRef.current = false;
     setFindingNext(true);
     setNextNotFound(false);
+    setNextError(false);
+    setEarliestCaution(null);
     const startSearch = addDays(fromDate, 1);
     const maxDays = 90;
     let peaks: number[];
     let offset = 0;
+    let firstCaution: WeddingDay | null = null;
     const step = () => {
+      if (cancelledRef.current) return;
       try {
         peaks ??= eclipsePeaks(localInstant(startSearch, 0, query.place), localInstant(addDays(startSearch, maxDays), 0, query.place));
         const deadline = Date.now() + 12;
         while (offset < maxDays && Date.now() < deadline) {
+          if (cancelledRef.current) return;
           const candidate = weddingDay(addDays(startSearch, offset), query.place, query.couple, peaks);
           offset += 1;
-          if (candidate.best && candidate.best.status !== 'avoid') {
-            setFindingNext(false);
-            setDays([candidate]);
-            setFilter('all');
-            onJumpDate?.(candidate);
+          if (candidate.best?.status === 'good') {
+            nextTimerRef.current = null;
+            openCandidate(candidate);
             return;
           }
+          if (!firstCaution && candidate.best?.status === 'caution') {
+            firstCaution = candidate;
+          }
         }
-        if (offset < maxDays) setTimeout(step, 1);
-        else {
+        if (offset < maxDays) {
+          nextTimerRef.current = setTimeout(step, 1);
+        } else {
+          nextTimerRef.current = null;
           setFindingNext(false);
+          setEarliestCaution(firstCaution);
           setNextNotFound(true);
         }
       } catch {
-        setFindingNext(false);
-        setNextNotFound(true);
+        nextTimerRef.current = null;
+        if (!cancelledRef.current) {
+          setFindingNext(false);
+          setEarliestCaution(null);
+          setNextError(true);
+        }
       }
     };
-    setTimeout(step, 1);
+    nextTimerRef.current = setTimeout(step, 1);
   };
   useEffect(() => {
     if (!request) return;
@@ -408,7 +480,7 @@ function Search({ query, hint, initialDay, onShare, onJumpDate }: {
     {error && <AppText color={colors.bad}>{tr(l.failed)}</AppText>}
   </>;
   const select = (kind: typeof filter) => days.filter(d => kind === 'all' || d.best?.status === kind);
-  const list = select(filter);
+  const list = days.length === 1 ? days : select(filter);
   return <>
     {query.couple && !hasClearMoonPosition(query.couple) &&
       <AppText size={13} color={colors.muted}>{tr(l.persistent)}</AppText>}
@@ -424,8 +496,12 @@ function Search({ query, hint, initialDay, onShare, onJumpDate }: {
         publicDate={!query.couple}
         onShare={onShare}
         onFindNext={days.length === 1 ? () => findNextDate(day.date) : undefined}
+        onCancelFindNext={cancelFindNext}
         findingNext={findingNext}
         nextNotFound={nextNotFound}
+        nextError={nextError}
+        earliestCaution={earliestCaution}
+        onOpenCaution={earliestCaution ? () => openCandidate(earliestCaution) : undefined}
       />
     ))}
     {limit < list.length && <Button title={tr(l.more)} variant="outline" onPress={() => setLimit(limit + 10)} />}
@@ -504,9 +580,10 @@ export default function WeddingPlanner({ manual, children, draft, onShare }: {
         : mode === 'basic' && !couple ? tr(l.missingProfile)
           : birthIncomplete ? tr(l.missingBirth)
             : undefined;
-  const [jumpedDay, setJumpedDay] = useState<WeddingDay | null>(null);
-  const matchingJumpedDay =
-    jumpedDay && start && display(jumpedDay.date) === display(start) ? jumpedDay : null;
+  const searchKeyFor = (nextFrom: string) => JSON.stringify([mode, manual, bride, groom, place.id, period, nextFrom, to]);
+  const searchKey = searchKeyFor(from);
+  const [jumpedResult, setJumpedResult] = useState<{ key: string; day: WeddingDay } | null>(null);
+  const matchingJumpedDay = jumpedResult?.key === searchKey ? jumpedResult.day : null;
   const preset = (key: 'current' | 'next' | 'six') => {
     const monthStart = (n: number) => addDays({ y: today.y, m: today.m + n, d: 1 }, 0);
     setFrom(display(key === 'next' ? monthStart(1) : today));
@@ -544,14 +621,15 @@ export default function WeddingPlanner({ manual, children, draft, onShare }: {
       <AppText size={12} color={colors.muted}>{tr(l.note)}</AppText>
     </Card>
     <Search
-      key={JSON.stringify([mode, manual, bride, groom, place.id, period, from, to])}
+      key={searchKey}
       query={query}
       hint={hint}
       initialDay={matchingJumpedDay}
       onShare={onShare}
       onJumpDate={(nextDay) => {
-        setJumpedDay(nextDay);
-        setFrom(display(nextDay.date));
+        const nextFrom = display(nextDay.date);
+        setJumpedResult({ key: searchKeyFor(nextFrom), day: nextDay });
+        setFrom(nextFrom);
       }}
     />
     <ExpandableSection title={tr(l.rules)} defaultOpen={false}><View style={styles.stack}>

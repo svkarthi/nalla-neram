@@ -1,4 +1,6 @@
 import { configureStore } from '@reduxjs/toolkit';
+import fs from 'fs';
+import path from 'path';
 
 jest.mock('@react-native-async-storage/async-storage', () => ({
   getItem: jest.fn(async () => null),
@@ -7,6 +9,7 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
 }));
 
 import { placeById } from '../src/core/astro/places';
+import { weddingDay } from '../src/features/porutham/muhurtham';
 import { migratePersistedState } from '../src/core/store/migrations';
 import profileReducer, {
   addFamilyMember,
@@ -168,8 +171,16 @@ describe('v1.15.0 UX Release Plan verification', () => {
     const fixedNow = Date.UTC(2026, 11, 21, 6, 0, 0);
     const snap = buildWidgetSnapshot(chennai, 'ta', 'sun', fixedNow, 7);
     expect(snap.days).toHaveLength(7);
+    expect(snap.labels.nallaNeram).toBe('நல்ல நேரம்');
+    expect(snap.labels.rahu).toBe('ராகு காலம்');
     expect(resolveWidgetDay(snap, fixedNow, chennai).expired).toBe(false);
     expect(resolveWidgetDay(snap, fixedNow + 10 * 86_400_000, chennai).expired).toBe(true);
+
+    const enSnap = buildWidgetSnapshot(placeById('london'), 'en', 'sun', fixedNow, 7);
+    expect(enSnap.timeZone).toBe('Europe/London');
+    expect(enSnap.labels.nallaNeram).toBe('Nalla Neram');
+    expect(enSnap.labels.rahu).toBe('Rahu Kalam');
+    expect(enSnap.labels.karinaal).toBe('Karinaal');
 
     // N2 favourites (max 4 + reorder)
     const store = makeStore();
@@ -218,5 +229,29 @@ describe('v1.15.0 UX Release Plan verification', () => {
     expect(store.getState().plan.placements.kitchen).toBe('SE');
     store.dispatch(deleteProperty('prop_3'));
     expect(store.getState().plan.properties).toHaveLength(2);
+  });
+
+  it('Android widget uses localized snapshot labels without hardcoded weekday tables', () => {
+    const src = fs.readFileSync(path.join(__dirname, '..', 'plugins', 'withAndroidWidget.js'), 'utf8');
+    expect(src).not.toContain('NALLA_MORNING');
+    expect(src).not.toContain('WEEKDAYS_TA');
+    expect(src).toContain('widget_nn_label');
+    expect(src).toContain('widget_rahu_label');
+    expect(src).toContain('karinaalLabel');
+  });
+
+  it('Wedding calculations differ across venue and couple inputs on 15 Jan 2027', () => {
+    const date = { y: 2027, m: 1, d: 15 };
+    const chennaiPublic = weddingDay(date, placeById('chennai'), null, []);
+    const londonPublic = weddingDay(date, placeById('london'), null, []);
+    expect(chennaiPublic.best?.status).not.toBe(londonPublic.best?.status);
+
+    const bharaniAshwini = weddingDay(
+      date,
+      placeById('chennai'),
+      { bride: { nakshatra: 1, rashi: 0 }, groom: { nakshatra: 0, rashi: 0 } },
+      [],
+    );
+    expect(bharaniAshwini.best?.status).not.toBe(chennaiPublic.best?.status);
   });
 });

@@ -3,7 +3,8 @@ import type { IconName } from '@core/components/ui';
 import { HeaderBackButton, HeaderRightActions, navigateToMainHome } from '@core/navigation/HeaderActions';
 import { headerStyle } from '@core/navigation/headerStyle';
 import type { RootStackParamList } from '@core/navigation/types';
-import { colors, fonts } from '@core/theme';
+import { fonts } from '@core/theme';
+import { useTheme } from '@core/themeContext';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useNavigation } from '@react-navigation/native';
 import { createNativeStackNavigator, type NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -32,6 +33,7 @@ const TAB_ICONS: Record<keyof VastuTabParamList, { active: IconName; inactive: I
 
 function Tabs() {
   const { t } = useTranslation('vastu');
+  const { colors } = useTheme();
   const root = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const titles: Record<keyof VastuTabParamList, string> = {
     Compass: t('tabs.compass'),
