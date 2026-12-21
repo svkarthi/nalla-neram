@@ -26,7 +26,9 @@
         "android.permission.ACTIVITY_RECOGNITION",
         "android.permission.READ_MEDIA_IMAGES",
         "android.permission.READ_MEDIA_VIDEO",
-        "android.permission.ACCESS_BACKGROUND_LOCATION"
+        "android.permission.ACCESS_BACKGROUND_LOCATION",
+        "android.permission.READ_CALENDAR",
+        "android.permission.WRITE_CALENDAR"
       ],
       "adaptiveIcon": {
         "backgroundColor": "#212244",
@@ -43,6 +45,14 @@
       "expo-font",
       "expo-sharing",
       "expo-notifications",
+      [
+        "expo-calendar",
+        {
+          "writeOnlyAccess": true,
+          "writeOnlyCalendarPermission": "நாட்காட்டியில் சுப நிகழ்வுகளைச் சேர்க்க அனுமதி தேவை. / Used to add auspicious events to your calendar.",
+          "remindersPermission": false
+        }
+      ],
       [
         "expo-location",
         {

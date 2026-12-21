@@ -48,7 +48,16 @@ export default function NallaNeramScreen({ route }: Props = {}) {
   const navigation = useContext(NavigationContext) as NativeStackNavigationProp<RootStackParamList> | undefined;
   const localNow = useMemo(() => toLocal(now, place), [now, place]);
   const today = localNow.date;
-  const [picked, setPicked] = useState<CivilDate | null>(route?.params?.date ?? null);
+  const paramDate = route?.params?.date;
+  const paramDateKey = paramDate ? `${paramDate.y}-${paramDate.m}-${paramDate.d}` : '';
+  const [picked, setPicked] = useState<CivilDate | null>(paramDate ?? null);
+  const [lastParamKey, setLastParamKey] = useState(paramDateKey);
+  if (paramDateKey !== lastParamKey) {
+    setLastParamKey(paramDateKey);
+    if (paramDate) {
+      setPicked(paramDate);
+    }
+  }
   const [shareOpen, setShareOpen] = useState(false);
   const [jumpOpen, setJumpOpen] = useState(false);
   const [festivalsOpen, setFestivalsOpen] = useState(false);

@@ -1,6 +1,8 @@
+import { render, screen } from '@testing-library/react-native';
 import { configureStore } from '@reduxjs/toolkit';
 import fs from 'fs';
 import path from 'path';
+import { Provider } from 'react-redux';
 
 jest.mock('@react-native-async-storage/async-storage', () => ({
   getItem: jest.fn(async () => null),
@@ -22,6 +24,8 @@ import profileReducer, {
 import settingsReducer, { moveFavorite, setSeniorMode, setThemeMode, toggleFavorite } from '../src/core/store/settingsSlice';
 import { buildIcsEvent } from '../src/core/utils/calendarEvent';
 import { activeGoodHora, nallaNeramDay, statusAt } from '../src/features/nalla-neram/logic';
+import NallaNeramScreen from '../src/features/nalla-neram/screens/NallaNeramScreen';
+import '../src/core/i18n';
 import { upcoming } from '../src/features/nalla-neram/upcoming';
 import { buildWidgetSnapshot, resolveWidgetDay } from '../src/features/nalla-neram/widgetSnapshot';
 import padhigamReducer from '../src/features/padhigam/store/padhigamSlice';
@@ -231,13 +235,33 @@ describe('v1.15.0 UX Release Plan verification', () => {
     expect(store.getState().plan.properties).toHaveLength(2);
   });
 
-  it('Android widget uses localized snapshot labels without hardcoded weekday tables', () => {
+  it('Android widget uses localized snapshot labels without hardcoded weekday tables and wires immediate refresh', () => {
     const src = fs.readFileSync(path.join(__dirname, '..', 'plugins', 'withAndroidWidget.js'), 'utf8');
     expect(src).not.toContain('NALLA_MORNING');
     expect(src).not.toContain('WEEKDAYS_TA');
     expect(src).toContain('widget_nn_label');
     expect(src).toContain('widget_rahu_label');
     expect(src).toContain('karinaalLabel');
+    expect(src).toContain('ACTION_TIMEZONE_CHANGED');
+    expect(src).toContain('NallaNeramWidgetModule');
+    expect(src).toContain('NallaNeramWidgetPackage');
+
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { addWidgetPackageToMainApplication, addWidgetIntentHandlerToMainActivity } = require('../plugins/withAndroidWidget') as {
+      addWidgetPackageToMainApplication: (src: string, pkg?: string) => string;
+      addWidgetIntentHandlerToMainActivity: (src: string) => string;
+    };
+    const sample = `package com.svkarthi.nallaneram\n\nclass MainApplication : Application() {\n  override fun getPackages(): List<ReactPackage> =\n    PackageList(this).packages.apply {\n    }\n}`;
+    const once = addWidgetPackageToMainApplication(sample, 'com.svkarthi.nallaneram');
+    expect(once).toContain('add(NallaNeramWidgetPackage())');
+    expect(addWidgetPackageToMainApplication(once, 'com.svkarthi.nallaneram')).toBe(once);
+
+    const activity = `package com.svkarthi.nallaneram\n\nclass MainActivity : ReactActivity() {\n}`;
+    const patched = addWidgetIntentHandlerToMainActivity(activity);
+    expect(patched).toContain('widget_date');
+    expect(patched).toContain('setIntent(intent)');
+    expect(addWidgetIntentHandlerToMainActivity(patched)).toBe(patched);
+    expect(src).toContain('consumePendingDate');
   });
 
   it('Wedding calculations differ across venue and couple inputs on 15 Jan 2027', () => {
@@ -253,5 +277,22 @@ describe('v1.15.0 UX Release Plan verification', () => {
       [],
     );
     expect(bharaniAshwini.best?.status).not.toBe(chennaiPublic.best?.status);
+  });
+
+  it('NallaNeramScreen updates displayed date when route params change while already open', async () => {
+    const store = makeStore();
+    const { rerender } = await render(
+      <Provider store={store}>
+        <NallaNeramScreen route={{ params: { date: { y: 2027, m: 1, d: 14 } } }} />
+      </Provider>,
+    );
+    expect(screen.getByText(/14 ஜனவரி 2027|14 Jan 2027|14 January 2027/)).toBeTruthy();
+
+    await rerender(
+      <Provider store={store}>
+        <NallaNeramScreen route={{ params: { date: { y: 2027, m: 1, d: 15 } } }} />
+      </Provider>,
+    );
+    expect(screen.getByText(/15 ஜனவரி 2027|15 Jan 2027|15 January 2027/)).toBeTruthy();
   });
 });

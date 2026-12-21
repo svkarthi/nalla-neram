@@ -1,4 +1,4 @@
-const { withAndroidManifest, withDangerousMod } = require('@expo/config-plugins');
+const { withAndroidManifest, withDangerousMod, withMainActivity, withMainApplication } = require('@expo/config-plugins');
 const fs = require('fs');
 const path = require('path');
 
@@ -190,7 +190,29 @@ class NallaNeramWidgetProvider : AppWidgetProvider() {
         }
     }
 
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        val action = intent.action
+        if (
+            action == Intent.ACTION_DATE_CHANGED ||
+            action == Intent.ACTION_TIME_CHANGED ||
+            action == Intent.ACTION_TIMEZONE_CHANGED
+        ) {
+            updateAll(context)
+        }
+    }
+
     companion object {
+        fun updateAll(context: Context) {
+            val manager = AppWidgetManager.getInstance(context)
+            val component = android.content.ComponentName(context, NallaNeramWidgetProvider::class.java)
+            val ids = manager.getAppWidgetIds(component)
+            if (ids.isNotEmpty()) {
+                for (id in ids) {
+                    updateWidget(context, manager, id)
+                }
+            }
+        }
         fun updateWidget(
             context: Context,
             appWidgetManager: AppWidgetManager,
@@ -199,6 +221,7 @@ class NallaNeramWidgetProvider : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.widget_nalla_neram)
             val snapshot = readSnapshot(context)
             var rendered = false
+            var matchedDateKey: String? = null
 
             val labels = snapshot?.optJSONObject("labels")
             val isEn = snapshot?.optString("language", "ta") == "en"
@@ -237,6 +260,7 @@ class NallaNeramWidgetProvider : AppWidgetProvider() {
                         }
                     }
                     if (matched != null) {
+                        matchedDateKey = dateKey
                         val tamilDate = matched.optString("tamilDate", titleText)
                         views.setTextViewText(R.id.widget_date, if (city.isNotEmpty()) "\$city · \$tamilDate" else tamilDate)
                         views.setTextViewText(R.id.widget_nn_morning, matched.optString("morning", "—"))
@@ -260,14 +284,18 @@ class NallaNeramWidgetProvider : AppWidgetProvider() {
             }
 
             val launchIntent = Intent(context, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                if (!matchedDateKey.isNullOrEmpty()) {
+                    action = "com.svkarthi.nallaneram.WIDGET_OPEN_\$matchedDateKey"
+                    putExtra("widget_date", matchedDateKey)
+                }
             }
             val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             } else {
                 PendingIntent.FLAG_UPDATE_CURRENT
             }
-            val pendingIntent = PendingIntent.getActivity(context, 0, launchIntent, flags)
+            val pendingIntent = PendingIntent.getActivity(context, appWidgetId, launchIntent, flags)
             views.setOnClickPendingIntent(R.id.widget_root, pendingIntent)
 
             appWidgetManager.updateAppWidget(appWidgetId, views)
@@ -306,6 +334,110 @@ class NallaNeramWidgetProvider : AppWidgetProvider() {
 }
 `;
 
+const WIDGET_MODULE_KT = (pkg) => `package ${pkg}.widget
+
+import com.facebook.react.bridge.Promise
+import com.facebook.react.bridge.ReactApplicationContext
+import com.facebook.react.bridge.ReactContextBaseJavaModule
+import com.facebook.react.bridge.ReactMethod
+
+class NallaNeramWidgetModule(reactContext: ReactApplicationContext) :
+    ReactContextBaseJavaModule(reactContext) {
+
+    override fun getName(): String = "NallaNeramWidget"
+
+    @ReactMethod
+    fun refresh() {
+        try {
+            NallaNeramWidgetProvider.updateAll(reactApplicationContext)
+        } catch (_: Throwable) {
+            // Ignore when no widget instance is placed or provider unavailable.
+        }
+    }
+
+    @ReactMethod
+    fun consumePendingDate(promise: Promise) {
+        try {
+            val activity = reactApplicationContext.currentActivity
+            val intent = activity?.intent
+            val dateKey = intent?.getStringExtra("widget_date")
+            if (!dateKey.isNullOrEmpty()) {
+                intent.removeExtra("widget_date")
+                promise.resolve(dateKey)
+            } else {
+                promise.resolve(null)
+            }
+        } catch (_: Throwable) {
+            promise.resolve(null)
+        }
+    }
+}
+`;
+
+/** Ensures MainActivity updates its intent on warm widget tap (idempotent). */
+function addWidgetIntentHandlerToMainActivity(src) {
+  if (src.includes('widget_date')) return src;
+  let out = src;
+  if (!out.includes('import android.content.Intent')) {
+    out = out.replace(/^(package [^\n]+\n)/m, '$1\nimport android.content.Intent\n');
+  }
+  const hook = `
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    if (intent.hasExtra("widget_date")) {
+      setIntent(intent)
+    }
+  }
+`;
+  if (/override fun onNewIntent\(/.test(out)) {
+    out = out.replace(
+      /(super\.onNewIntent\([^\n]*\))/,
+      '$1\n    if (intent.hasExtra("widget_date")) { setIntent(intent) }',
+    );
+  } else {
+    out = out.replace(/(class MainActivity\s*:\s*ReactActivity\(\)\s*\{)/, `$1\n${hook}`);
+  }
+  return out;
+}
+
+const WIDGET_PACKAGE_KT = (pkg) => `package ${pkg}.widget
+
+import com.facebook.react.ReactPackage
+import com.facebook.react.bridge.NativeModule
+import com.facebook.react.bridge.ReactApplicationContext
+import com.facebook.react.uimanager.ViewManager
+
+class NallaNeramWidgetPackage : ReactPackage {
+    override fun createNativeModules(reactContext: ReactApplicationContext): List<NativeModule> =
+        listOf(NallaNeramWidgetModule(reactContext))
+
+    override fun createViewManagers(reactContext: ReactApplicationContext): List<ViewManager<*, *>> =
+        emptyList()
+}
+`;
+
+/** Registers NallaNeramWidgetPackage inside MainApplication.kt (idempotent). */
+function addWidgetPackageToMainApplication(src, pkg = 'com.svkarthi.nallaneram') {
+  if (src.includes('NallaNeramWidgetPackage')) return src;
+  let out = src;
+  const imp = `import ${pkg}.widget.NallaNeramWidgetPackage`;
+  if (!out.includes(imp)) {
+    out = out.replace(/^(package [^\n]+\n)/m, `$1\n${imp}\n`);
+  }
+  if (/PackageList\(this\)\.packages\.apply\s*\{/.test(out)) {
+    out = out.replace(
+      /(PackageList\(this\)\.packages\.apply\s*\{)/,
+      '$1\n          add(NallaNeramWidgetPackage())',
+    );
+  } else if (/override fun getPackages\(\): List<ReactPackage> =/.test(out)) {
+    out = out.replace(
+      /(override fun getPackages\(\): List<ReactPackage> =\s*PackageList\(this\)\.packages)/,
+      '$1.toMutableList().apply { add(NallaNeramWidgetPackage()) }',
+    );
+  }
+  return out;
+}
+
 function writeFileEnsureDir(filePath, content) {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
   fs.writeFileSync(filePath, content, 'utf8');
@@ -326,7 +458,12 @@ module.exports = function withAndroidWidget(config) {
         },
         'intent-filter': [
           {
-            action: [{ $: { 'android:name': 'android.appwidget.action.APPWIDGET_UPDATE' } }],
+            action: [
+              { $: { 'android:name': 'android.appwidget.action.APPWIDGET_UPDATE' } },
+              { $: { 'android:name': 'android.intent.action.DATE_CHANGED' } },
+              { $: { 'android:name': 'android.intent.action.TIME_SET' } },
+              { $: { 'android:name': 'android.intent.action.TIMEZONE_CHANGED' } },
+            ],
           },
         ],
         'meta-data': [
@@ -358,9 +495,35 @@ module.exports = function withAndroidWidget(config) {
         path.join(mainDir, 'java', pkgPath, 'widget', 'NallaNeramWidgetProvider.kt'),
         WIDGET_PROVIDER_KT(pkg),
       );
+      writeFileEnsureDir(
+        path.join(mainDir, 'java', pkgPath, 'widget', 'NallaNeramWidgetModule.kt'),
+        WIDGET_MODULE_KT(pkg),
+      );
+      writeFileEnsureDir(
+        path.join(mainDir, 'java', pkgPath, 'widget', 'NallaNeramWidgetPackage.kt'),
+        WIDGET_PACKAGE_KT(pkg),
+      );
       return mod;
     },
   ]);
 
+  config = withMainApplication(config, (mod) => {
+    if (mod.modResults.language === 'kt') {
+      const pkg = mod.android?.package || 'com.svkarthi.nallaneram';
+      mod.modResults.contents = addWidgetPackageToMainApplication(mod.modResults.contents, pkg);
+    }
+    return mod;
+  });
+
+  config = withMainActivity(config, (mod) => {
+    if (mod.modResults.language === 'kt') {
+      mod.modResults.contents = addWidgetIntentHandlerToMainActivity(mod.modResults.contents);
+    }
+    return mod;
+  });
+
   return config;
 };
+
+module.exports.addWidgetPackageToMainApplication = addWidgetPackageToMainApplication;
+module.exports.addWidgetIntentHandlerToMainActivity = addWidgetIntentHandlerToMainActivity;

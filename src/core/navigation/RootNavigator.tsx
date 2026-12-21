@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
-import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
+import { DarkTheme, DefaultTheme, NavigationContainer, useNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { Pressable, View } from 'react-native';
+import { useEffect } from 'react';
+import { AppState, NativeModules, Platform, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import TamilDateFinderScreen from '../../features/anniversary/screens/TamilDateFinderScreen';
@@ -29,6 +30,30 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 export default function RootNavigator() {
   const { t } = useTranslation();
   const { colors, isDark } = useTheme();
+  const navigationRef = useNavigationContainerRef<RootStackParamList>();
+
+  const openPendingWidgetDate = () => {
+    if (Platform.OS !== 'android') return;
+    const mod = NativeModules.NallaNeramWidget as { consumePendingDate?: () => Promise<string | null> } | undefined;
+    if (!mod?.consumePendingDate) return;
+    void mod
+      .consumePendingDate()
+      .then((dateKey) => {
+        if (!dateKey || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey) || !navigationRef.isReady()) return;
+        const [y, m, d] = dateKey.split('-').map(Number);
+        navigationRef.navigate('NallaNeram', { date: { y, m, d } });
+      })
+      .catch(() => {});
+  };
+
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') openPendingWidgetDate();
+    });
+    return () => sub.remove();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const navTheme = {
     ...(isDark ? DarkTheme : DefaultTheme),
@@ -54,7 +79,7 @@ export default function RootNavigator() {
   };
 
   return (
-    <NavigationContainer theme={navTheme}>
+    <NavigationContainer ref={navigationRef} theme={navTheme} onReady={openPendingWidgetDate}>
       <Stack.Navigator
         screenOptions={({ navigation, route }) => {
           const depth = navigation.getState().index;

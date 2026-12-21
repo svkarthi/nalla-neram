@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { NativeModules, Platform } from 'react-native';
 import { TAMIL_MONTHS, TAMIL_YEARS } from '@core/astro/names';
 import type { Place } from '@core/astro/sunrise';
 import { addDays, formatClockRange, toLocal, type CivilDate } from '@core/astro/time';
@@ -113,6 +114,9 @@ export async function syncWidgetSnapshot(place: Place, language: Lang, basis: Da
   const snapshot = buildWidgetSnapshot(place, language, basis);
   try {
     await AsyncStorage.setItem(WIDGET_SNAPSHOT_KEY, JSON.stringify(snapshot));
+    if (Platform.OS === 'android') {
+      NativeModules.NallaNeramWidget?.refresh?.();
+    }
   } catch {
     // Non-fatal on restricted storage environments.
   }

@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { useTheme } from '../themeContext';
 import { spacing } from '../theme';
-import { exportCalendarEvent, type CalendarEventInput } from '../utils/calendarEvent';
+import { exportCalendarEvent, type CalendarEventInput, type CalendarExportOutcome } from '../utils/calendarEvent';
 import { hapticSuccess, hapticTap } from '../utils/haptics';
 import BottomSheet from './BottomSheet';
 import { AppText, Button } from './ui';
@@ -25,7 +25,7 @@ export default function CalendarEventSheet({ visible, event, timeSummary, dateSu
   const { t } = useTranslation();
   const { colors } = useTheme();
   const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState<'saved' | 'opened' | 'cancelled' | 'error' | null>(null);
+  const [status, setStatus] = useState<CalendarExportOutcome | null>(null);
 
   if (!event) return null;
 
@@ -35,7 +35,7 @@ export default function CalendarEventSheet({ visible, event, timeSummary, dateSu
     const outcome = await exportCalendarEvent(event);
     setBusy(false);
     setStatus(outcome);
-    if (outcome === 'saved') hapticSuccess();
+    if (outcome === 'saved' || outcome === 'downloaded') hapticSuccess();
   };
 
   return (
@@ -73,9 +73,17 @@ export default function CalendarEventSheet({ visible, event, timeSummary, dateSu
         <AppText bold size={12} color={colors.good}>
           {t('common.calendarSaved')}
         </AppText>
+      ) : status === 'downloaded' ? (
+        <AppText bold size={12} color={colors.good}>
+          {t('common.calendarDownloaded')}
+        </AppText>
       ) : status === 'opened' ? (
         <AppText bold size={12} color={colors.ok}>
           {t('common.calendarOpened')}
+        </AppText>
+      ) : status === 'shared' ? (
+        <AppText bold size={12} color={colors.ok}>
+          {t('common.calendarShared')}
         </AppText>
       ) : status === 'cancelled' ? (
         <AppText size={12} color={colors.muted}>
@@ -101,7 +109,7 @@ export default function CalendarEventSheet({ visible, event, timeSummary, dateSu
         </View>
         <View style={styles.flex}>
           <Button
-            title={t('common.calendarExportIcs')}
+            title={Platform.OS === 'web' ? t('common.calendarExportIcs') : t('common.addToCalendar')}
             icon="calendar-plus"
             disabled={busy}
             onPress={() => void handleExport()}

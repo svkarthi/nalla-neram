@@ -57,13 +57,47 @@ export function buildIcsEvent(input: CalendarEventInput, uidSeed = 0): string {
   return lines.join('\r\n') + '\r\n';
 }
 
-export type CalendarExportOutcome = 'saved' | 'opened' | 'cancelled' | 'error';
+export type CalendarExportOutcome = 'saved' | 'downloaded' | 'opened' | 'shared' | 'cancelled' | 'error';
 
 /**
- * Exports an offline `.ics` calendar file using Expo SDK 58's `File` / `Paths` API
- * (no throwing legacy method). Web downloads the `.ics`; native opens the OS share/calendar sheet.
+ * Opens the native calendar editor directly on Android/iOS (zero READ/WRITE_CALENDAR permissions
+ * needed on Android via `Intent.ACTION_INSERT`), falling back to an offline `.ics` file on web
+ * or if the native calendar dialog is unavailable.
  */
 export async function exportCalendarEvent(input: CalendarEventInput): Promise<CalendarExportOutcome> {
+  if (Platform.OS === 'android' || Platform.OS === 'ios') {
+    try {
+      const Calendar = await import('expo-calendar/legacy');
+      const startDate = input.allDayDate
+        ? new Date(Date.UTC(input.allDayDate.y, input.allDayDate.m - 1, input.allDayDate.d))
+        : input.startMs !== undefined
+          ? new Date(input.startMs)
+          : new Date();
+      const endDate = input.allDayDate
+        ? new Date(Date.UTC(input.allDayDate.y, input.allDayDate.m - 1, input.allDayDate.d + 1))
+        : input.endMs !== undefined
+          ? new Date(input.endMs)
+          : new Date(startDate.getTime() + 60 * 60_000);
+
+      const res = await Calendar.createEventInCalendarAsync({
+        title: input.title,
+        notes: input.description,
+        location: input.location,
+        timeZone: input.timezone,
+        allDay: Boolean(input.allDayDate),
+        startDate,
+        endDate,
+      });
+
+      if (res.action === 'saved') return 'saved';
+      if (res.action === 'canceled' || res.action === 'deleted') return 'cancelled';
+      // On Android, ACTION_INSERT always returns 'done' regardless of save/cancel.
+      return 'opened';
+    } catch {
+      // Fall back to .ics sharing if the native calendar dialog isn't available (e.g. missing app).
+    }
+  }
+
   const ics = buildIcsEvent(input);
   const safeName = `nalla-neram-${input.allDayDate ? fmtDate(input.allDayDate) : Date.now()}.ics`;
 
@@ -78,7 +112,7 @@ export async function exportCalendarEvent(input: CalendarEventInput): Promise<Ca
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      return 'saved';
+      return 'downloaded';
     }
 
     const file = new File(Paths.cache, safeName);
@@ -86,7 +120,7 @@ export async function exportCalendarEvent(input: CalendarEventInput): Promise<Ca
     if (await Sharing.isAvailableAsync()) {
       await Sharing.shareAsync(file.uri, { mimeType: 'text/calendar', dialogTitle: input.title });
       // expo-sharing does not report whether the user saved or dismissed the sheet on Android/iOS.
-      return 'opened';
+      return 'shared';
     }
     return 'error';
   } catch (err) {
