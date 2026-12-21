@@ -1,5 +1,5 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useState } from 'react';
+import { useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -20,6 +20,8 @@ export default function RulebookScreen({ route }: Props = {}) {
   const { colors } = useTheme();
   const bottomInset = useBottomInset();
   const initialSection = route?.params?.section;
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const scrolledRef = useRef(false);
   const [openIds, setOpenIds] = useState<string[]>(() =>
     initialSection && RULEBOOK_SECTIONS.some((s) => s.id === initialSection)
       ? [initialSection]
@@ -39,7 +41,7 @@ export default function RulebookScreen({ route }: Props = {}) {
   };
 
   return (
-    <ScrollView contentContainerStyle={[styles.container, { backgroundColor: colors.bg, paddingBottom: bottomInset }]}>
+    <ScrollView ref={scrollRef} contentContainerStyle={[styles.container, { backgroundColor: colors.bg, paddingBottom: bottomInset }]}>
       <Card variant="tinted" style={styles.introCard}>
         <View style={styles.introHeader}>
           <IconBadge icon="book-open-variant" color={colors.primary} bg={colors.primaryBg} size={40} />
@@ -64,7 +66,17 @@ export default function RulebookScreen({ route }: Props = {}) {
       {RULEBOOK_SECTIONS.map((section) => {
         const isOpen = openIds.includes(section.id);
         return (
-          <Card key={section.id} style={styles.sectionCard}>
+          <View
+            key={section.id}
+            onLayout={(e) => {
+              if (initialSection === section.id && !scrolledRef.current) {
+                scrolledRef.current = true;
+                const y = e.nativeEvent.layout.y;
+                setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, y - 12), animated: true }), 80);
+              }
+            }}
+          >
+            <Card style={styles.sectionCard}>
             <Pressable
               accessibilityRole="button"
               accessibilityState={{ expanded: isOpen }}
@@ -109,7 +121,8 @@ export default function RulebookScreen({ route }: Props = {}) {
                 </View>
               </View>
             ) : null}
-          </Card>
+            </Card>
+          </View>
         );
       })}
     </ScrollView>

@@ -21,6 +21,8 @@ export type FestivalTimingCard = {
   heading: Bilingual;
   tip: Bilingual;
   slots: FestivalRitualSlot[];
+  /** When an annual festival has two consecutive qualifying dates, lists both dates for direct navigation. */
+  alternateDates?: CivilDate[];
 };
 
 export type UpcomingFestivalTiming = {
@@ -532,13 +534,66 @@ function buildCardFor(id: SpecialId, day: NallaNeramDay): FestivalTimingCard | n
   }
 }
 
+function mergeDualVinayagarCards(
+  firstDate: CivilDate,
+  firstCard: FestivalTimingCard,
+  secondDate: CivilDate,
+  secondCard: FestivalTimingCard,
+): FestivalTimingCard {
+  const fmtDay = (d: CivilDate) => `${d.d} ${GREGORIAN_MONTHS[d.m - 1].en}`;
+  const fmtDayTa = (d: CivilDate) => `${d.d} ${GREGORIAN_MONTHS[d.m - 1].ta}`;
+  const existingSlots = firstCard.slots.map((s) => ({
+    ...s,
+    label: pair(
+      `விருப்பம் 1 (${fmtDayTa(firstDate)}) · ${s.label.ta}`,
+      `Option 1 (${fmtDay(firstDate)}) · ${s.label.en}`,
+    ),
+  }));
+  const addedSlots = secondCard.slots.map((s) => ({
+    ...s,
+    label: pair(
+      `விருப்பம் 2 (${fmtDayTa(secondDate)}) · ${s.label.ta}`,
+      `Option 2 (${fmtDay(secondDate)}) · ${s.label.en}`,
+    ),
+  }));
+  return {
+    ...firstCard,
+    slots: [...existingSlots, ...addedSlots],
+    alternateDates: [firstDate, secondDate],
+    tip: pair(
+      `${fmtDayTa(firstDate)} மற்றும் ${fmtDayTa(secondDate)} ஆகிய இரு அடுத்தடுத்த நாட்களிலும் நண்பகல் சுக்ல சதுர்த்தி பொருந்துகிறது. உங்கள் குடும்பம் / உள்ளூர் திருக்கணிதக் கோவில் மரபுப்படி ஒன்றைத் தேர்வு செய்யவும்.`,
+      `Both ${fmtDay(firstDate)} and ${fmtDay(secondDate)} have a midday Shukla Chaturthi overlap. Families follow their local Thirukanitha convention or temple observance date.`,
+    ),
+  };
+}
+
 /** Returns festival ritual timing cards for any major Tamil festivals falling on `day`. */
-export function festivalTimingsForDay(day: NallaNeramDay): FestivalTimingCard[] {
+export function festivalTimingsForDay(day: NallaNeramDay, includeAdjacent = true): FestivalTimingCard[] {
   const cards: FestivalTimingCard[] = [];
   for (const s of day.specials) {
     if (!RITUAL_SET.has(s.id)) continue;
-    const card = buildCardFor(s.id, day);
-    if (card && card.slots.length > 0) cards.push(card);
+    let card = buildCardFor(s.id, day);
+    if (!card || card.slots.length === 0) continue;
+    if (includeAdjacent && card.id === 'vinayakaChaturthi') {
+      const prevDate = addDays(day.panchang.date, -1);
+      const nextDate = addDays(day.panchang.date, 1);
+      const prevDay = nallaNeramDay(prevDate, day.panchang.place, day.basis);
+      const prevCard = prevDay.specials.some((sp) => sp.id === 'vinayakaChaturthi')
+        ? buildCardFor('vinayakaChaturthi', prevDay)
+        : null;
+      if (prevCard && prevCard.slots.length > 0) {
+        card = mergeDualVinayagarCards(prevDate, prevCard, day.panchang.date, card);
+      } else {
+        const nextDay = nallaNeramDay(nextDate, day.panchang.place, day.basis);
+        const nextCard = nextDay.specials.some((sp) => sp.id === 'vinayakaChaturthi')
+          ? buildCardFor('vinayakaChaturthi', nextDay)
+          : null;
+        if (nextCard && nextCard.slots.length > 0) {
+          card = mergeDualVinayagarCards(day.panchang.date, card, nextDate, nextCard);
+        }
+      }
+    }
+    cards.push(card);
   }
   return cards;
 }
@@ -560,40 +615,16 @@ export function upcomingFestivalTimings(
     const hits = specialDays(summary).filter((s) => RITUAL_SET.has(s.id));
     if (hits.length > 0) {
       const full = nallaNeramDay(cur, place, basis);
-      for (const card of festivalTimingsForDay(full)) {
+      for (const card of festivalTimingsForDay(full, false)) {
         const prev = out[out.length - 1];
-        // Option A: Group consecutive annual Vinayagar Chaturthi midday overlaps under one annual festival card
-        // so users never see two unexplained annual entries (e.g. Sydney 14/15 Sep 2026, Chennai 28/29 Aug 2033).
+        // Option A: Group consecutive annual Vinayagar Chaturthi midday overlaps under one annual festival card.
         if (
           card.id === 'vinayakaChaturthi' &&
           prev &&
           prev.card.id === 'vinayakaChaturthi' &&
           daysBetween(prev.date, cur) === 1
         ) {
-          const fmtDay = (d: CivilDate) => `${d.d} ${GREGORIAN_MONTHS[d.m - 1].en}`;
-          const fmtDayTa = (d: CivilDate) => `${d.d} ${GREGORIAN_MONTHS[d.m - 1].ta}`;
-          const existingSlots = prev.card.slots.map((s) => ({
-            ...s,
-            label: pair(
-              `விருப்பம் 1 (${fmtDayTa(prev.date)}) · ${s.label.ta}`,
-              `Option 1 (${fmtDay(prev.date)}) · ${s.label.en}`,
-            ),
-          }));
-          const addedSlots = card.slots.map((s) => ({
-            ...s,
-            label: pair(
-              `விருப்பம் 2 (${fmtDayTa(cur)}) · ${s.label.ta}`,
-              `Option 2 (${fmtDay(cur)}) · ${s.label.en}`,
-            ),
-          }));
-          prev.card = {
-            ...prev.card,
-            slots: [...existingSlots, ...addedSlots],
-            tip: pair(
-              `${fmtDayTa(prev.date)} மற்றும் ${fmtDayTa(cur)} ஆகிய இரு அடுத்தடுத்த நாட்களிலும் நண்பகல் சுக்ல சதுர்த்தி பொருந்துகிறது. உங்கள் குடும்பம் / உள்ளூர் திருக்கணிதக் கோவில் மரபுப்படி ஒன்றைத் தேர்வு செய்யவும்.`,
-              `Both ${fmtDay(prev.date)} and ${fmtDay(cur)} have a midday Shukla Chaturthi overlap. Families follow their local Thirukanitha convention or temple observance date.`,
-            ),
-          };
+          prev.card = mergeDualVinayagarCards(prev.date, prev.card, cur, card);
           continue;
         }
         out.push({

@@ -1,6 +1,6 @@
 import { dayPanchang, pakshaOf, type DayPanchang, type Paksha, type Span } from './panchang';
 import type { Place } from './sunrise';
-import { addDays, daysInMonth, weekdayOf, type CivilDate } from './time';
+import { addDays, daysBetween, daysInMonth, localInstant, toLocal, weekdayOf, type CivilDate } from './time';
 
 export type TamilSolarDate = DayPanchang['tamil'];
 
@@ -30,6 +30,7 @@ const SAME_INTERVAL_TOLERANCE_MS = 2 * 60_000;
 
 function mergeOverlappingMatches(
   raw: { date: CivilDate; weekday: number; tamil: TamilSolarDate; window: Span; startMs: number | null; sunriseMs: number; nextSunriseMs: number }[],
+  place: Place,
 ): AnniversaryMatch[] {
   const groups: typeof raw[] = [];
   for (const item of raw) {
@@ -44,7 +45,8 @@ function mergeOverlappingMatches(
       (acc, g) => (g.startMs !== null && (acc === null || g.startMs < acc) ? g.startMs : acc),
       null,
     );
-    const best = group.reduce((winner, cur) => {
+    const endMs = group[0].window.end.getTime();
+    const bestSunrise = group.reduce((winner, cur) => {
       const overlap = (g: (typeof group)[number]) => {
         const s = Math.max(g.sunriseMs, startMs ?? g.sunriseMs);
         const e = Math.min(g.nextSunriseMs, g.window.end.getTime());
@@ -52,11 +54,39 @@ function mergeOverlappingMatches(
       };
       return overlap(cur) > overlap(winner) ? cur : winner;
     }, group[0]);
+
+    // Pick the civil date inside [startCivilDate, endCivilDate] with the longest overlap
+    // so the displayed date is never earlier than the actual interval start.
+    let displayDate = bestSunrise.date;
+    let displayWeekday = bestSunrise.weekday;
+    let displayTamil = bestSunrise.tamil;
+    if (startMs !== null) {
+      const startCivil = toLocal(new Date(startMs), place).date;
+      const endCivil = toLocal(new Date(endMs), place).date;
+      const spanDays = Math.max(0, Math.min(5, daysBetween(startCivil, endCivil)));
+      let bestOverlap = -1;
+      for (let i = 0; i <= spanDays; i++) {
+        const d = addDays(startCivil, i);
+        const dStart = localInstant(d, 0, place).getTime();
+        const dEnd = localInstant(addDays(d, 1), 0, place).getTime();
+        const ov = Math.max(0, Math.min(dEnd, endMs) - Math.max(dStart, startMs));
+        if (ov > bestOverlap) {
+          bestOverlap = ov;
+          displayDate = d;
+          displayWeekday = weekdayOf(d);
+        }
+      }
+      const matchForCivil = group.find(
+        (g) => g.date.y === displayDate.y && g.date.m === displayDate.m && g.date.d === displayDate.d,
+      );
+      displayTamil = matchForCivil ? matchForCivil.tamil : bestSunrise.tamil;
+    }
+
     return {
-      date: best.date,
-      weekday: best.weekday,
-      tamil: best.tamil,
-      window: best.window,
+      date: displayDate,
+      weekday: displayWeekday,
+      tamil: displayTamil,
+      window: bestSunrise.window,
       startMs,
       overlappingDates: group.map((g) => g.date),
     };
@@ -66,14 +96,16 @@ function mergeOverlappingMatches(
 function findSpanStart(spans: Span[], targetIdx: number, date: CivilDate, place: Place, kind: 'nakshatra' | 'tithi'): number | null {
   const hitPos = spans.findIndex((s) => s.index === targetIdx);
   if (hitPos > 0) return spans[hitPos - 1].end.getTime();
-  // Otherwise look back at the preceding sunrise day to get the exact transition start.
-  const prev = dayPanchang(addDays(date, -1), place);
-  const prevSpans = kind === 'nakshatra' ? prev.nakshatra : prev.tithi;
   const hitEnd = spans[hitPos]?.end.getTime() ?? 0;
-  for (let i = prevSpans.length - 1; i >= 0; i--) {
-    const s = prevSpans[i];
-    if (s.index !== targetIdx && s.end.getTime() < hitEnd) {
-      return s.end.getTime();
+  // Walk back up to 3 sunrise days to handle long (>24h) nakshatras or tithis cleanly.
+  for (let back = 1; back <= 3; back++) {
+    const prev = dayPanchang(addDays(date, -back), place);
+    const prevSpans = kind === 'nakshatra' ? prev.nakshatra : prev.tithi;
+    for (let i = prevSpans.length - 1; i >= 0; i--) {
+      const s = prevSpans[i];
+      if (s.index !== targetIdx && s.end.getTime() < hitEnd) {
+        return s.end.getTime();
+      }
     }
   }
   return null;
@@ -159,7 +191,7 @@ export function findStarAnniversaries(
       });
     }
   }
-  return mergeOverlappingMatches(raw);
+  return mergeOverlappingMatches(raw, place);
 }
 
 /**
@@ -191,5 +223,5 @@ export function findThithiAnniversaries(
       });
     }
   }
-  return mergeOverlappingMatches(raw);
+  return mergeOverlappingMatches(raw, place);
 }

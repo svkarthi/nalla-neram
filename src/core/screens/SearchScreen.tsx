@@ -180,28 +180,79 @@ export default function SearchScreen() {
       {dateHits.length > 0 ? (
         <Card style={styles.gap}>
           <SectionHeader icon="lamp" title={t('search.dates')} />
-          {dateHits.map((item) => (
-            <Pressable
-              key={`${item.card.id}-${item.date.y}-${item.date.m}-${item.date.d}`}
-              accessibilityRole="button"
-              onPress={() => {
-                hapticTap();
-                navigation.navigate('NallaNeram', { date: item.date });
-              }}
-              style={[styles.hitRow, { borderTopColor: colors.border }]}
-            >
-              <IconBadge icon="calendar-star" size={36} />
-              <View style={styles.flex}>
-                <AppText bold size={14} color={colors.primaryDark}>
-                  {tr(SPECIAL_DAYS[item.card.id])}
-                </AppText>
-                <AppText size={11} color={colors.muted}>
-                  {item.date.d} {tr(GREGORIAN_MONTHS[item.date.m - 1])} {item.date.y} · {tr(place.name)}
-                </AppText>
-              </View>
-              <MaterialCommunityIcons name="chevron-right" size={18} color={colors.muted} />
-            </Pressable>
-          ))}
+          {dateHits.map((item) => {
+            const options = item.card.alternateDates && item.card.alternateDates.length > 1
+              ? item.card.alternateDates
+              : null;
+            if (options) {
+              return (
+                <View
+                  key={`${item.card.id}-${item.date.y}-${item.date.m}-${item.date.d}`}
+                  style={[styles.hitRow, { borderTopColor: colors.border, flexDirection: 'column', alignItems: 'stretch', gap: 8 }]}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <IconBadge icon="calendar-star" size={36} />
+                    <View style={styles.flex}>
+                      <AppText bold size={14} color={colors.primaryDark}>
+                        {tr(SPECIAL_DAYS[item.card.id])}
+                      </AppText>
+                      <AppText size={11} color={colors.muted}>
+                        {options.map((d) => `${d.d} ${tr(GREGORIAN_MONTHS[d.m - 1])} ${d.y}`).join(' / ')} · {tr(place.name)}
+                      </AppText>
+                    </View>
+                  </View>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingLeft: 46 }}>
+                    {options.map((optDate, idx) => (
+                      <Pressable
+                        key={`${optDate.y}-${optDate.m}-${optDate.d}`}
+                        accessibilityRole="button"
+                        onPress={() => {
+                          hapticTap();
+                          navigation.navigate('NallaNeram', { date: optDate });
+                        }}
+                        style={({ pressed }) => ({
+                          minHeight: 44,
+                          justifyContent: 'center',
+                          paddingHorizontal: 14,
+                          borderRadius: 999,
+                          borderWidth: 1,
+                          borderColor: colors.primary,
+                          backgroundColor: colors.primaryBg,
+                          opacity: pressed ? 0.72 : 1,
+                        })}
+                      >
+                        <AppText size={12} bold color={colors.primaryDark}>
+                          {`#${idx + 1} · ${optDate.d} ${tr(GREGORIAN_MONTHS[optDate.m - 1])}`}
+                        </AppText>
+                      </Pressable>
+                    ))}
+                  </View>
+                </View>
+              );
+            }
+            return (
+              <Pressable
+                key={`${item.card.id}-${item.date.y}-${item.date.m}-${item.date.d}`}
+                accessibilityRole="button"
+                onPress={() => {
+                  hapticTap();
+                  navigation.navigate('NallaNeram', { date: item.date });
+                }}
+                style={[styles.hitRow, { borderTopColor: colors.border }]}
+              >
+                <IconBadge icon="calendar-star" size={36} />
+                <View style={styles.flex}>
+                  <AppText bold size={14} color={colors.primaryDark}>
+                    {tr(SPECIAL_DAYS[item.card.id])}
+                  </AppText>
+                  <AppText size={11} color={colors.muted}>
+                    {item.date.d} {tr(GREGORIAN_MONTHS[item.date.m - 1])} {item.date.y} · {tr(place.name)}
+                  </AppText>
+                </View>
+                <MaterialCommunityIcons name="chevron-right" size={18} color={colors.muted} />
+              </Pressable>
+            );
+          })}
         </Card>
       ) : null}
 

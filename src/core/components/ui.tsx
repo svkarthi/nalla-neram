@@ -235,7 +235,9 @@ type ChipProps = {
 };
 
 export function Chip({ label, color, variant = 'soft', style, textStyle }: ChipProps) {
+  const { colors } = useTheme();
   const solid = variant === 'solid';
+  const solidFg = color === colors.primary ? colors.onPrimary : '#fff';
   return (
     <View
       style={[
@@ -244,7 +246,7 @@ export function Chip({ label, color, variant = 'soft', style, textStyle }: ChipP
         style,
       ]}
     >
-      <AppText size={12} bold color={solid ? '#fff' : color} style={textStyle}>
+      <AppText size={12} bold color={solid ? solidFg : color} style={textStyle}>
         {label}
       </AppText>
     </View>

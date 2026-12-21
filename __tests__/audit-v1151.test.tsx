@@ -11,9 +11,10 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
 }));
 
 import '../src/core/i18n';
+import * as panchangMod from '../src/core/astro/panchang';
 import { findStarAnniversaries, findThithiAnniversaries } from '../src/core/astro/anniversary';
 import { placeById } from '../src/core/astro/places';
-import { localInstant } from '../src/core/astro/time';
+import { localInstant, toLocal } from '../src/core/astro/time';
 import { placeMatchesQuery } from '../src/core/components/PlacePicker';
 import SaveForSheet from '../src/core/components/SaveForSheet';
 import profileReducer, {
@@ -24,7 +25,7 @@ import profileReducer, {
 } from '../src/core/store/profileSlice';
 import settingsReducer from '../src/core/store/settingsSlice';
 import { darkPalette, lightPalette } from '../src/core/theme';
-import { upcomingFestivalTimings } from '../src/features/nalla-neram/festivalTimings';
+import { festivalTimingsForDay, upcomingFestivalTimings } from '../src/features/nalla-neram/festivalTimings';
 import { nallaNeramDay, statusAt } from '../src/features/nalla-neram/logic';
 
 const makeStore = () =>
@@ -97,9 +98,84 @@ describe('FINAL_RELEASE_AUDIT v1.15.1 regressions', () => {
       .filter((u) => u.card.id === 'vinayakaChaturthi');
     expect(chennai2033).toHaveLength(1);
     expect(chennai2033[0].card.slots).toHaveLength(2);
-    expect(chennai2033[0].card.tip.en).toContain('28 Aug');
-    expect(chennai2033[0].card.tip.en).toContain('29 Aug');
+    expect(chennai2033[0].card.alternateDates).toEqual([
+      { y: 2033, m: 8, d: 28 },
+      { y: 2033, m: 8, d: 29 },
+    ]);
+    // Both days open the same dual-option card directly in NallaNeramScreen.
+    const day1 = festivalTimingsForDay(nallaNeramDay({ y: 2026, m: 9, d: 14 }, placeById('sydney'), 'sun'))
+      .find((c) => c.id === 'vinayakaChaturthi');
+    const day2 = festivalTimingsForDay(nallaNeramDay({ y: 2026, m: 9, d: 15 }, placeById('sydney'), 'sun'))
+      .find((c) => c.id === 'vinayakaChaturthi');
+    expect(day1?.slots).toHaveLength(2);
+    expect(day2?.slots).toHaveLength(2);
+    expect(day1?.alternateDates).toEqual([
+      { y: 2026, m: 9, d: 14 },
+      { y: 2026, m: 9, d: 15 },
+    ]);
+    expect(day2?.alternateDates).toEqual(day1?.alternateDates);
   });
+
+  it('#2 exhaustive sweep: every 2026 star & thithi match has startMs and displayed date inside [startCivil, endCivil]', () => {
+    const realDayPanchang = panchangMod.dayPanchang;
+    const cache = new Map<string, ReturnType<typeof realDayPanchang>>();
+    const spy = jest.spyOn(panchangMod, 'dayPanchang').mockImplementation((date, place) => {
+      const k = `${place.id}|${date.y}-${date.m}-${date.d}`;
+      let val = cache.get(k);
+      if (!val) {
+        val = realDayPanchang(date, place);
+        cache.set(k, val);
+      }
+      return val;
+    });
+    const cities = [placeById('chennai'), placeById('london'), placeById('sydney')];
+    let checked = 0;
+    let missingStart = 0;
+    let outsideRange = 0;
+    try {
+      for (const city of cities) {
+        for (let m = 0; m < 12; m++) {
+          for (let n = 0; n < 27; n++) {
+            for (const hit of findStarAnniversaries(2026, m, n, city)) {
+              checked++;
+              if (hit.startMs === null) {
+                missingStart++;
+              } else {
+                const s = toLocal(new Date(hit.startMs), city).date;
+                const e = toLocal(hit.window.end, city).date;
+                const dNum = hit.date.y * 10000 + hit.date.m * 100 + hit.date.d;
+                const sNum = s.y * 10000 + s.m * 100 + s.d;
+                const eNum = e.y * 10000 + e.m * 100 + e.d;
+                if (dNum < sNum || dNum > eNum) outsideRange++;
+              }
+            }
+          }
+          for (const paksha of ['shukla', 'krishna'] as const) {
+            for (let ti = 1; ti <= 15; ti++) {
+              for (const hit of findThithiAnniversaries(2026, m, paksha, ti, city)) {
+                checked++;
+                if (hit.startMs === null) {
+                  missingStart++;
+                } else {
+                  const s = toLocal(new Date(hit.startMs), city).date;
+                  const e = toLocal(hit.window.end, city).date;
+                  const dNum = hit.date.y * 10000 + hit.date.m * 100 + hit.date.d;
+                  const sNum = s.y * 10000 + s.m * 100 + s.d;
+                  const eNum = e.y * 10000 + e.m * 100 + e.d;
+                  if (dNum < sNum || dNum > eNum) outsideRange++;
+                }
+              }
+            }
+          }
+        }
+      }
+    } finally {
+      spy.mockRestore();
+    }
+    expect(checked).toBeGreaterThan(2000);
+    expect(missingStart).toBe(0);
+    expect(outsideRange).toBe(0);
+  }, 60_000);
 
   it('#4: resets SaveForSheet conflict state cleanly after Cancel and reopening for a compatible Rashi', async () => {
     const store = makeStore();
