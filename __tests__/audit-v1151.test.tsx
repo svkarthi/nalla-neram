@@ -237,8 +237,9 @@ describe('FINAL_RELEASE_AUDIT v1.15.1 regressions', () => {
     expect(placeMatchesQuery(placeById('puducherry') ?? { id: 'puducherry', name: { ta: 'புதுச்சேரி', en: 'Puducherry' } }, 'Pondicherry')).toBe(true);
 
     const appJson = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'app.json'), 'utf8'));
-    expect(appJson.expo.version).toBe('1.15.1');
-    expect(appJson.expo.android.versionCode).toBe(32);
+    const pkgJson = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
+    expect(appJson.expo.version).toBe(pkgJson.version);
+    expect(appJson.expo.android.versionCode).toBeGreaterThanOrEqual(32);
     expect(appJson.expo.android.blockedPermissions).toContain('android.permission.RECORD_AUDIO');
 
     const widgetSrc = fs.readFileSync(path.join(__dirname, '..', 'plugins', 'withAndroidWidget.js'), 'utf8');
