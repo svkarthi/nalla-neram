@@ -532,6 +532,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 5,
     minHeight: 44,
+    maxWidth: '100%',
+    flexShrink: 1,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 999,

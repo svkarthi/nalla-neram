@@ -112,6 +112,18 @@ describe('Tamil Date & Star/Thithi Anniversary Finder', () => {
     expect(amavasai.every((m) => m.tamil.month === 5 && m.window.index === 29)).toBe(true);
   });
 
+  it('identifies example Thithi inputs even with a saved star and a chosen Tamil month', async () => {
+    const store = makeStore();
+    store.dispatch(setBirthNakshatra(0));
+    await render(<Provider store={store}><TamilDateFinderScreen /></Provider>);
+    await fireEvent.press(screen.getByText('ஆடி'));
+    expect(screen.queryByText(/எடுத்துக்காட்டுத் தேர்வுகள்/)).toBeNull();
+    await fireEvent.press(screen.getByText('திதி நாள்'));
+    expect(screen.getByText(/எடுத்துக்காட்டுத் தேர்வுகள்.*ஏகாதசி/)).toBeTruthy();
+    await fireEvent.press(screen.getByText('சப்தமி'));
+    expect(screen.queryByText(/எடுத்துக்காட்டுத் தேர்வுகள்/)).toBeNull();
+  });
+
   it('renders TamilDateFinderScreen and switches across Star, Thithi, and Converter tabs', async () => {
     const store = makeStore();
     await render(

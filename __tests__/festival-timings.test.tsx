@@ -82,6 +82,20 @@ describe('Festival Auspicious Ritual Timings — Thirukanitha rules', () => {
     expect(formatted).toContain('மறுநாள், 5 செப்டம்பர்');
   });
 
+  it.each([
+    ['sydney', { y: 2026, m: 9, d: 14 }, '14 Sep'],
+    ['chennai', { y: 2033, m: 8, d: 28 }, '28 Aug'],
+  ] as const)('formats both Vinayagar dates relative to the selected day in %s', (city, first, firstLabel) => {
+    const place = placeById(city);
+    const second = addDays(first, 1);
+    const card = festivalTimingsForDay(nallaNeramDay(second, place)).find((c) => c.id === 'vinayakaChaturthi')!;
+    const earlier = formatFestivalRange(card.slots[0].window, second, place, (b) => b.en, 'next day');
+    expect(earlier).toContain(firstLabel);
+    expect(earlier).not.toContain('next day');
+    expect(formatFestivalRange(card.slots[0].window, second, place, trTa, 'மறுநாள்')).not.toContain('மறுநாள்');
+    expect(formatFestivalRange(card.slots[1].window, first, place, trTa, 'மறுநாள்')).toContain('மறுநாள்');
+  });
+
   it('Vinayagar Chaturthi computes Madhyahna ∩ Chaturthi only on annual Aavani Chaturthi, not monthly ones', () => {
     // Annual Vinayagar Chaturthi 2026 (Sep 14) & 2027 (Sep 4 — Chaturthi ends 12:26 PM inside Madhyahna!)
     const g2026 = nallaNeramDay({ y: 2026, m: 9, d: 14 }, CHENNAI);

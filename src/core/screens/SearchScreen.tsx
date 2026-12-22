@@ -137,10 +137,6 @@ export default function SearchScreen() {
         ) : null}
       </View>
 
-      <AppText size={11} color={colors.muted}>
-        {t('search.hint')}
-      </AppText>
-
       {noResults ? (
         <Card>
           <AppText size={14} color={colors.muted} center>

@@ -512,9 +512,6 @@ export default function ManaiyadiScreen({
 
           <Card style={styles.stack}>
             <SectionHeader icon="check-all" title={t('traditional.quickRefTitle')} />
-            <AppText size={12} color={colors.muted}>
-              {t('traditional.quickRefHint')}
-            </AppText>
 
             <View style={[styles.quickPreview, { backgroundColor: colors.surface, borderColor: colors.border }]}>
               <View style={styles.sideHeader}>
@@ -633,9 +630,6 @@ export default function ManaiyadiScreen({
             ) : null}
           </View>
 
-          <AppText size={12} color={colors.muted}>
-            {t('traditional.tableDetailsHint')}
-          </AppText>
           <Card style={styles.tableCard}>
             {filteredRows.map((row, idx) => {
               const vis = statusVisual(row.status, colors);
@@ -686,7 +680,6 @@ export default function ManaiyadiScreen({
       {shareText !== null && (
         <ShareTextSheet
           title={t('traditional.copyTitle')}
-          hint={t('traditional.copyHint')}
           text={shareText}
           onClose={() => setShareText(null)}
         />
@@ -700,7 +693,7 @@ const styles = StyleSheet.create({
   stack: { gap: spacing.sm },
   row: { flexDirection: 'row', gap: spacing.sm },
   flex: { flex: 1, gap: 2 },
-  sideHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  sideHeader: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   nearbyRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs },
   input: {

@@ -16,6 +16,8 @@ const en: Translation = {
   paksha: 'Paksha',
   thithi: 'Thithi',
   gregorianDate: 'English date',
+  exampleInputs: 'Example selections · {{examples}}',
+  multipleMatches: '{{total}} separate occurrences in {{year}}.',
   resultsTitle: 'Matching dates in {{year}}',
   noMatches: 'No matching date in this year. Try the next year.',
   window: 'Until {{range}}',
@@ -24,7 +26,7 @@ const en: Translation = {
   nakshatraLabel: 'Nakshatra',
   daysAway: 'in {{days}} days',
   tomorrow: 'Tomorrow',
-  note: 'Computed using Thirukanitha ephemeris for the selected city. Some family traditions follow sunrise-only tithi/nakshatra, which can differ by one day.',
+  note: 'Thirukanitha calculations use the selected city. Each interval is listed on the local date it covers longest. Traditions based on sunrise may differ by one day.',
 };
 
 export default en;

@@ -8,7 +8,7 @@ import { AppText, Button } from './ui';
 
 type Props = {
   title: string;
-  hint: string;
+  hint?: string;
   text: string;
   onClose: () => void;
 };
@@ -20,7 +20,7 @@ export default function ShareTextSheet({ title, hint, text, onClose }: Props) {
   return (
     <BottomSheet visible title={title} onClose={onClose}>
       <ScrollView contentContainerStyle={styles.content}>
-        <AppText size={13} color={colors.muted}>{hint}</AppText>
+        {hint ? <AppText size={13} color={colors.muted}>{hint}</AppText> : null}
         <AppText selectable>{text}</AppText>
       </ScrollView>
       <Button title={t('common.close')} variant="outline" onPress={onClose} />

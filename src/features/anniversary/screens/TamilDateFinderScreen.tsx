@@ -23,7 +23,7 @@ import { useNow } from '@core/hooks/useNow';
 import { usePlace } from '@core/hooks/usePlace';
 import { useAppSelector } from '@core/store/hooks';
 import { useTheme } from '@core/themeContext';
-import { colors as defaultColors, spacing } from '@core/theme';
+import { spacing } from '@core/theme';
 import { hapticTap } from '@core/utils/haptics';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
@@ -34,7 +34,14 @@ type Mode = 'star' | 'thithi' | 'convert';
 export default function TamilDateFinderScreen() {
   const { t } = useTranslation('anniversary');
   const { tr, lang } = useLang();
-  const { colors } = useTheme();
+  const { colors, touchMin } = useTheme();
+  const choiceStyle = { minHeight: touchMin, minWidth: touchMin, justifyContent: 'center' } as const;
+  const cellStyle = (active: boolean) => ({
+    minHeight: touchMin,
+    minWidth: touchMin,
+    borderColor: active ? colors.primary : colors.border,
+    backgroundColor: active ? colors.primary : colors.surface,
+  });
   const place = usePlace();
   const now = useNow(3_600_000);
   const bottomInset = useBottomInset();
@@ -48,7 +55,16 @@ export default function TamilDateFinderScreen() {
   const [paksha, setPaksha] = useState<Paksha>('shukla');
   const [tithiNum, setTithiNum] = useState(11); // Ekadashi default
   const [convertDate, setConvertDate] = useState<CivilDate>(today);
-  const [touched, setTouched] = useState(false);
+  const [monthChosen, setMonthChosen] = useState(false);
+  const [starChosen, setStarChosen] = useState(savedStar != null);
+  const [thithiChosen, setThithiChosen] = useState(false);
+
+  const examples = [
+    !monthChosen && tr(TAMIL_MONTHS[tamilMonth]),
+    mode === 'star' && !starChosen && tr(NAKSHATRAS[nakshatra]),
+    mode === 'thithi' && !thithiChosen &&
+      `${tr(PAKSHA[paksha])} ${tr(tithiName((paksha === 'shukla' ? 0 : 15) + tithiNum - 1))}`,
+  ].filter(Boolean).join(' · ');
 
   const starMatches = useMemo(
     () => (mode === 'star' ? findStarAnniversaries(year, tamilMonth, nakshatra, place) : []),
@@ -125,11 +141,9 @@ export default function TamilDateFinderScreen() {
       <AppText size={13} color={colors.muted}>
         {t('subtitle')}
       </AppText>
-      {mode !== 'convert' && savedStar === null && !touched ? (
-        <AppText size={11} color={colors.muted}>
-          {lang === 'ta'
-            ? 'குறிப்பு: சுயவிவர நட்சத்திரம் இல்லாததால் உதாரணத் தேர்வு (ஆவணி / ரோகிணி / சுக்ல ஏகாதசி) காட்டப்படுகிறது.'
-            : 'Note: Showing example defaults (Aavani / Rohini / Shukla Ekadashi) — pick your own inputs below.'}
+      {mode !== 'convert' && examples ? (
+        <AppText size={12} color={colors.muted}>
+          {t('exampleInputs', { examples })}
         </AppText>
       ) : null}
 
@@ -161,11 +175,12 @@ export default function TamilDateFinderScreen() {
                 return (
                   <Pressable
                     key={idx}
+                    style={choiceStyle}
                     accessibilityRole="button"
                     accessibilityState={{ selected: active }}
                     onPress={() => {
                       hapticTap();
-                      setTouched(true);
+                      setMonthChosen(true);
                       setTamilMonth(idx);
                     }}
                   >
@@ -186,10 +201,11 @@ export default function TamilDateFinderScreen() {
                     <Pressable
                       key={idx}
                       accessibilityRole="button"
+                      style={choiceStyle}
                       accessibilityState={{ selected: active }}
                       onPress={() => {
                         hapticTap();
-                        setTouched(true);
+                        setStarChosen(true);
                         setNakshatra(idx);
                       }}
                     >
@@ -205,7 +221,7 @@ export default function TamilDateFinderScreen() {
               <Segmented<Paksha>
                 value={paksha}
                 onChange={(next) => {
-                  setTouched(true);
+                  setThithiChosen(true);
                   setPaksha(next);
                 }}
                 options={[
@@ -224,10 +240,11 @@ export default function TamilDateFinderScreen() {
                     <Pressable
                       key={num}
                       accessibilityRole="button"
+                      style={choiceStyle}
                       accessibilityState={{ selected: active }}
                       onPress={() => {
                         hapticTap();
-                        setTouched(true);
+                        setThithiChosen(true);
                         setTithiNum(num);
                       }}
                     >
@@ -246,9 +263,7 @@ export default function TamilDateFinderScreen() {
           <SectionHeader icon="calendar-check-outline" title={t('resultsTitle', { year })} />
           {matches.length > 1 ? (
             <AppText size={12} color={colors.muted}>
-              {lang === 'ta'
-                ? `${matches.length} தனித்தனி நிகழ்வுகள் பொருந்துகின்றன — ஒரே தமிழ் மாதத்தில் நட்சத்திரம் / திதி இரண்டு தனித்தனி நேரங்களில் வருவதால் இரண்டும் காட்டப்பட்டுள்ளன.`
-                : `${matches.length} separate occurrences match in this Tamil solar month.`}
+              {t('multipleMatches', { total: matches.length, year })}
             </AppText>
           ) : null}
 
@@ -336,9 +351,9 @@ export default function TamilDateFinderScreen() {
                       hapticTap();
                       setConvertDate((p) => ({ ...p, m: mm, d: Math.min(p.d, daysInMonth(p.y, mm)) }));
                     }}
-                    style={[styles.cell, active && styles.cellActive]}
+                    style={[styles.cell, cellStyle(active)]}
                   >
-                    <AppText size={12} bold={active} color={active ? '#fff' : colors.text} center>
+                    <AppText size={12} bold={active} color={active ? colors.onPrimary : colors.text} center>
                       {tr(gm)}
                     </AppText>
                   </Pressable>
@@ -357,9 +372,9 @@ export default function TamilDateFinderScreen() {
                       hapticTap();
                       setConvertDate((p) => ({ ...p, d: dd }));
                     }}
-                    style={[styles.dayCell, active && styles.cellActive]}
+                    style={[styles.dayCell, cellStyle(active)]}
                   >
-                    <AppText size={12} bold={active} color={active ? '#fff' : colors.text} center>
+                    <AppText size={12} bold={active} color={active ? colors.onPrimary : colors.text} center>
                       {dd}
                     </AppText>
                   </Pressable>
@@ -414,7 +429,7 @@ export default function TamilDateFinderScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: spacing.md, gap: spacing.md, backgroundColor: defaultColors.bg },
+  container: { padding: spacing.md, gap: spacing.md },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   gap: { gap: spacing.sm },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
@@ -427,19 +442,15 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: defaultColors.border,
-    backgroundColor: defaultColors.surface,
+    justifyContent: 'center',
   },
   dayGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
   dayCell: {
-    width: 38,
     paddingVertical: 7,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: defaultColors.border,
-    backgroundColor: defaultColors.surface,
+    justifyContent: 'center',
   },
-  cellActive: { backgroundColor: defaultColors.primary, borderColor: defaultColors.primary },
   heroResult: { gap: spacing.sm, alignItems: 'center' },
   heroMetaRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 },
   heroPill: {

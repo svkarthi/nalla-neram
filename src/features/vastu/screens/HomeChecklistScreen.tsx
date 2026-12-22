@@ -253,7 +253,6 @@ export default function HomeChecklistScreen({ route }: Props = {}) {
       {shareText !== null && (
         <ShareTextSheet
           title={t('checklist.copyTitle')}
-          hint={t('checklist.copyHint')}
           text={shareText}
           onClose={() => setShareText(null)}
         />

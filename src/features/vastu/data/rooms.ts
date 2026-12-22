@@ -61,7 +61,7 @@ export const ROOMS: Room[] = [
   },
   {
     id: 'pooja',
-    icon: 'candle',
+    icon: 'oil-lamp',
     short: { ta: 'பூ', en: 'PJ' },
     weight: 2,
     name: { ta: 'பூஜை அறை', en: 'Pooja room' },

@@ -388,10 +388,7 @@ export default function PoruthamScreen({ route }: { route?: RouteProp<RootStackP
       {pickers}
       {clearAction}
       {!result ? (
-        <>
-          <Button title={t('check')} disabled={missingInput} onPress={() => setChecked(true)} />
-          {missingInput ? <AppText size={12} color={colors.muted} center>{t('checkHint')}</AppText> : null}
-        </>
+        <Button title={t('check')} disabled={missingInput} onPress={() => setChecked(true)} />
       ) : (
         <>
           <Card style={[styles.center, { borderColor: verdictColor, borderWidth: 1.5, backgroundColor: verdictColor + '0D' }]}>
@@ -576,7 +573,6 @@ export default function PoruthamScreen({ route }: { route?: RouteProp<RootStackP
       {shareText !== null && (
         <ShareTextSheet
           title={t(shareKind === 'muhurtham' ? 'shareCopyMuhurthamTitle' : 'shareCopyTitle')}
-          hint={t('shareCopyHint')}
           text={shareText}
           onClose={() => setShareText(null)}
         />

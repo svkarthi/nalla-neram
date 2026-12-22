@@ -317,37 +317,37 @@ export default function NallaNeramScreen({ route }: Props = {}) {
                 {tr(card.heading)}
               </AppText>
             </View>
-            <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
-              {card.slots.length === 1 ? (
-                <PillButton
-                  icon="calendar-plus"
-                  compact
-                  label={t('common.addToCalendar', { ns: 'translation' })}
-                  onPress={() => {
-                    const onlySlot = card.slots[0];
-                    const slotStartDate = toLocal(new Date(onlySlot.window.start), place).date;
-                    setCalendarEvent({
-                      event: {
-                        title: `${tr(card.festival)} — ${tr(onlySlot.label)}`,
-                        description: tr(card.tip),
-                        location: tr(place.name),
-                        timezone: place.timeZone ?? 'UTC',
-                        startMs: onlySlot.window.start,
-                        endMs: onlySlot.window.end,
-                      },
-                      dateSummary: `${slotStartDate.d} ${tr(GREGORIAN_MONTHS[slotStartDate.m - 1])} ${slotStartDate.y}`,
-                      timeSummary: formatFestivalRange(onlySlot.window, slotStartDate, place, tr, t('datetime.nextDay', { ns: 'translation' })),
-                    });
-                  }}
-                />
-              ) : null}
+          </View>
+          <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+            {card.slots.length === 1 ? (
               <PillButton
-                icon="share-variant-outline"
+                icon="calendar-plus"
                 compact
-                label={t('common.share', { ns: 'translation' })}
-                onPress={() => void shareFestivalCard(card, date, day.weekday)}
+                label={t('common.addToCalendar', { ns: 'translation' })}
+                onPress={() => {
+                  const onlySlot = card.slots[0];
+                  const slotStartDate = toLocal(new Date(onlySlot.window.start), place).date;
+                  setCalendarEvent({
+                    event: {
+                      title: `${tr(card.festival)} — ${tr(onlySlot.label)}`,
+                      description: tr(card.tip),
+                      location: tr(place.name),
+                      timezone: place.timeZone ?? 'UTC',
+                      startMs: onlySlot.window.start,
+                      endMs: onlySlot.window.end,
+                    },
+                    dateSummary: `${slotStartDate.d} ${tr(GREGORIAN_MONTHS[slotStartDate.m - 1])} ${slotStartDate.y}`,
+                    timeSummary: formatFestivalRange(onlySlot.window, slotStartDate, place, tr, t('datetime.nextDay', { ns: 'translation' })),
+                  });
+                }}
               />
-            </View>
+            ) : null}
+            <PillButton
+              icon="share-variant-outline"
+              compact
+              label={t('common.share', { ns: 'translation' })}
+              onPress={() => void shareFestivalCard(card, date, day.weekday)}
+            />
           </View>
           <View style={styles.slotList}>
             {card.slots.map((s, idx) => {
@@ -609,16 +609,24 @@ export default function NallaNeramScreen({ route }: Props = {}) {
                     </View>
                   ))}
                 </View>
+                {card.alternateDates && (
+                  <AppText size={12} color={colors.muted}>{tr(card.tip)}</AppText>
+                )}
                 <View style={styles.festivalActions}>
-                  <PillButton
-                    icon="calendar-arrow-right"
-                    label={t('festival.openDay')}
-                    onPress={() => {
-                      hapticTap();
-                      setPicked(fDate);
-                      setFestivalsOpen(false);
-                    }}
-                  />
+                  {(card.alternateDates ?? [fDate]).map((option) => (
+                    <PillButton
+                      key={`${option.y}-${option.m}-${option.d}`}
+                      icon="calendar-arrow-right"
+                      label={card.alternateDates
+                        ? `${t('festival.openDay')} · ${option.d} ${tr(GREGORIAN_MONTHS[option.m - 1])}`
+                        : t('festival.openDay')}
+                      onPress={() => {
+                        hapticTap();
+                        setPicked(option);
+                        setFestivalsOpen(false);
+                      }}
+                    />
+                  ))}
                   <PillButton
                     icon="share-variant-outline"
                     label={t('common.share', { ns: 'translation' })}
@@ -634,7 +642,6 @@ export default function NallaNeramScreen({ route }: Props = {}) {
       {shareText !== null && (
         <ShareTextSheet
           title={t('common.share', { ns: 'translation' })}
-          hint={t('festival.copyHint')}
           text={shareText}
           onClose={() => setShareText(null)}
         />

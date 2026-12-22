@@ -178,15 +178,19 @@ export function formatFestivalRange(
   const eLocal = toLocal(new Date(window.end), place);
   const sClock = formatClock(window.start, place);
   const eClock = formatClock(window.end, place);
-  const sNext = !sameDate(sLocal.date, baseDate);
-  const eNext = !sameDate(eLocal.date, baseDate);
-  const fmtDate = (d: CivilDate) => `${d.d} ${tr(GREGORIAN_MONTHS[d.m - 1])}`;
+  const fmtDate = (d: CivilDate) =>
+    `${d.d} ${tr(GREGORIAN_MONTHS[d.m - 1])}${d.y === baseDate.y ? '' : ' ' + d.y}`;
+  const startOffset = daysBetween(baseDate, sLocal.date);
+  const endOffset = daysBetween(baseDate, eLocal.date);
 
-  if (!sNext && !eNext) return `${sClock} – ${eClock}`;
-  if (sNext && eNext) {
-    return `${sClock} – ${eClock} (${nextDayLabel}, ${fmtDate(sLocal.date)})`;
+  if (startOffset === 0 && endOffset === 0) return `${sClock} – ${eClock}`;
+  if (endOffset === 1 && (startOffset === 0 || startOffset === 1)) {
+    return `${sClock} – ${eClock} (${nextDayLabel}, ${fmtDate(eLocal.date)})`;
   }
-  return `${sClock} – ${eClock} (${nextDayLabel}, ${fmtDate(eLocal.date)})`;
+  // Both dates appear on either festival day. Keep earlier slots unambiguous
+  // without describing yesterday as tomorrow in the card or its shared text.
+  if (sameDate(sLocal.date, eLocal.date)) return `${sClock} – ${eClock} (${fmtDate(sLocal.date)})`;
+  return `${fmtDate(sLocal.date)} ${sClock} – ${fmtDate(eLocal.date)} ${eClock}`;
 }
 
 function buildCardFor(id: SpecialId, day: NallaNeramDay): FestivalTimingCard | null {

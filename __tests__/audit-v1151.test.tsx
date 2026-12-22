@@ -12,9 +12,9 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
 
 import '../src/core/i18n';
 import * as panchangMod from '../src/core/astro/panchang';
-import { findStarAnniversaries, findThithiAnniversaries } from '../src/core/astro/anniversary';
+import { findStarAnniversaries, findThithiAnniversaries, lookupTamilDate, type AnniversaryMatch } from '../src/core/astro/anniversary';
 import { placeById } from '../src/core/astro/places';
-import { localInstant, toLocal } from '../src/core/astro/time';
+import { daysBetween, localInstant, toLocal } from '../src/core/astro/time';
 import { placeMatchesQuery } from '../src/core/components/PlacePicker';
 import SaveForSheet from '../src/core/components/SaveForSheet';
 import profileReducer, {
@@ -116,7 +116,23 @@ describe('FINAL_RELEASE_AUDIT v1.15.1 regressions', () => {
     expect(day2?.alternateDates).toEqual(day1?.alternateDates);
   });
 
-  it('#2 exhaustive sweep: every 2026 star & thithi match has startMs and displayed date inside [startCivil, endCivil]', () => {
+  it('assigns a boundary interval to one Tamil month and the correct Gregorian year', () => {
+    const chennai = placeById('chennai');
+    const august = { y: 2026, m: 8, d: 17 };
+    const aadi = findStarAnniversaries(2026, 3, 13, chennai);
+    const aavani = findStarAnniversaries(2026, 4, 13, chennai);
+    expect(aadi.some((hit) => daysBetween(hit.date, august) === 0)).toBe(false);
+    expect(aavani.find((hit) => daysBetween(hit.date, august) === 0)?.tamil).toMatchObject({ month: 4, day: 1 });
+    const saptami = findThithiAnniversaries(2026, 5, 'shukla', 7, chennai);
+    expect(saptami.find((hit) => hit.date.m === 10 && hit.date.d === 17)?.tamil).toMatchObject({ month: 5, day: 31 });
+
+    const london = placeById('london');
+    expect(findThithiAnniversaries(2026, 8, 'krishna', 10, london).every((hit) => hit.date.y === 2026)).toBe(true);
+    expect(findThithiAnniversaries(2027, 8, 'krishna', 10, london).map((hit) => hit.date))
+      .toContainEqual({ y: 2027, m: 1, d: 1 });
+  });
+
+  it('keeps 2026 finder intervals unique, in range and consistent with the Tamil date converter', () => {
     const realDayPanchang = panchangMod.dayPanchang;
     const cache = new Map<string, ReturnType<typeof realDayPanchang>>();
     const spy = jest.spyOn(panchangMod, 'dayPanchang').mockImplementation((date, place) => {
@@ -130,41 +146,30 @@ describe('FINAL_RELEASE_AUDIT v1.15.1 regressions', () => {
     });
     const cities = [placeById('chennai'), placeById('london'), placeById('sydney')];
     let checked = 0;
-    let missingStart = 0;
-    let outsideRange = 0;
     try {
       for (const city of cities) {
+        const seen = new Set<string>();
+        const check = (hit: AnniversaryMatch, month: number, kind: 'star' | 'thithi') => {
+          checked++;
+          expect(hit.startMs).not.toBeNull();
+          const start = toLocal(new Date(hit.startMs!), city).date;
+          const end = toLocal(hit.window.end, city).date;
+          expect(daysBetween(start, hit.date)).toBeGreaterThanOrEqual(0);
+          expect(daysBetween(hit.date, end)).toBeGreaterThanOrEqual(0);
+          expect(hit.date.y).toBe(2026);
+          expect(hit.tamil.month).toBe(month);
+          expect(hit.tamil).toEqual(lookupTamilDate(hit.date, city).tamil);
+          const key = `${kind}-${hit.window.index}-${hit.window.end.getTime()}`;
+          expect(seen.has(key)).toBe(false);
+          seen.add(key);
+        };
         for (let m = 0; m < 12; m++) {
           for (let n = 0; n < 27; n++) {
-            for (const hit of findStarAnniversaries(2026, m, n, city)) {
-              checked++;
-              if (hit.startMs === null) {
-                missingStart++;
-              } else {
-                const s = toLocal(new Date(hit.startMs), city).date;
-                const e = toLocal(hit.window.end, city).date;
-                const dNum = hit.date.y * 10000 + hit.date.m * 100 + hit.date.d;
-                const sNum = s.y * 10000 + s.m * 100 + s.d;
-                const eNum = e.y * 10000 + e.m * 100 + e.d;
-                if (dNum < sNum || dNum > eNum) outsideRange++;
-              }
-            }
+            for (const hit of findStarAnniversaries(2026, m, n, city)) check(hit, m, 'star');
           }
           for (const paksha of ['shukla', 'krishna'] as const) {
             for (let ti = 1; ti <= 15; ti++) {
-              for (const hit of findThithiAnniversaries(2026, m, paksha, ti, city)) {
-                checked++;
-                if (hit.startMs === null) {
-                  missingStart++;
-                } else {
-                  const s = toLocal(new Date(hit.startMs), city).date;
-                  const e = toLocal(hit.window.end, city).date;
-                  const dNum = hit.date.y * 10000 + hit.date.m * 100 + hit.date.d;
-                  const sNum = s.y * 10000 + s.m * 100 + s.d;
-                  const eNum = e.y * 10000 + e.m * 100 + e.d;
-                  if (dNum < sNum || dNum > eNum) outsideRange++;
-                }
-              }
+              for (const hit of findThithiAnniversaries(2026, m, paksha, ti, city)) check(hit, m, 'thithi');
             }
           }
         }
@@ -173,8 +178,6 @@ describe('FINAL_RELEASE_AUDIT v1.15.1 regressions', () => {
       spy.mockRestore();
     }
     expect(checked).toBeGreaterThan(2000);
-    expect(missingStart).toBe(0);
-    expect(outsideRange).toBe(0);
   }, 60_000);
 
   it('#4: resets SaveForSheet conflict state cleanly after Cancel and reopening for a compatible Rashi', async () => {

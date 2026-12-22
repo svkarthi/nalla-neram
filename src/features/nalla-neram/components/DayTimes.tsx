@@ -140,7 +140,7 @@ export default function DayTimes({ day, date, place, compact = false, nowMs = nu
       {day.specials.length > 0 ? (
         <>
           <SectionHeader
-            icon="candle"
+            icon="oil-lamp"
             title={t('special.title')}
             color={colors.primary}
             bg={colors.primaryBg}

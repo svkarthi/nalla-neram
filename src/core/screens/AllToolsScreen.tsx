@@ -33,10 +33,6 @@ export default function AllToolsScreen() {
 
   return (
     <ScrollView contentContainerStyle={[styles.container, { backgroundColor: colors.bg, paddingBottom: bottomInset }]}>
-      <AppText size={13} color={colors.muted}>
-        {t('allTools.hint')}
-      </AppText>
-
       {pinned.length > 0 ? (
         <Card style={styles.gap}>
           <SectionHeader icon="pin-outline" title={t('allTools.pinnedCount', { count: pinned.length })} />

@@ -106,7 +106,7 @@ export default function SettingsScreen() {
         </Card>
       </Pressable>
 
-      {/* N5 & N8: Appearance (Light/Dark/System) + Senior-friendly Mode with live preview */}
+      {/* N5 & N8: Appearance (Light/Dark/System) + Large text mode with live preview */}
       <Card style={styles.gap}>
         <SectionHeader icon="palette-outline" title={t('appearance.title')} />
         <AppText size={12} bold color={colors.muted}>
@@ -122,14 +122,9 @@ export default function SettingsScreen() {
           ]}
         />
         <View style={styles.row}>
-          <View style={styles.flex}>
-            <AppText bold size={14} color={colors.text}>
-              {t('appearance.seniorTitle')}
-            </AppText>
-            <AppText size={12} color={colors.muted}>
-              {t('appearance.seniorHint')}
-            </AppText>
-          </View>
+          <AppText bold size={14} color={colors.text} style={styles.flex}>
+            {t('appearance.seniorTitle')}
+          </AppText>
           <Switch
             accessibilityLabel={t('appearance.seniorTitle')}
             value={seniorMode}

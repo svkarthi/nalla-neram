@@ -230,7 +230,6 @@ export function VastuDaysScreen() {
     {shareText !== null && (
       <ShareTextSheet
         title={t('traditional.copyTitle')}
-        hint={t('traditional.copyHint')}
         text={shareText}
         onClose={() => setShareText(null)}
       />
