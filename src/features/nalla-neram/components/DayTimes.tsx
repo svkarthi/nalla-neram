@@ -311,7 +311,7 @@ export default function DayTimes({ day, date, place, compact = false, nowMs = nu
 
       </ExpandableSection>
 
-      <ExpandableSection title={t('good.muhurtham')} icon="lamp" defaultOpen={false}
+      <ExpandableSection title={t('good.muhurtham')} icon="oil-lamp" defaultOpen={false}
         extra={<InfoNote title={t('good.muhurtham')} text={t('good.muhurthamHint')} />}>
         <Card style={styles.gap}>
           {day.muhurthaWindows.length === 0 ? (

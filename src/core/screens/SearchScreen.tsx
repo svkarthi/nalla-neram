@@ -175,7 +175,7 @@ export default function SearchScreen() {
 
       {dateHits.length > 0 ? (
         <Card style={styles.gap}>
-          <SectionHeader icon="lamp" title={t('search.dates')} />
+          <SectionHeader icon="oil-lamp" title={t('search.dates')} />
           {dateHits.map((item) => {
             const options = item.card.alternateDates && item.card.alternateDates.length > 1
               ? item.card.alternateDates

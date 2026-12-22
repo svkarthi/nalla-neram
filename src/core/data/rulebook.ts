@@ -85,7 +85,7 @@ export const RULEBOOK_SECTIONS: RulebookSection[] = [
   },
   {
     id: 'festivals',
-    icon: 'lamp',
+    icon: 'oil-lamp',
     title: b('திருவிழா உகந்த நேரங்கள் & விரத நாட்கள்', 'Festival Ritual Timings & Viratham Days'),
     summary: b(
       'திதி அடிப்படையிலான திருவிழாக்களுக்கு துல்லியமான திதி–காலச் சேர்க்கையும், இல்ல வழிபாடுகளுக்கு பொதுவான நல்ல நேரமும் தெளிவாகப் பிரித்துக் காட்டப்படுகின்றன.',

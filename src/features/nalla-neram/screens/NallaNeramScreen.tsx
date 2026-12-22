@@ -195,7 +195,7 @@ export default function NallaNeramScreen({ route }: Props = {}) {
       <View style={styles.topBar}>
         <PlacePicker />
         <View style={styles.topActions}>
-          <PillButton icon="lamp" label={t('festival.button')} onPress={() => { hapticTap(); setFestivalsOpen(true); }} />
+          <PillButton icon="oil-lamp" label={t('festival.button')} onPress={() => { hapticTap(); setFestivalsOpen(true); }} />
           <PillButton icon="calendar-search" label={t('date.pickDate')} onPress={openJump} />
           <PillButton
             icon="share-variant-outline"
