@@ -1,9 +1,11 @@
 """Render the Tamil promo from a current Expo web export.
 
 Run with Python, Playwright, Chrome and imageio-ffmpeg:
-    python scripts/render-promo.py /path/to/web-export
+    npm run build:web
+    python scripts/render-promo.py dist
 
-Set PROMO_SOURCE to the earlier reel to supply its soundtrack without Git history.
+Set PROMO_SOURCE to an earlier reel with audible audio to supply its soundtrack
+without Git history.
 """
 import base64
 from functools import partial
@@ -27,14 +29,20 @@ FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
 SCENE_SECONDS = 5
 
 SCENES = [
-    ("நாளைத் திட்டமிடுங்கள்", "நல்ல நாள் மற்றும் விரத நாட்கள்", [
+    ("நல்ல நேரம் · தினசரிப் பஞ்சாங்கம்", "ஊருக்கு ஏற்ற திருக்கணித நேரங்கள்", [
+        ("நல்ல நேரமும் ஹோரையும்", "கௌரி நல்ல நேரம், ராகு காலம், எமகண்டம், குளிகை மற்றும் இப்போதைய ஹோரையைப் பாருங்கள்."),
+        ("திருவிழா பூஜை நேரங்கள்", "பூஜை நேரத்தைத் தேர்ந்தெடுத்து நாள்காட்டியில் சேருங்கள். நாள் மற்றும் நேரத்தைப் பகிருங்கள்."),
+        ("தேடலும் விருப்பக் கருவிகளும்", "திருவிழா நாட்களையும் கருவிகளையும் தேடுங்கள். அடிக்கடி பயன்படுத்தும் கருவிகளை முகப்பில் சேருங்கள்."),
+    ]),
+    ("நாளைத் திட்டமிடுங்கள்", "நல்ல நாள், விரதம் மற்றும் விடுமுறைகள்", [
         ("நல்ல நாளைத் தேடுங்கள்", "நிகழ்ச்சியைத் தேர்ந்தெடுத்து ஏற்ற நாட்களைப் பட்டியலிலும் நாள்காட்டியிலும் பாருங்கள்."),
-        ("விரத நாட்களைப் பாருங்கள்", "பிரதோஷம், பௌர்ணமி, ஏகாதசி போன்ற நாட்களுக்கு நினைவூட்டல் அமைக்கலாம்."),
-        ("காலைச் சுருக்கம்", "உங்களுக்கு ஏற்ற நேரத்தில் நல்ல நேரத்தையும் ராகு காலத்தையும் அறியுங்கள்."),
+        ("விரதம் மற்றும் விடுமுறைகள்", "பிரதோஷம், பௌர்ணமி, ஏகாதசி மற்றும் அரசு, வங்கி விடுமுறைகளைத் தனியாகப் பாருங்கள்."),
+        ("நினைவூட்டல்கள்", "விரத நாட்களுக்கும் உங்களுக்கு ஏற்ற நேரத்தில் காலைச் சுருக்கத்திற்கும் நினைவூட்டல் அமைக்கலாம்."),
     ]),
     ("இராசி பலன்", "சந்திர சஞ்சாரத்தின் அடிப்படையில்", [
         ("பன்னிரண்டு இராசிகள்", "தினசரிப் பலன்களையும் சந்திராஷ்டமத்தையும் பாருங்கள்."),
         ("தனிப்பட்ட வழிகாட்டல்", "உங்கள் இராசி, பிறப்பு நட்சத்திரம் மூலம் சந்திரபலம், தாராபலம் அறியுங்கள்."),
+        ("குடும்பச் சுயவிவரங்கள்", "குடும்ப உறுப்பினர்களைச் சேமித்து ஒரே தட்டில் அவர்களின் இராசி பலன், நல்ல நாள் ஆகியவற்றை மாற்றிப் பாருங்கள்."),
     ]),
     ("ஜன்ம நட்சத்திரம்", "பிறப்பு நட்சத்திரம், பாதம், இராசி", [
         ("பிறப்பு விவரங்கள்", "பிறந்த தேதி, உள்ளூர் நேரம், ஊர் ஆகியவற்றை உள்ளிடுங்கள்."),
@@ -48,13 +56,18 @@ SCENES = [
     ]),
     ("வீட்டு வாஸ்து", "வீடு, மனை, அறைகளுக்கான வழிகாட்டி", [
         ("திசையும் அறை அமைப்பும்", "திசைகாட்டியைப் பயன்படுத்தி அறைகளை வரைபடத்தில் வைத்து அறிக்கையைப் பகிருங்கள்."),
-        ("மனையடி மற்றும் தலைவாசல்", "அறை அளவுகளையும் தலைவாசலுக்கான 32 பகுதிகளையும் பாருங்கள்."),
+        ("முழுமையான மனையடி சாஸ்திரம்", "அறை அளவுகள், அளவுகோல் வழிகாட்டி, விரிவான பலன்கள் மற்றும் தலைவாசலுக்கான 32 பகுதிகளைப் பாருங்கள்."),
         ("மனை மற்றும் வீடு", "மனை வடிவம், வீதி சூலை, வீடு பார்க்கும் சரிபார்ப்புப் பட்டியல் ஆகியவற்றைப் பயன்படுத்துங்கள்."),
     ]),
     ("வாஸ்து நாள் · பூமி பூஜை", "ஊருக்கு ஏற்ற நாள் மற்றும் நேரம்", [
         ("தேதியைத் தேர்ந்தெடுங்கள்", "வரவிருக்கும் நாட்களையோ ஆண்டு முழுவதையோ பாருங்கள்."),
         ("நேரக் கணக்கு", "உள்ளூர் சூரிய உதயம் அல்லது மரபு நேர அட்டவணையைத் தேர்வு செய்யுங்கள்."),
         ("நினைவூட்டல்", "கைபேசியில் ஒரு நாள் முன்பு, ஒரு மணி நேரம் முன்பு அல்லது இரண்டையும் அமைக்கலாம்."),
+    ]),
+    ("நட்சத்திர / திதி நாள்", "தமிழ் நாள் தேடலும் தேதி மாற்றமும்", [
+        ("பிறந்த நட்சத்திர நாள்", "தமிழ் மாதம், நட்சத்திரம் தேர்ந்தெடுத்து ஆண்டில் வரும் பிறந்த நாட்களைக் கண்டறியுங்கள்."),
+        ("திதி நாள்", "பட்சம், திதி அடிப்படையில் ஆண்டின் திதி நாட்களையும் அவை தொடங்கி முடியும் நேரங்களையும் பாருங்கள்."),
+        ("தமிழ் தேதி மாற்றி", "ஆங்கிலத் தேதியைத் தமிழ் வருடம், மாதம், தேதி, திதி, நட்சத்திரம் ஆகியவற்றுடன் அறிந்து பகிருங்கள்."),
     ]),
     ("பதிகங்களும் பாராயணமும்", "தமிழ் வேதத் திரட்டு", [
         ("தேடிப் படியுங்கள்", "தெய்வம், அருளாளர், வேண்டுதல் அடிப்படையில் பதிகங்களைத் தேடுங்கள்."),
@@ -79,12 +92,22 @@ def render_frames(export, work):
     try:
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch(channel="chrome")
-            app = browser.new_page(viewport={"width": 390, "height": 1000}, device_scale_factor=2)
+            app = browser.new_page(viewport={"width": 390, "height": 1250}, device_scale_factor=2,
+                                   locale="ta-IN", timezone_id="Asia/Kolkata")
             app.goto(f"http://127.0.0.1:{server.server_port}/")
-            app.get_by_role("button", name="வாஸ்து", exact=True).wait_for()
+            # Capture the returning-user Home layout and fail on a stale export.
+            app.get_by_text("தவிர்", exact=True).click()
+            app.get_by_text("மொழி & ஊர் தேர்வு", exact=True).wait_for(state="hidden")
+            app.get_by_text("தேடல்", exact=True).wait_for()
+            app.get_by_text("அனைத்துக் கருவிகள்", exact=True).wait_for()
             app.evaluate("document.fonts.ready")
             home = work / "home.png"
-            app.screenshot(path=home, animations="disabled")
+            # Stop after the daily tools so the next row is never cut in half.
+            section = app.get_by_text("மேலும் கருவிகள்", exact=True).bounding_box()
+            height = round(section["y"]) - 8
+            app.screenshot(path=home, animations="disabled",
+                           clip={"x": 0, "y": 0, "width": 390, "height": height})
+            phone_width = min(670, round(1390 * 390 / height) + 26)
 
             frame = browser.new_page(viewport={"width": 1080, "height": 1920})
             font = data_url(next(export.rglob("NotoSansTamil_700Bold*.ttf")), "font/ttf")
@@ -99,7 +122,7 @@ def render_frames(export, work):
                 h1 {{ font-size: 64px; margin: 0; line-height: 1.33; }}
                 p {{ font-size: 37px; line-height: 1.55; margin: 0; }}
                 header p {{ color: #ffda9b; margin: 24px 0 36px; }}
-                .phone {{ display: block; width: 584px; margin: 37px auto 0; border: 13px solid #251315;
+                .phone {{ display: block; width: {phone_width}px; margin: 37px auto 0; border: 13px solid #251315;
                     border-radius: 46px; outline: 3px solid #ca9469; box-shadow: 0 20px 45px #200610a0; }}
                 .cards {{ display: flex; flex-direction: column; justify-content: center; gap: 38px; height: 1250px; }}
                 article {{ border: 2px solid #be7f68; background: #fff1df14; border-radius: 32px; padding: 40px 51px; }}
@@ -123,6 +146,7 @@ def render_frames(export, work):
                                 f'<div class="cards">{cards}</div>')
             contents.append(f'<div class="closing"><img src="{icon}" alt=""><h1>நல்ல நேரம்</h1>'
                             "<p>இலவசம் · விளம்பரமில்லை · இணையமின்றியும் பயன்படுத்தலாம்</p>"
+                            "<p>தமிழ் · ஆங்கிலம் · உங்கள் ஊருக்கு ஏற்ற நேரங்கள்</p>"
                             '<p>இப்போதே பயன்படுத்துங்கள்</p><p class="url">svkarthi.github.io/nalla-neram</p></div>')
             paths = []
             for index, content in enumerate(contents):
@@ -161,9 +185,10 @@ def main(export):
         playlist.write_text("".join(f"file '{clip.name}'\n" for clip in clips))
         result = work / "promo.mp4"
         duration = len(frames) * SCENE_SECONDS
+        # Fade only the clip endpoints; overlapping loop fades silence the whole soundtrack.
         ffmpeg("-f", "concat", "-safe", 0, "-i", playlist, "-stream_loop", -1, "-i", source,
                "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
-               "-af", f"afade=t=out:st=28.2:d=0.3,afade=t=in:st=28.5:d=0.25,afade=t=out:st={duration - 1}:d=1",
+               "-af", f"afade=t=in:st=0:d=0.25,afade=t=out:st={duration - 1}:d=1",
                "-t", duration, "-movflags", "+faststart", result)
         ffmpeg("-i", frames[0], "-frames:v", 1, "-q:v", 2, PUBLIC / "promo-poster.jpg")
         data = result.read_bytes()
