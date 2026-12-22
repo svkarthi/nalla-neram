@@ -1,8 +1,9 @@
-"""Render the Tamil promo from a current Expo web export.
+"""Render the layman-friendly Tamil promo reel from a current Expo web export
+plus the fresh Play Store screenshots in assets/store/.
 
 Run with Python, Playwright, Chrome and imageio-ffmpeg:
     npm run build:web
-    python scripts/render-promo.py dist
+    uv run --with playwright --with imageio-ffmpeg python scripts/render-promo.py dist
 
 Set PROMO_SOURCE to an earlier reel with audible audio to supply its soundtrack
 without Git history.
@@ -23,57 +24,58 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 PUBLIC = ROOT / "public"
+STORE = ROOT / "assets" / "store"
 OUTPUT = PUBLIC / "nalla-neram-promo-reel.mp4"
 SOUNDTRACK_COMMIT = "d9be0eb372c15af1b705b851d4a7ddc9c168662a"
 FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
-SCENE_SECONDS = 5
+SCENE_SECONDS = 6
 
+# Each scene is either:
+#   ("cards", title, subtitle, [(heading, detail), ...])
+#   ("phone", title, subtitle, Path_to_screenshot)
 SCENES = [
-    ("நல்ல நேரம் · தினசரிப் பஞ்சாங்கம்", "ஊருக்கு ஏற்ற திருக்கணித நேரங்கள்", [
-        ("நல்ல நேரமும் ஹோரையும்", "கௌரி நல்ல நேரம், ராகு காலம், எமகண்டம், குளிகை மற்றும் இப்போதைய ஹோரையைப் பாருங்கள்."),
-        ("திருவிழா பூஜை நேரங்கள்", "பூஜை நேரத்தைத் தேர்ந்தெடுத்து நாட்காட்டியில் சேருங்கள். நாள் மற்றும் நேரத்தைப் பகிருங்கள்."),
-        ("தேடலும் விருப்பக் கருவிகளும்", "திருவிழா நாட்களையும் கருவிகளையும் தேடுங்கள். அடிக்கடி பயன்படுத்தும் கருவிகளை முகப்பில் சேருங்கள்."),
+    ("cards", "எப்படிப் பயன்படுத்துவது?", "மூன்று எளிய படிகள் போதும்", [
+        ("1. உங்கள் ஊரைத் தேர்ந்தெடுங்கள்", "தமிழ் அல்லது ஆங்கிலம் தேர்வு செய்து ஊரை அமைத்தால், அந்த ஊரின் நேரப்படி சரியான நேரம் தானாகக் காட்டும்."),
+        ("2. தேவையானதைத் தொடுங்கள்", "நல்ல நேரம், நல்ல நாள், இராசி பலன், வாஸ்து, பதிகம் — எல்லாம் ஒரே முகப்பில். மேலே தேடவும் செய்யலாம்."),
+        ("3. குடும்ப விவரம் (விருப்பப்பட்டால்)", "குடும்பத்தாரின் நட்சத்திரம், இராசி சேர்த்தால் தனித்தனிப் பலன்களும் நினைவூட்டலும் கிடைக்கும். லாகின் தேவையில்லை."),
     ]),
-    ("நாளைத் திட்டமிடுங்கள்", "நல்ல நாள், விரதம் மற்றும் விடுமுறைகள்", [
-        ("நல்ல நாளைத் தேடுங்கள்", "நிகழ்ச்சியைத் தேர்ந்தெடுத்து ஏற்ற நாட்களைப் பட்டியலிலும் நாட்காட்டியிலும் பாருங்கள்."),
-        ("விரதம் மற்றும் விடுமுறைகள்", "பிரதோஷம், பௌர்ணமி, ஏகாதசி மற்றும் அரசு, வங்கி விடுமுறைகளைத் தனியாகப் பாருங்கள்."),
-        ("நினைவூட்டல்கள்", "விரத நாட்களுக்கும் உங்களுக்கு ஏற்ற நேரத்தில் காலைச் சுருக்கத்திற்கும் நினைவூட்டல் அமைக்கலாம்."),
+    ("phone", "இன்றைய நல்ல நேரம்", "காலை / மாலை நல்ல நேரம், ராகு காலம், எமகண்டம் & ஹோரை", STORE / "screenshot-2-nalla-neram.png"),
+    ("cards", "திருவிழா பூஜை நேரங்கள்", "எல்லா முக்கியப் பண்டிகைகளுக்கும் உகந்த நேரம்", [
+        ("பண்டிகை நேரங்கள்", "பொங்கல், தீபாவளி, ஆயுத பூஜை, கார்த்திகை தீபம், விநாயகர் சதுர்த்தி ஆகியவற்றின் பூஜை நேரத்தை உடனே அறியலாம்."),
+        ("நாட்காட்டியில் சேர்க்கலாம்", "ஒரு தட்டில் உங்கள் கைபேசி நாட்காட்டியில் நினைவூட்டலாகச் சேர்த்துக்கொள்ளலாம்."),
+        ("எளிதாகப் பகிரலாம்", "நாள் மற்றும் நேரத்தை WhatsApp அல்லது மற்ற செயலிகளில் குடும்பத்தாருடன் உடனே பகிரலாம்."),
     ]),
-    ("இராசி பலன்", "சந்திர சஞ்சாரத்தின் அடிப்படையில்", [
-        ("பன்னிரண்டு இராசிகள்", "தினசரிப் பலன்களையும் சந்திராஷ்டமத்தையும் பாருங்கள்."),
-        ("தனிப்பட்ட வழிகாட்டல்", "உங்கள் இராசி, பிறப்பு நட்சத்திரம் மூலம் சந்திரபலம், தாராபலம் அறியுங்கள்."),
-        ("குடும்பச் சுயவிவரங்கள்", "குடும்ப உறுப்பினர்களைச் சேமித்து ஒரே தட்டில் அவர்களின் இராசி பலன், நல்ல நாள் ஆகியவற்றை மாற்றிப் பாருங்கள்."),
+    ("phone", "நல்ல நாள் & காலண்டர்", "திருமணம், புது வீடு, பயணம், தொழில் — ஏற்ற நாட்கள்", STORE / "screenshot-3-nalla-naal.png"),
+    ("cards", "விரதம், விடுமுறை & நினைவூட்டல்", "முக்கிய நாட்களை ஒருபோதும் தவற விடாதீர்கள்", [
+        ("விரத நாட்கள்", "பிரதோஷம், பௌர்ணமி, ஏகாதசி, அமாவாசை, சதுர்த்தி, சஷ்டி ஆகியவற்றைத் தனியாகப் பார்க்கலாம்."),
+        ("அரசு & வங்கி விடுமுறைகள்", "இந்தியா மற்றும் உலகளாவிய முக்கிய விடுமுறை நாட்களைக் காலண்டரிலேயே காணலாம்."),
+        ("காலை நேர நினைவூட்டல்", "இணையம் இல்லாமலும், அடுத்த 60 நாட்களுக்கு உங்களுக்கு ஏற்ற நேரத்தில் நினைவூட்டல் வரும்."),
     ]),
-    ("ஜன்ம நட்சத்திரம்", "பிறப்பு நட்சத்திரம், பாதம், இராசி", [
-        ("பிறப்பு விவரங்கள்", "பிறந்த தேதி, உள்ளூர் நேரம், ஊர் ஆகியவற்றை உள்ளிடுங்கள்."),
-        ("பெயர் தொடங்கும் ஒலி", "உங்கள் பாதத்திற்கான ஒலியைப் பாருங்கள். நான்கு பாதங்களையும் ஒப்பிடலாம்."),
-        ("மரபுத் தகவல்கள்", "நட்சத்திர அதிபதி, அதிதேவதை, நிறம், நவரத்தினம் ஆகியவற்றை அறியுங்கள்."),
+    ("phone", "இன்றைய இராசி பலன்", "12 இராசிகளுக்கும் இன்றைய பலன் & சந்திராஷ்டமம்", STORE / "screenshot-4-rasi-palan.png"),
+    ("cards", "குடும்பத்தினர் சுயவிவரம்", "வீட்டிலுள்ள அனைவருக்கும் ஒரே செயலி", [
+        ("தனித்தனிப் பலன்கள்", "அம்மா, அப்பா, துணைவர், குழந்தை என ஒவ்வொருவரின் நட்சத்திரத்தையும், இராசியையும் சேமிக்கலாம்."),
+        ("ஒரே தட்டில் மாற்றம்", "இராசி பலன் மற்றும் நல்ல நாள் திரையில் குடும்ப உறுப்பினர்களை ஒரே தட்டில் மாற்றிப் பார்க்கலாம்."),
+        ("தனிப்பட்ட எச்சரிக்கை", "உங்கள் இராசிக்குச் சந்திராஷ்டமம் உள்ள நாட்களை முகப்பிலேயே தெளிவாகக் காட்டும்."),
     ]),
-    ("திருமணப் பொருத்தம்", "திருக்கணிதப் பஞ்சாங்க முகூர்த்தம்", [
-        ("பத்துப் பொருத்தங்கள்", "மணமக்களின் பொருத்தம் பார்க்கலாம். பொருந்தும் நட்சத்திரங்களையும் தேடலாம்."),
-        ("முகூர்த்த நாளும் நேரமும்", "பொதுவான நேரங்களைப் பாருங்கள் அல்லது இருவருக்கும் ஏற்ற நேரத்தைத் தேடுங்கள்."),
-        ("அடிப்படை மற்றும் விரிவான முறைகள்", "நட்சத்திரம், இராசி மூலம் பார்க்கலாம். பிறப்பு நேரம் தந்தால் லக்னத்தையும் சரிபார்க்கலாம்."),
+    ("phone", "திருமணப் பொருத்தம்", "10 பொருத்தமும் பொருந்தும் நட்சத்திரங்களும் & முகூர்த்தமும்", STORE / "screenshot-5-porutham.png"),
+    ("phone", "வீட்டு வாஸ்து வழிகாட்டி", "பூஜை அறை, சமையலறை, படுக்கையறை & திசைகாட்டி", STORE / "screenshot-6-vastu-guide.png"),
+    ("phone", "தலைவாசல் உச்சம் / நீச்சம்", "வீடு பார்க்கும் திசைக்கு ஏற்ற வாசல் இடத்தை அறியுங்கள்", STORE / "screenshot-7-entrance.png"),
+    ("cards", "மனையடி & வீடு சரிபார்ப்பு", "புது வீடு கட்டவும் வாங்கவும் எளிய உதவி", [
+        ("மனையடி சாஸ்திரம்", "அறையின் நீளம், அகலம், உயரம் சரியான அளவா என்று உடனே சரிபார்க்கலாம்; நல்ல அளவுகளைப் பார்க்கலாம்."),
+        ("மனை வடிவம் & தெருக்குத்து", "சதுரம், செவ்வகம், மூலை வளர்ச்சி மற்றும் வீட்டுக்கு நேரே வரும் சாலையின் தாக்கத்தை அறியலாம்."),
+        ("வீடு பார்க்கும் சரிபார்ப்புப் பட்டியல்", "வீடு வாங்க அல்லது வாடகைக்குப் பார்க்கும்போது 6 முக்கிய வாஸ்து அம்சங்களை உடனே சரிபார்க்கலாம்."),
     ]),
-    ("வீட்டு வாஸ்து", "வீடு, மனை, அறைகளுக்கான வழிகாட்டி", [
-        ("திசையும் அறை அமைப்பும்", "திசைகாட்டியைப் பயன்படுத்தி அறைகளை வரைபடத்தில் வைத்து அறிக்கையைப் பகிருங்கள்."),
-        ("முழுமையான மனையடி சாஸ்திரம்", "அறை அளவுகள், அளவுகோல் வழிகாட்டி, விரிவான பலன்கள் மற்றும் தலைவாசலுக்கான 32 பகுதிகளைப் பாருங்கள்."),
-        ("மனை மற்றும் வீடு", "மனை வடிவம், வீதி சூலை, வீடு பார்க்கும் சரிபார்ப்புப் பட்டியல் ஆகியவற்றைப் பயன்படுத்துங்கள்."),
+    ("cards", "வாஸ்து நாள் & பூமி பூஜை", "கட்டுமானம் தொடங்கவும் குடிபுகவும் நல்ல நேரம்", [
+        ("ஆண்டு முழுதும் பார்க்கலாம்", "வரவிருக்கும் வாஸ்து நாட்களையும், முழு ஆண்டின் நாட்களையும் எளிதாகப் பட்டியலிடலாம்."),
+        ("உங்கள் ஊர் நேரப்படி", "உள்ளூர் சூரிய உதய நேரப்படியோ அல்லது பாரம்பரிய அட்டவணைப்படியோ நேரத்தைத் தேர்வு செய்யலாம்."),
+        ("நினைவூட்டல் வசதி", "ஒரு நாள் முன்பு, ஒரு மணி நேரம் முன்பு அல்லது இரண்டு நேரங்களிலும் நினைவூட்டல் அமைக்கலாம்."),
     ]),
-    ("வாஸ்து நாள் · பூமி பூஜை", "ஊருக்கு ஏற்ற நாள் மற்றும் நேரம்", [
-        ("தேதியைத் தேர்ந்தெடுங்கள்", "வரவிருக்கும் நாட்களையோ ஆண்டு முழுவதையோ பாருங்கள்."),
-        ("நேரக் கணக்கு", "உள்ளூர் சூரிய உதயம் அல்லது மரபு நேர அட்டவணையைத் தேர்வு செய்யுங்கள்."),
-        ("நினைவூட்டல்", "கைபேசியில் ஒரு நாள் முன்பு, ஒரு மணி நேரம் முன்பு அல்லது இரண்டையும் அமைக்கலாம்."),
+    ("cards", "நட்சத்திரம் & தமிழ் பிறந்தநாள்", "பிறந்த விவரம் முதல் வருடாந்திரத் திதி வரை", [
+        ("பிறப்பு நட்சத்திரம் & பெயர் எழுத்து", "பிறந்த தேதி, நேரம், ஊர் தந்தால் நட்சத்திரம், பாதம், இராசி, பெயர் தொடங்கும் எழுத்துகளை அறியலாம்."),
+        ("தமிழ் பிறந்தநாள் & திதி நாள்", "தமிழ் மாதம் + நட்சத்திரம் அல்லது திதி மூலம் இந்த ஆண்டு வரும் சரியான தேதியை உடனே கண்டறியலாம்."),
+        ("தமிழ் தேதி மாற்றி", "எந்த ஆங்கிலத் தேதியையும் தமிழ் வருடம், மாதம், தேதி, திதி, நட்சத்திரத்துடன் அறிந்து பகிரலாம்."),
     ]),
-    ("நட்சத்திர / திதி நாள்", "தமிழ் நாள் தேடலும் தேதி மாற்றமும்", [
-        ("பிறந்த நட்சத்திர நாள்", "தமிழ் மாதம், நட்சத்திரம் தேர்ந்தெடுத்து ஆண்டில் வரும் பிறந்த நாட்களைக் கண்டறியுங்கள்."),
-        ("திதி நாள்", "பட்சம், திதி அடிப்படையில் ஆண்டின் திதி நாட்களையும் அவை தொடங்கி முடியும் நேரங்களையும் பாருங்கள்."),
-        ("தமிழ் தேதி மாற்றி", "ஆங்கிலத் தேதியைத் தமிழ் வருடம், மாதம், தேதி, திதி, நட்சத்திரம் ஆகியவற்றுடன் அறிந்து பகிருங்கள்."),
-    ]),
-    ("பதிகங்களும் பாராயணமும்", "தமிழ் வேதத் திரட்டு", [
-        ("தேடிப் படியுங்கள்", "தெய்வம், அருளாளர், வேண்டுதல் அடிப்படையில் பதிகங்களைத் தேடுங்கள்."),
-        ("பொருளும் ஒலியும்", "பொருளைப் படியுங்கள். ஆதரிக்கும் சாதனங்களில் பாடலைக் கேளுங்கள்."),
-        ("அடையாளமிட்டுச் சேமியுங்கள்", "பதிகங்களைச் சேமித்து, அன்றைய பாராயணத்தைப் பதிவு செய்யுங்கள்."),
-    ]),
+    ("phone", "தினசரிப் பதிகங்கள்", "தேவாரம், திருவாசகம், கந்த சஷ்டி கவசம் — படித்துக் கேளுங்கள்", STORE / "screenshot-8-padhigam.png"),
 ]
 
 
@@ -102,12 +104,11 @@ def render_frames(export, work):
             app.get_by_text("அனைத்துக் கருவிகள்", exact=True).wait_for()
             app.evaluate("document.fonts.ready")
             home = work / "home.png"
-            # Stop after the daily tools so the next row is never cut in half.
             section = app.get_by_text("மேலும் கருவிகள்", exact=True).bounding_box()
             height = round(section["y"]) - 8
             app.screenshot(path=home, animations="disabled",
                            clip={"x": 0, "y": 0, "width": 390, "height": height})
-            phone_width = min(670, round(1390 * 390 / height) + 26)
+            home_width = min(670, round(1390 * 390 / height) + 26)
 
             frame = browser.new_page(viewport={"width": 1080, "height": 1920})
             font = data_url(next(export.rglob("NotoSansTamil_700Bold*.ttf")), "font/ttf")
@@ -117,38 +118,46 @@ def render_frames(export, work):
                 * {{ box-sizing: border-box; }}
                 body {{ margin: 0; height: 1920px; color: #fffdf7; font-family: Tamil, sans-serif;
                     background: radial-gradient(ellipse at 48% 44%, #c23b22, #7c1919 78%); }}
-                main {{ margin: 68px 75px; height: 1784px; border-block: 2px solid #d49a6a; padding-top: 70px; }}
-                header {{ text-align: center; margin-inline: -18px; }}
-                h1 {{ font-size: 64px; margin: 0; line-height: 1.33; }}
-                p {{ font-size: 37px; line-height: 1.55; margin: 0; }}
-                header p {{ color: #ffd479; margin: 24px 0 36px; }}
-                .phone {{ display: block; width: {phone_width}px; margin: 37px auto 0; border: 13px solid #2b1b10;
+                main {{ margin: 64px 72px; height: 1792px; border-block: 2px solid #d49a6a; padding-top: 62px; }}
+                header {{ text-align: center; margin-inline: -16px; }}
+                h1 {{ font-size: 62px; margin: 0; line-height: 1.32; }}
+                p {{ font-size: 35px; line-height: 1.5; margin: 0; }}
+                header p {{ color: #ffd479; margin: 20px 0 30px; }}
+                .phone {{ display: block; width: {home_width}px; margin: 26px auto 0; border: 13px solid #2b1b10;
                     border-radius: 46px; outline: 3px solid #ffd479; box-shadow: 0 20px 45px #3a0c0ca0; }}
-                .cards {{ display: flex; flex-direction: column; justify-content: center; gap: 38px; height: 1250px; }}
-                article {{ border: 2px solid #e0a67c; background: #fffdf718; border-radius: 32px; padding: 40px 51px; }}
-                h2 {{ margin: 0 0 20px; font-size: 44px; color: #ffd479; line-height: 1.33; }}
-                .closing {{ text-align: center; padding-top: 375px; }}
-                .closing img {{ width: 218px; border-radius: 48px; margin-bottom: 56px; }}
+                .phone.shot {{ width: 730px; margin-top: 24px; }}
+                .cards {{ display: flex; flex-direction: column; justify-content: center; gap: 38px; height: 1270px; }}
+                article {{ border: 2px solid #e0a67c; background: #fffdf718; border-radius: 32px; padding: 40px 50px; }}
+                h2 {{ margin: 0 0 18px; font-size: 43px; color: #ffd479; line-height: 1.32; }}
+                .closing {{ text-align: center; padding-top: 320px; }}
+                .closing img {{ width: 218px; border-radius: 48px; margin-bottom: 52px; }}
                 .closing h1 {{ font-size: 100px; }}
-                .closing p {{ margin-top: 44px; }}
+                .closing p {{ margin-top: 38px; }}
+                .closing .soft {{ color: #ffe8b8; font-size: 32px; }}
                 .url {{ color: #ffd479; font: 36px system-ui; }}
             """
 
-            home_content = (
-                "<header><h1>நல்ல நேரம்</h1><p>தினசரி நேரங்களும் தமிழ்ப் பஞ்சாங்கமும்</p></header>"
+            contents = [
+                "<header><h1>நல்ல நேரம்</h1><p>தினசரி நல்ல நேரம், நல்ல நாள், இராசி, வாஸ்து — ஒரே இடத்தில்</p></header>"
                 f'<img class="phone" src="{data_url(home, "image/png")}" alt="முகப்புத் திரை">'
+            ]
+            for kind, title, subtitle, payload in SCENES:
+                header = f"<header><h1>{escape(title)}</h1><p>{escape(subtitle)}</p></header>"
+                if kind == "phone":
+                    contents.append(f'{header}<img class="phone shot" src="{data_url(payload, "image/png")}" alt="{escape(title)}">')
+                else:
+                    cards = "".join(f"<article><h2>{escape(heading)}</h2><p>{escape(detail)}</p></article>"
+                                    for heading, detail in payload)
+                    contents.append(f'{header}<div class="cards">{cards}</div>')
+
+            contents.append(
+                f'<div class="closing"><img src="{icon}" alt=""><h1>நல்ல நேரம்</h1>'
+                "<p>இலவசம் · விளம்பரமில்லை</p>"
+                '<p class="soft">லாகின் தேவையில்லை · இணையம் இல்லாமலும் இயங்கும்</p>'
+                '<p class="soft">பகல் · இரவு · சாதனம் · பெரிய எழுத்து முறை</p>'
+                '<p>இப்போதே பயன்படுத்துங்கள்</p><p class="url">svkarthi.github.io/nalla-neram</p></div>'
             )
-            contents = [home_content]
-            for title, subtitle, rows in SCENES:
-                cards = "".join(f"<article><h2>{escape(heading)}</h2><p>{escape(detail)}</p></article>"
-                                for heading, detail in rows)
-                contents.append(f"<header><h1>{escape(title)}</h1><p>{escape(subtitle)}</p></header>"
-                                f'<div class="cards">{cards}</div>')
-            contents.append(f'<div class="closing"><img src="{icon}" alt=""><h1>நல்ல நேரம்</h1>'
-                            "<p>இலவசம் · விளம்பரமில்லை · இணையமின்றியும் பயன்படுத்தலாம்</p>"
-                            "<p>பகல் · இரவு · சாதனம் · பெரிய எழுத்து முறை</p>"
-                            "<p>தமிழ் · ஆங்கிலம் · உங்கள் ஊருக்கு ஏற்ற நேரங்கள்</p>"
-                            '<p>இப்போதே பயன்படுத்துங்கள்</p><p class="url">svkarthi.github.io/nalla-neram</p></div>')
+
             paths = []
             for index, content in enumerate(contents):
                 frame.set_content(f'<!doctype html><html lang="ta"><meta charset="utf-8">'
@@ -186,7 +195,6 @@ def main(export):
         playlist.write_text("".join(f"file '{clip.name}'\n" for clip in clips))
         result = work / "promo.mp4"
         duration = len(frames) * SCENE_SECONDS
-        # Fade only the clip endpoints; overlapping loop fades silence the whole soundtrack.
         ffmpeg("-f", "concat", "-safe", 0, "-i", playlist, "-stream_loop", -1, "-i", source,
                "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
                "-af", f"afade=t=in:st=0:d=0.25,afade=t=out:st={duration - 1}:d=1",
@@ -194,7 +202,7 @@ def main(export):
         ffmpeg("-i", frames[0], "-frames:v", 1, "-q:v", 2, PUBLIC / "promo-poster.jpg")
         data = result.read_bytes()
         OUTPUT.write_bytes(data)
-        (ROOT / "assets/store" / OUTPUT.name).write_bytes(data)
+        (STORE / OUTPUT.name).write_bytes(data)
 
 
 if __name__ == "__main__":

@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>நல்ல நேரம்</title>
-  <meta name="description" content="தமிழ்ப் பஞ்சாங்கம், நல்ல நாள், விரதம் மற்றும் விடுமுறைகள், இராசி பலன், ஜன்ம நட்சத்திரம், நட்சத்திர / திதி நாள் தேடல், திருமண முகூர்த்தம், வாஸ்து மற்றும் பதிகங்கள்." />
+  <meta name="description" content="இன்றைய நல்ல நேரம், நல்ல நாள், விரதம், இராசி பலன், திருமணப் பொருத்தம், வீட்டு வாஸ்து, மனையடி மற்றும் பதிகங்கள் — இலவசம், விளம்பரமில்லை, லாகின் தேவையில்லை." />
 
   <meta property="og:type" content="website" />
   <meta property="og:title" content="நல்ல நேரம்" />
-  <meta property="og:description" content="தமிழ்ப் பஞ்சாங்கம் · திருவிழா நேரங்கள் · திருமண முகூர்த்தம் · ஜன்ம நட்சத்திரம் · நட்சத்திர / திதி நாள் · வாஸ்து · பதிகங்கள்" />
+  <meta property="og:description" content="இன்றைய நல்ல நேரம் · நல்ல நாள் · இராசி பலன் · திருமணப் பொருத்தம் · வாஸ்து · பதிகங்கள் — லாகின் தேவையில்லை, இணையம் இல்லாமலும் வேலை செய்யும்." />
   <meta property="og:image" content="https://svkarthi.github.io/nalla-neram/promo-poster.jpg" />
   <meta property="og:url" content="https://svkarthi.github.io/nalla-neram/promo.html" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -22,6 +22,7 @@
   <style>
     :root {
       --bg: #FFFDF9;
+      --surface: #FAF2E6;
       --card: #FFFFFF;
       --border: #F0E4D2;
       --primary: #9E231E;
@@ -62,7 +63,7 @@
       width: 48px;
       height: 48px;
       border-radius: 12px;
-      border: 1.5px solid rgba(245, 196, 105, 0.8);
+      border: 1.5px solid rgba(255, 212, 121, 0.85);
     }
 
     .brand h1 {
@@ -72,7 +73,7 @@
     }
 
     .brand p {
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       color: var(--gold);
       font-weight: 600;
       text-align: left;
@@ -80,12 +81,12 @@
 
     main {
       width: 100%;
-      max-width: 420px;
+      max-width: 440px;
       padding: 20px 16px 28px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 16px;
+      gap: 18px;
     }
 
     .video-shell {
@@ -126,6 +127,7 @@
       text-decoration: none;
       cursor: pointer;
       border: none;
+      text-align: center;
     }
 
     .btn-primary {
@@ -150,29 +152,71 @@
       border: 1.5px solid var(--border);
     }
 
-    .chips {
+    .trust-strip {
+      width: 100%;
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
       gap: 6px;
     }
 
-    .chips span {
+    .trust-strip span {
       font-size: 0.78rem;
       font-weight: 600;
       color: var(--primary-dark);
-      background: var(--card);
+      background: var(--surface);
       border: 1px solid var(--border);
-      padding: 4px 10px;
+      padding: 5px 10px;
       border-radius: 999px;
     }
 
-    .features {
+    section {
       width: 100%;
       display: grid;
       gap: 10px;
     }
-    .features h2 { color: var(--primary); font-size: 1.2rem; }
+
+    section h2 {
+      color: var(--primary);
+      font-size: 1.15rem;
+    }
+
+    .step {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      line-height: 1.5;
+    }
+
+    .step-num {
+      flex-shrink: 0;
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      background: var(--primary);
+      color: #FFF9F0;
+      font-weight: 700;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 2px;
+    }
+
+    .step strong, .feature strong {
+      color: var(--primary-dark);
+      display: block;
+    }
+
+    .step p, .feature p {
+      color: var(--muted);
+      font-size: 0.87rem;
+    }
+
     .feature {
       background: var(--card);
       border: 1px solid var(--border);
@@ -180,8 +224,6 @@
       padding: 12px 14px;
       line-height: 1.5;
     }
-    .feature strong { color: var(--primary-dark); display: block; }
-    .feature p { color: var(--muted); font-size: .86rem; }
 
     footer {
       margin-top: auto;
@@ -203,7 +245,7 @@
       <img src="promo-icon.png" alt="நல்ல நேரம்" />
       <div>
         <h1>நல்ல நேரம்</h1>
-        <p>இலவசம் · இணையமின்றியும் பயன்படுத்தலாம்</p>
+        <p>இன்றைய நல்ல நேரம் · நல்ல நாள் · வாஸ்து · பதிகம்</p>
       </div>
     </div>
   </header>
@@ -218,68 +260,76 @@
     <div class="actions">
       <a class="btn btn-primary" href="./">செயலியைத் திறக்கவும் →</a>
       <div class="btn-row">
-        <a class="btn btn-gold" href="nalla-neram-promo-reel.mp4" download="nalla-neram-promo-reel.mp4">⬇ காணொளியைப் பதிவிறக்கவும்</a>
+        <a class="btn btn-gold" href="nalla-neram-promo-reel.mp4" download="nalla-neram-promo-reel.mp4">⬇ பதிவிறக்கு</a>
         <button class="btn btn-outline" id="shareBtn" type="button">🔗 பகிரவும்</button>
       </div>
     </div>
 
-    <div class="chips">
-      <span>பஞ்சாங்கம்</span>
-      <span>நல்ல நாள்</span>
-      <span>விரத நாட்கள்</span>
-      <span>இராசி பலன்</span>
-      <span>பதிகங்கள்</span>
-      <span>வாஸ்து</span>
-      <span>திருமணப் பொருத்தம்</span>
-      <span>ஜன்ம நட்சத்திரம்</span>
-      <span>நட்சத்திர / திதி நாள்</span>
+    <div class="trust-strip">
+      <span>✓ இலவசம்</span>
+      <span>✓ விளம்பரமில்லை</span>
+      <span>✓ லாகின் தேவையில்லை</span>
+      <span>✓ இணையம் இல்லாமலும் இயங்கும்</span>
     </div>
 
-    <section class="features" aria-labelledby="features-title">
-      <h2 id="features-title">செயலியின் வசதிகள்</h2>
+    <section aria-labelledby="howto-title">
+      <h2 id="howto-title">3 படிகளில் பயன்படுத்துவது எப்படி?</h2>
+      <div class="step">
+        <div class="step-num">1</div>
+        <div>
+          <strong>உங்கள் ஊரையும் மொழியையும் தேர்ந்தெடுங்கள்</strong>
+          <p>தமிழ் அல்லது ஆங்கிலத்தைத் தேர்வு செய்து உங்கள் ஊரை அமைத்தால், அந்த ஊரின் நேரப்படி எல்லா நல்ல நேரங்களும் தானாகக் காட்டும்.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div>
+          <strong>முகப்பில் தேவையானதைத் தொடுங்கள்</strong>
+          <p>இன்று நல்ல நேரம் எப்போது, நல்ல நாள் எது, இராசி பலன், வாஸ்து, பதிகம் என எல்லாம் ஒரே திரையில் இருக்கும். மேலே உள்ள தேடல் பொத்தான் மூலம் எதையும் உடனே தேடலாம்.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div>
+          <strong>விருப்பப்பட்டால் குடும்ப விவரம் சேருங்கள்</strong>
+          <p>உங்கள் நட்சத்திரம், இராசி மற்றும் குடும்ப உறுப்பினர்களைச் சேர்த்தால் தனித்தனியாகப் பலன்களைப் பார்க்கலாம்; விரத நாட்களுக்குக் காலை நினைவூட்டலும் வைத்துக்கலாம்.</p>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="features-title">
+      <h2 id="features-title">இந்தச் செயலியில் என்னென்ன பார்க்கலாம்?</h2>
       <div class="feature">
-        <strong>தேடலும் விருப்பக் கருவிகளும்</strong>
-        <p>தமிழிலும் ஆங்கிலத்திலும் திருவிழா நாட்களையும் கருவிகளையும் தேடுங்கள். அடிக்கடி பயன்படுத்தும் கருவிகளை முகப்பில் சேருங்கள்.</p>
+        <strong>இன்றைய நல்ல நேரம்</strong>
+        <p>இன்று எப்போது நல்ல நேரம், கௌரி நேரம், ராகு காலம், எமகண்டம், குளிகை என்று உடனே தெரிந்துகொள்ளலாம். பொங்கல், தீபாவளி போன்ற திருவிழா பூஜை நேரங்களை நாட்காட்டியில் சேர்க்கலாம், பகிரலாம்.</p>
       </div>
       <div class="feature">
-        <strong>நல்ல நேரம் மற்றும் பஞ்சாங்கம்</strong>
-        <p>தமிழ் மற்றும் ஆங்கிலத் தேதிகள், நல்ல நேரம், கௌரி நேரம், ராகு காலம், இப்போதைய ஹோரை ஆகியவற்றைப் பாருங்கள். திருவிழா பூஜை நேரத்தைத் தேர்ந்தெடுத்து நாட்காட்டியில் சேரலாம். கணக்கீட்டு முறைகளையும் ஆதாரங்களையும் பார்க்கலாம்.</p>
-      </div>
-      <div class="feature">
-        <strong>நல்ல நாள், விரதம் மற்றும் விடுமுறைகள்</strong>
-        <p>நிகழ்ச்சிக்கு ஏற்ற நாட்களைப் பட்டியலிலும் நாட்காட்டியிலும் பாருங்கள். பிறப்பு நட்சத்திரம், இராசி அடிப்படையிலும் பார்க்கலாம். விரத நாட்களையும் அரசு, வங்கி விடுமுறைகளையும் தனியாக வடிகட்டலாம்.</p>
+        <strong>நல்ல நாள், விரதம் &amp; விடுமுறைகள்</strong>
+        <p>திருமணம், புது வீடு, பயணம் போன்றவற்றுக்கு ஏற்ற நாட்களைப் பட்டியலிலும் நாட்காட்டியிலும் பார்க்கலாம். பிரதோஷம், பௌர்ணமி, ஏகாதசி விரத நாட்களையும் அரசு, வங்கி விடுமுறைகளையும் தனியாகப் பார்க்கலாம்.</p>
       </div>
       <div class="feature">
         <strong>தினசரி இராசி பலன்</strong>
-        <p>பன்னிரண்டு இராசிகளுக்கும் சந்திர சஞ்சாரம், சந்திராஷ்டமம், தாராபலம் ஆகியவற்றைப் பாருங்கள். குடும்ப உறுப்பினர்களின் சுயவிவரங்களைச் சேமித்து ஒரே தட்டில் மாற்றலாம்.</p>
-      </div>
-      <div class="feature">
-        <strong>ஜன்ம நட்சத்திரம்</strong>
-        <p>பிறப்பு விவரங்களிலிருந்து நட்சத்திரம், பாதம், இராசி ஆகியவற்றை அறியுங்கள். 108 பாதங்களுக்கான பெயர் தொடங்கும் ஒலிகளை ஒப்பிடலாம்.</p>
-      </div>
-      <div class="feature">
-        <strong>நட்சத்திர / திதி நாள் மற்றும் தமிழ் தேதி மாற்றி</strong>
-        <p>தமிழ் மாதம், நட்சத்திரம் அல்லது பட்சம், திதி அடிப்படையில் ஆண்டில் வரும் நாட்களையும் தொடக்க, முடிவு நேரங்களையும் கண்டறியுங்கள். ஆங்கிலத் தேதியைத் தமிழ் வருடம், மாதம், தேதி, திதி, நட்சத்திரம் ஆகியவற்றுடன் பார்த்துப் பகிரலாம்.</p>
+        <p>12 இராசிகளுக்கும் இன்றைய பலன் மற்றும் இன்று யாருக்குச் சந்திராஷ்டமம் என்பதை எளிதாகப் பார்க்கலாம். குடும்ப உறுப்பினர்களின் பெயரைச் சேமித்து ஒரே தட்டில் மாற்றிப் பார்க்கலாம்.</p>
       </div>
       <div class="feature">
         <strong>திருமணப் பொருத்தமும் முகூர்த்தமும்</strong>
-        <p>பத்துப் பொருத்தங்களையும் பொருந்தும் நட்சத்திரங்களையும் பாருங்கள். பொதுவான முகூர்த்த நேரங்களைப் பார்க்கலாம். பிறப்பு நேரம், ஊர் தந்தால் விரிவான லக்னக் கணிப்பையும் பார்க்கலாம்.</p>
+        <p>மணமகள், மணமகன் நட்சத்திரம் வைத்துப் பத்துப் பொருத்தமும், பொருந்தும் நட்சத்திரங்களும், திருமணத்திற்கு ஏற்ற முகூர்த்த நேரங்களும் எளிதாகச் சரிபார்க்கலாம்.</p>
       </div>
       <div class="feature">
-        <strong>வீட்டு வாஸ்து</strong>
-        <p>திசைகாட்டி, அறை வழிகாட்டி, வீட்டு வரைபடம், மதிப்பெண் அறிக்கை ஆகியவற்றைப் பயன்படுத்துங்கள். முழுமையான மனையடி சாஸ்திர வழிகாட்டி, அளவுகளுக்கான விரிவான பலன்கள், உச்ச வாசல், மனை வடிவம், வீதி சூலை, வீடு பார்க்கும் சரிபார்ப்புப் பட்டியல் ஆகியவையும் உள்ளன.</p>
+        <strong>வீட்டு வாஸ்து &amp; மனையடி</strong>
+        <p>பூஜை அறை, சமையலறை, படுக்கையறை எந்தத் திசையில் வைத்தால் நல்லது என்று திசைகாட்டியுடன் பார்க்கலாம். அறை அளவு (மனையடி), தலைவாசல் அமைப்பு, வாஸ்து நாள் (பூமி பூஜை), வீடு பார்க்கும் சரிபார்ப்புப் பட்டியல் ஆகியவையும் உள்ளன.</p>
       </div>
       <div class="feature">
-        <strong>வாஸ்து நாள் மற்றும் பூமி பூஜை</strong>
-        <p>ஊரின் சூரிய உதயம் அல்லது மரபு நேர அட்டவணைப்படி நாட்களைப் பாருங்கள். கைபேசியில் ஒரு நாள் முன்பு, ஒரு மணி நேரம் முன்பு அல்லது இரண்டு நேரங்களிலும் நினைவூட்டல் அமைக்கலாம்.</p>
+        <strong>குழந்தை நட்சத்திரம் &amp; தமிழ் பிறந்தநாள்</strong>
+        <p>பிறந்த தேதி, நேரம், ஊர் தந்தால் நட்சத்திரம், இராசி, பெயர் தொடங்கும் எழுத்துகளை உடனே பார்க்கலாம். இந்த ஆண்டு உங்கள் தமிழ் நட்சத்திரப் பிறந்தநாள் அல்லது திதி நாளை எளிதாகக் கண்டறியலாம்.</p>
       </div>
       <div class="feature">
-        <strong>பதிகங்களும் பாராயணமும்</strong>
-        <p>தெய்வம், அருளாளர், வேண்டுதல் அடிப்படையில் பதிகங்களைத் தேடுங்கள். பொருளைப் படிக்கலாம், ஆதரிக்கும் சாதனங்களில் கேட்கலாம், பாராயணத்தைப் பதிவு செய்யலாம்.</p>
+        <strong>தினசரிப் பதிகங்கள்</strong>
+        <p>கந்த சஷ்டி கவசம், தேவாரம், திருவாசகம் போன்ற பாடல்களை எளிதாகத் தேடிப் படிக்கலாம், பொருளை அறியலாம், ஆதரிக்கும் கைபேசிகளில் கேட்கவும் செய்யலாம்.</p>
       </div>
       <div class="feature">
-        <strong>மொழி, தோற்றம் மற்றும் நினைவூட்டல்கள்</strong>
-        <p>தமிழ் அல்லது ஆங்கிலம், பகல் / இரவு / சாதனம் வண்ணத் தீம் மற்றும் பெரிய எழுத்து முறை ஆகியவற்றைத் தேர்வு செய்யுங்கள். உள்ளூர் நேரங்களுக்கு ஊரைத் தேர்ந்தெடுங்கள். கைபேசியில் காலைச் சுருக்கத்தையும் விரத நாள் நினைவூட்டல்களையும் அமைக்கலாம்.</p>
+        <strong>வசதியான அமைப்புகள்</strong>
+        <p>பகல் / இரவு / சாதனம் வண்ணத் தீம், பெரிய எழுத்து முறை, காலை நேர நினைவூட்டல் ஆகியவற்றை உங்கள் வசதிக்கு ஏற்ப மாற்றிக்கொள்ளலாம். அடிக்கடி பார்க்கும் 4 கருவிகளை முகப்பில் பின் செய்யலாம்.</p>
       </div>
     </section>
   </main>
