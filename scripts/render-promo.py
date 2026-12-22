@@ -31,11 +31,11 @@ SCENE_SECONDS = 5
 SCENES = [
     ("நல்ல நேரம் · தினசரிப் பஞ்சாங்கம்", "ஊருக்கு ஏற்ற திருக்கணித நேரங்கள்", [
         ("நல்ல நேரமும் ஹோரையும்", "கௌரி நல்ல நேரம், ராகு காலம், எமகண்டம், குளிகை மற்றும் இப்போதைய ஹோரையைப் பாருங்கள்."),
-        ("திருவிழா பூஜை நேரங்கள்", "பூஜை நேரத்தைத் தேர்ந்தெடுத்து நாள்காட்டியில் சேருங்கள். நாள் மற்றும் நேரத்தைப் பகிருங்கள்."),
+        ("திருவிழா பூஜை நேரங்கள்", "பூஜை நேரத்தைத் தேர்ந்தெடுத்து நாட்காட்டியில் சேருங்கள். நாள் மற்றும் நேரத்தைப் பகிருங்கள்."),
         ("தேடலும் விருப்பக் கருவிகளும்", "திருவிழா நாட்களையும் கருவிகளையும் தேடுங்கள். அடிக்கடி பயன்படுத்தும் கருவிகளை முகப்பில் சேருங்கள்."),
     ]),
     ("நாளைத் திட்டமிடுங்கள்", "நல்ல நாள், விரதம் மற்றும் விடுமுறைகள்", [
-        ("நல்ல நாளைத் தேடுங்கள்", "நிகழ்ச்சியைத் தேர்ந்தெடுத்து ஏற்ற நாட்களைப் பட்டியலிலும் நாள்காட்டியிலும் பாருங்கள்."),
+        ("நல்ல நாளைத் தேடுங்கள்", "நிகழ்ச்சியைத் தேர்ந்தெடுத்து ஏற்ற நாட்களைப் பட்டியலிலும் நாட்காட்டியிலும் பாருங்கள்."),
         ("விரதம் மற்றும் விடுமுறைகள்", "பிரதோஷம், பௌர்ணமி, ஏகாதசி மற்றும் அரசு, வங்கி விடுமுறைகளைத் தனியாகப் பாருங்கள்."),
         ("நினைவூட்டல்கள்", "விரத நாட்களுக்கும் உங்களுக்கு ஏற்ற நேரத்தில் காலைச் சுருக்கத்திற்கும் நினைவூட்டல் அமைக்கலாம்."),
     ]),
@@ -115,23 +115,23 @@ def render_frames(export, work):
             css = f"""
                 @font-face {{ font-family: Tamil; src: url('{font}'); }}
                 * {{ box-sizing: border-box; }}
-                body {{ margin: 0; height: 1920px; color: #fff6eb; font-family: Tamil, sans-serif;
-                    background: radial-gradient(ellipse at 48% 44%, #8b262c, #490c17 78%); }}
-                main {{ margin: 68px 75px; height: 1784px; border-block: 2px solid #b47750; padding-top: 70px; }}
+                body {{ margin: 0; height: 1920px; color: #fffdf7; font-family: Tamil, sans-serif;
+                    background: radial-gradient(ellipse at 48% 44%, #c23b22, #7c1919 78%); }}
+                main {{ margin: 68px 75px; height: 1784px; border-block: 2px solid #d49a6a; padding-top: 70px; }}
                 header {{ text-align: center; margin-inline: -18px; }}
                 h1 {{ font-size: 64px; margin: 0; line-height: 1.33; }}
                 p {{ font-size: 37px; line-height: 1.55; margin: 0; }}
-                header p {{ color: #ffda9b; margin: 24px 0 36px; }}
-                .phone {{ display: block; width: {phone_width}px; margin: 37px auto 0; border: 13px solid #251315;
-                    border-radius: 46px; outline: 3px solid #ca9469; box-shadow: 0 20px 45px #200610a0; }}
+                header p {{ color: #ffd479; margin: 24px 0 36px; }}
+                .phone {{ display: block; width: {phone_width}px; margin: 37px auto 0; border: 13px solid #2b1b10;
+                    border-radius: 46px; outline: 3px solid #ffd479; box-shadow: 0 20px 45px #3a0c0ca0; }}
                 .cards {{ display: flex; flex-direction: column; justify-content: center; gap: 38px; height: 1250px; }}
-                article {{ border: 2px solid #be7f68; background: #fff1df14; border-radius: 32px; padding: 40px 51px; }}
-                h2 {{ margin: 0 0 20px; font-size: 44px; color: #ffda9b; line-height: 1.33; }}
+                article {{ border: 2px solid #e0a67c; background: #fffdf718; border-radius: 32px; padding: 40px 51px; }}
+                h2 {{ margin: 0 0 20px; font-size: 44px; color: #ffd479; line-height: 1.33; }}
                 .closing {{ text-align: center; padding-top: 375px; }}
                 .closing img {{ width: 218px; border-radius: 48px; margin-bottom: 56px; }}
                 .closing h1 {{ font-size: 100px; }}
                 .closing p {{ margin-top: 44px; }}
-                .url {{ color: #ffda9b; font: 36px system-ui; }}
+                .url {{ color: #ffd479; font: 36px system-ui; }}
             """
 
             home_content = (
@@ -146,6 +146,7 @@ def render_frames(export, work):
                                 f'<div class="cards">{cards}</div>')
             contents.append(f'<div class="closing"><img src="{icon}" alt=""><h1>நல்ல நேரம்</h1>'
                             "<p>இலவசம் · விளம்பரமில்லை · இணையமின்றியும் பயன்படுத்தலாம்</p>"
+                            "<p>பகல் · இரவு · சாதனம் · பெரிய எழுத்து முறை</p>"
                             "<p>தமிழ் · ஆங்கிலம் · உங்கள் ஊருக்கு ஏற்ற நேரங்கள்</p>"
                             '<p>இப்போதே பயன்படுத்துங்கள்</p><p class="url">svkarthi.github.io/nalla-neram</p></div>')
             paths = []
