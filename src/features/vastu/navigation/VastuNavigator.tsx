@@ -65,8 +65,14 @@ function Tabs() {
           : {}),
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.muted,
-        tabBarLabelStyle: { fontFamily: fonts.bold, fontSize: 11 },
-        tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.border },
+        tabBarLabelStyle: { fontFamily: fonts.bold, fontSize: 11, lineHeight: 16, marginBottom: 0 },
+        tabBarStyle: {
+          backgroundColor: colors.card,
+          borderTopColor: colors.border,
+          height: 64,
+          paddingTop: 4,
+          paddingBottom: 8,
+        },
         tabBarIcon: ({ focused, color }) => (
           <MaterialCommunityIcons
             name={focused ? TAB_ICONS[route.name].active : TAB_ICONS[route.name].inactive}
