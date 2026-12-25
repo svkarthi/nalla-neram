@@ -83,3 +83,31 @@ export const reasons: Record<Reason, ReturnType<typeof pair>> = {
   chandra: pair('சந்திரபலம் குறைவு', 'Conditional or weak Chandrabalam'),
   chandrashtama: pair('சந்திராஷ்டமம்', 'Chandrashtamam'), ashtama: pair('அஷ்டம லக்னம்', 'Ashtama Lagna'),
 };
+
+// Keep short labels for summaries and sharing. Reveal the applicable reasons
+// for a particular interval only when requested.
+export const reasonDetails: Record<Reason, ReturnType<typeof pair>> = {
+  month: pair('இந்தத் தமிழ் மாதத்தைத் திருமணத்திற்குத் தேர்வு செய்வதில்லை. வேறு மாதம் பாருங்கள்.', 'This wedding tradition excludes the Tamil month. Try a date in another month.'),
+  kari: pair('இது கரிநாள். நேரத்தை மட்டும் மாற்றினால் போதாது. வேறு தேதி பாருங்கள்.', 'Karinaal applies all day. Choose a different date.'),
+  eclipse: pair('கிரகணத்தின் உச்சம் இந்தத் தேதியில் வருவதால் நாள் முழுவதும் விலக்கப்பட்டுள்ளது.', 'The eclipse peaks on this date. The planner excludes the whole date.'),
+  weekday: pair('செவ்வாய் அல்லது சனிக்கிழமை என்பதால் குடும்ப வழக்கத்தைச் சரிபாருங்கள்.', 'Tuesday or Saturday carries a caution. Check your family’s custom.'),
+  star: pair('இந்த நேர நட்சத்திரம் திருமணத்திற்குத் தேர்ந்தெடுக்கும் பட்டியலில் இல்லை.', 'The star at this time is outside the preferred wedding list.'),
+  tithi: pair('இந்தச் சந்திர நாளுக்கான முடிவு மேலே உள்ளது. திதி மாறிய பின் முடிவும் மாறலாம்.', 'This lunar day carries a caution or exclusion as shown above. Check the next Tithi.'),
+  yoga: pair('சூரியன், சந்திரன் நிலைகளால் வரும் இந்த யோகத்தைத் திருமணத்திற்கு விலக்குகிறோம்.', 'The combined Sun and Moon positions give a Yogam excluded for weddings.'),
+  vishti: pair('இந்த அரைத் திதி விஷ்டி எனப்படும். இது முடிந்த பின் வேறு நேரம் பாருங்கள்.', 'This half of the lunar day is Vishti. Check a time after it ends.'),
+  rahu: pair('திருமணத் தொடக்கம் ராகு காலத்துடன் சேர்கிறது.', 'The start would fall within Rahu Kalam, a period excluded for new ceremonies.'),
+  yama: pair('புதிய நிகழ்ச்சியைத் தொடங்கத் தவிர்க்கும் எமகண்ட நேரம் இது.', 'This overlaps Yamagandam, a period traditionally avoided for new starts.'),
+  kuligai: pair('ஒருமுறை நடக்கும் திருமணச் சடங்குக்குக் குளிகையை விலக்குகிறோம்.', 'Kuligai is associated with repetition, so this method excludes it for weddings.'),
+  dur: pair('கிழமைப்படி பகலில் விலக்கப்படும் சிறு நேரம் இது.', 'This short interval is set aside based on the weekday.'),
+  varjyam: pair('அன்றைய நட்சத்திரத்தை வைத்து விலக்கப்படும் குறுகிய நேரம் இது.', 'This short interval is excluded because of the star at the time.'),
+  guru: pair('குரு சூரியனுக்கு மிக அருகில் தோன்றும் காலத்தை இம்முறை விலக்குகிறது.', 'This tradition excludes periods when Jupiter appears very close to the Sun.'),
+  sukra: pair('சுக்கிரன் சூரியனுக்கு மிக அருகில் தோன்றும் காலத்தை இம்முறை விலக்குகிறது.', 'This tradition excludes periods when Venus appears very close to the Sun.'),
+  seventh: pair('முகூர்த்த லக்னத்திலிருந்து ஏழாம் இடத்தில் கிரகம் உள்ளது. வேறு லக்னம் பாருங்கள்.', 'A planet is in the seventh sign counted from the wedding Lagna. Try a different rising sign.'),
+  eighth: pair('முகூர்த்த லக்னத்திலிருந்து எட்டாம் இடத்தில் கிரகம் உள்ளது. வேறு லக்னம் பாருங்கள்.', 'A planet is in the eighth sign counted from the wedding Lagna. Try a different rising sign.'),
+  aspect: pair('முதல் அல்லது ஏழாம் இடத்தில் சூரியன், செவ்வாய் அல்லது சனியின் பார்வை இருப்பதால் சரிபார்க்கவும்.', 'The Sun, Mars or Saturn is at an angle to the first or seventh house that this method flags for review.'),
+  tara: pair('பிறந்த நட்சத்திரத்திலிருந்து எண்ணும் தாரை 3, 5 அல்லது 7 ஆகிறது.', 'Counting from the birth star gives 3, 5 or 7 in the nine-star cycle. Try another star.'),
+  janma: pair('ஒன்பது நட்சத்திரச் சுற்றில் முதல் இடம் என்பதால் சரிபார்க்கவும்.', 'The wedding star falls first in the nine-star cycle from the birth star. This calls for review.'),
+  chandra: pair('பிறந்த இராசியிலிருந்து எண்ணும்போது சந்திரன் விரும்பப்படும் இடங்களில் இல்லை.', 'The Moon is outside the preferred positions counted from the birth sign.'),
+  chandrashtama: pair('பிறந்த இராசியிலிருந்து எட்டாம் இடத்தில் சந்திரன் இருக்கிறார். இராசி மாறிய பின் பாருங்கள்.', 'The Moon is eighth from the birth sign. Check again after the Moon changes signs.'),
+  ashtama: pair('பிறந்த லக்னத்திலிருந்து எட்டாவது லக்னமாக முகூர்த்த லக்னம் உள்ளது.', 'The wedding rising sign is eighth from the birth rising sign. Try another time.'),
+};

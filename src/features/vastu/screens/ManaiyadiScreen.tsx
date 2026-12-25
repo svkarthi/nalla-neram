@@ -340,7 +340,7 @@ export default function ManaiyadiScreen({
             <AppText size={13} color={colors.muted} style={{ flex: 1 }}>
               {t('traditional.measureHint')}
             </AppText>
-            <InfoNote title={t('traditional.measureInfoTitle')} text={t('traditional.measureInfoText')} />
+            <InfoNote topic="measure" />
           </View>
 
           <DimensionCard axis="length" value={length} onChange={setLength} checker={checkFloorSize} />

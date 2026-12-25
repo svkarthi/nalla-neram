@@ -17,6 +17,7 @@ import ObservanceIcon, { MuhurthamIcon, OBSERVANCE_COLOR, primaryObservance } fr
 import PlacePicker from '@core/components/PlacePicker';
 import ReminderDayChip from '@core/components/ReminderDayChip';
 import { AppText, Button, Card, Chip, EmptyState, PillButton, Stepper, useBottomInset } from '@core/components/ui';
+import { useContentDimensions } from '@core/hooks/useContentDimensions';
 import { useLang } from '@core/hooks/useLang';
 import { useNow } from '@core/hooks/useNow';
 import { usePlace } from '@core/hooks/usePlace';
@@ -30,7 +31,7 @@ import { hapticSuccess, hapticTap } from '@core/utils/haptics';
 import { formatProfileSummary } from '@core/utils/profile';
 import { REMINDABLE_SPECIALS, allowReminders } from '@core/utils/reminders';
 import { useContext, useEffect, useMemo, useState } from 'react';
-import { Alert, Platform, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, LinearTransition } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 
@@ -143,7 +144,7 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
   const { t } = useTranslation('nallaNaal');
   const { tr, lang } = useLang();
   const { colors, isDark, touchMin } = useTheme();
-  const { width } = useWindowDimensions();
+  const { width } = useContentDimensions();
   // Give the seven columns room before spending space on outer and inner gutters.
   const calendarGutter = Math.max(0, Math.min(spacing.md, Math.floor((width - 7 * touchMin - 2) / 4)));
   const GRADE_COLOR: Record<Grade, string> = {
@@ -336,6 +337,7 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
                   <AppText bold color={colors.primaryDark}>{tr(SPECIAL_DAYS[id])}</AppText>
                   {window && <AppText size={13}>{formatClockRange(window, place)}</AppText>}
                 </View>
+                <InfoNote topic={id} />
               </View>
               <View style={styles.wrap}>
                 <PillButton
@@ -685,7 +687,7 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
             ))}
           </ScrollView>
           <View style={{ flexShrink: 0, borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.border, paddingLeft: 2 }}>
-            <InfoNote title={t('guideTitle')} text={t('guideText')} />
+            <InfoNote topic={holidayMode ? 'holidays' : viratham ? 'special' : weddingView ? 'wedding' : 'date'} />
           </View>
         </View>
       )}

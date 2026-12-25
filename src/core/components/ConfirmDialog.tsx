@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
-import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { useAndroidInsets } from '../hooks/useContentDimensions';
 import { useTheme } from '../themeContext';
 import { spacing } from '../theme';
 import { hapticTap } from '../utils/haptics';
@@ -31,6 +32,7 @@ export default function ConfirmDialog({
   onConfirm,
   onCancel,
 }: Props) {
+  const { top, left, right, bottom } = useAndroidInsets();
   const { colors } = useTheme();
 
   useEffect(() => {
@@ -46,21 +48,29 @@ export default function ConfirmDialog({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
-      <View style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
+      <View style={[styles.backdrop, {
+        backgroundColor: colors.overlay,
+        paddingTop: top + spacing.md,
+        paddingBottom: bottom + spacing.md,
+        paddingLeft: left + spacing.md,
+        paddingRight: right + spacing.md,
+      }]}>
         <Pressable accessibilityRole="button" accessibilityLabel={cancelLabel} style={styles.scrim} onPress={onCancel} />
         <View
           accessibilityViewIsModal
           role="dialog"
           style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}
         >
-          <AppText bold size={17} color={colors.primaryDark}>
-            {title}
-          </AppText>
-          {message ? (
-            <AppText size={14} color={colors.muted}>
-              {message}
+          <ScrollView contentContainerStyle={styles.content}>
+            <AppText bold size={17} color={colors.primaryDark}>
+              {title}
             </AppText>
-          ) : null}
+            {message ? (
+              <AppText size={14} color={colors.muted}>
+                {message}
+              </AppText>
+            ) : null}
+          </ScrollView>
           <View style={styles.actions}>
             <View style={styles.flex}>
               <Button
@@ -94,7 +104,6 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: spacing.md,
   },
   scrim: {
     position: 'absolute',
@@ -106,11 +115,13 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: 420,
+    maxHeight: '100%',
     borderRadius: 18,
     borderWidth: 1,
     padding: spacing.md,
     gap: spacing.sm + 2,
   },
+  content: { gap: spacing.sm },
   actions: {
     flexDirection: 'row',
     gap: spacing.sm,

@@ -1,13 +1,14 @@
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useEffect, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import ZoneMap from '../components/ZoneMap';
 import { AppText, Button, Card, Chip, IconBadge, useBottomInset } from '@core/components/ui';
 import { ROOM_BY_ID } from '../data/rooms';
 import { ZONE_BY_ID, type ZoneId } from '../data/zones';
+import { useContentDimensions } from '@core/hooks/useContentDimensions';
 import { useLang } from '@core/hooks/useLang';
 import type { VastuStackParamList } from '../navigation/types';
 import { useAppSelector } from '@core/store/hooks';
@@ -26,7 +27,7 @@ export default function RoomDetailScreen({ route, navigation: stack }: Props) {
   const { lang, tr } = useLang();
   const { colors } = useTheme();
   const navigation = useNavigation();
-  const { width } = useWindowDimensions();
+  const { width } = useContentDimensions();
   const room = ROOM_BY_ID[route.params.roomId];
   const voice = useAppSelector((s) => s.settings.voice);
   const [speaking, setSpeaking] = useState(false);

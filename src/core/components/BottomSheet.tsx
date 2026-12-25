@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
 import { useEffect } from 'react';
-import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 
+import { useAndroidInsets } from '../hooks/useContentDimensions';
 import { spacing } from '../theme';
 import { useTheme } from '../themeContext';
 import { hapticTap } from '../utils/haptics';
@@ -14,6 +15,8 @@ type Props = {
   title?: string;
   onClose: () => void;
   maxHeight?: `${number}%`;
+  /** For static content only. Lists and custom scroll views manage their own scrolling. */
+  scrollable?: boolean;
   children: ReactNode;
 };
 
@@ -21,8 +24,10 @@ type Props = {
  * Animated bottom sheet with swipe-down gesture dismissal on the handle/header,
  * Escape-key dismissal on web, theme awareness, and automatic bottom safe-area padding.
  */
-export default function BottomSheet({ visible, title, onClose, maxHeight = '75%', children }: Props) {
+export default function BottomSheet({ visible, title, onClose, maxHeight = '75%', scrollable = false, children }: Props) {
   const { colors } = useTheme();
+  const { top, left, right } = useAndroidInsets();
+  const { height } = useWindowDimensions();
   const bottomInset = useBottomInset(spacing.sm);
   const translateY = useSharedValue(0);
 
@@ -67,12 +72,12 @@ export default function BottomSheet({ visible, title, onClose, maxHeight = '75%'
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <GestureHandlerRootView style={styles.root}>
+      <GestureHandlerRootView style={[styles.root, { paddingTop: top, paddingLeft: left, paddingRight: right }]}>
         <Pressable style={[styles.backdrop, { backgroundColor: colors.overlay }]} onPress={onClose} />
         <Animated.View
           style={[
             styles.sheet,
-            { backgroundColor: colors.bg, maxHeight, paddingBottom: bottomInset },
+            { backgroundColor: colors.bg, maxHeight: height < 500 ? '100%' : maxHeight, paddingBottom: bottomInset },
             sheetStyle,
           ]}
         >
@@ -86,7 +91,11 @@ export default function BottomSheet({ visible, title, onClose, maxHeight = '75%'
               ) : null}
             </View>
           </GestureDetector>
-          {children}
+          {scrollable ? (
+            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+              {children}
+            </ScrollView>
+          ) : children}
         </Animated.View>
       </GestureHandlerRootView>
     </Modal>
@@ -106,6 +115,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
   },
+  content: { gap: spacing.sm },
   dragArea: { paddingTop: 4, paddingBottom: 4, gap: spacing.sm },
   handle: {
     width: 40,

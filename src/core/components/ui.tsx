@@ -6,7 +6,6 @@ import {
   StyleSheet,
   Text,
   View,
-  useWindowDimensions,
   type StyleProp,
   type TextProps,
   type TextStyle,
@@ -16,6 +15,7 @@ import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import Svg, { Circle, G, Path } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 
+import { useContentDimensions } from '../hooks/useContentDimensions';
 import { fonts, spacing } from '../theme';
 import { useTheme } from '../themeContext';
 import { hapticTap } from '../utils/haptics';
@@ -338,7 +338,7 @@ type SegmentedProps<T extends string> = {
 
 export function Segmented<T extends string>({ options, value, onChange }: SegmentedProps<T>) {
   const { colors, touchMin, seniorMode } = useTheme();
-  const { width, fontScale } = useWindowDimensions();
+  const { width, fontScale } = useContentDimensions();
   const effectiveScale = fontScale * (seniorMode ? 1.18 : 1);
   const compact = options.length >= 3 && width / effectiveScale < (options.length >= 4 ? 435 : 360);
   return (

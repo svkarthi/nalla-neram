@@ -24,7 +24,7 @@ type Props = {
   summaryColor?: string;
   showLabel?: string;
   hideLabel?: string;
-  /** Extra header control rendered before the toggle pill (e.g. an InfoNote). */
+  /** Independent action, kept outside the toggle for keyboard and screen-reader access. */
   extra?: ReactNode;
   children: ReactNode;
 };
@@ -71,31 +71,31 @@ export default function ExpandableSection({
 
   return (
     <View style={styles.stack}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        onPress={toggle}
-        style={({ pressed }) => pressed && { opacity: 0.8 }}
-      >
-        <SectionHeader
-          icon={icon}
-          iconNode={iconNode}
-          title={title}
-          color={resolvedColor}
-          bg={resolvedBg}
-          right={
-            <View style={styles.headerRight}>
-              {extra}
+      <View style={styles.headerRight}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: open }}
+          onPress={toggle}
+          style={({ pressed }) => [styles.flex, pressed && { opacity: 0.8 }]}
+        >
+          <SectionHeader
+            icon={icon}
+            iconNode={iconNode}
+            title={title}
+            color={resolvedColor}
+            bg={resolvedBg}
+            right={
               <View style={[styles.togglePill, { backgroundColor: colors.primaryBg }]}>
                 <AppText size={12} bold color={colors.primary}>
                   {open ? resolvedHide : resolvedShow}
                 </AppText>
                 <MaterialCommunityIcons name={open ? 'chevron-up' : 'chevron-down'} size={16} color={colors.primary} />
               </View>
-            </View>
-          }
-        />
-      </Pressable>
+            }
+          />
+        </Pressable>
+        {extra}
+      </View>
       {open ? (
         <Animated.View entering={FadeInDown.duration(200)}>{children}</Animated.View>
       ) : summary ? (

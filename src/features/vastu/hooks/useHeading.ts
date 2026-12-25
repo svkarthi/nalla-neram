@@ -1,8 +1,9 @@
 import * as Location from 'expo-location';
-import { Magnetometer } from 'expo-sensors';
+import { DeviceMotion, Magnetometer } from 'expo-sensors';
 import { useEffect, useRef, useState } from 'react';
+import { Platform } from 'react-native';
 
-import { headingFromMagnetometer, normalizeDegrees, smoothHeading } from '../utils/heading';
+import { displayHeading, headingFromMagnetometer, smoothHeading } from '../utils/heading';
 
 /**
  * `fused`: the phone's own tilt-compensated compass (true north).
@@ -30,7 +31,21 @@ export function useHeading(enabled: boolean, declination: number, retryKey = 0):
   const [source, setSource] = useState<HeadingSource | null>(null);
   const [accuracy, setAccuracy] = useState<number | null>(null);
   const [available, setAvailable] = useState<boolean | null>(null);
+  const [rotation, setRotation] = useState(0);
   const smoothed = useRef<number | null>(null);
+
+  // Both Android heading sources use the sensor's natural axes. A window
+  // resize alone (e.g. split screen) says nothing about the display rotation.
+  useEffect(() => {
+    if (!enabled || Platform.OS !== 'android') return;
+    try {
+      DeviceMotion.setUpdateInterval(200);
+      const sub = DeviceMotion.addListener(({ orientation }) => setRotation(orientation));
+      return () => sub.remove();
+    } catch {
+      // Keep the last known orientation if motion events are unavailable.
+    }
+  }, [enabled]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -64,9 +79,11 @@ export function useHeading(enabled: boolean, declination: number, retryKey = 0):
     const start = async () => {
       try {
         let permission = await Location.getForegroundPermissionsAsync();
+        if (cancelled) return;
         if (!permission.granted && permission.status === Location.PermissionStatus.UNDETERMINED) {
           permission = await Location.requestForegroundPermissionsAsync();
         }
+        if (cancelled) return;
         if (permission.granted) {
           const sub = await Location.watchHeadingAsync((h) => {
             // trueHeading is -1 when the OS cannot work it out; fall back to magnetic.
@@ -98,7 +115,7 @@ export function useHeading(enabled: boolean, declination: number, retryKey = 0):
   }, [enabled, retryKey]);
 
   return {
-    heading: raw === null ? null : source === 'magnetometer' ? normalizeDegrees(raw + declination) : normalizeDegrees(raw),
+    heading: displayHeading(raw, rotation, source === 'magnetometer' ? declination : 0),
     source,
     accuracy,
     available,

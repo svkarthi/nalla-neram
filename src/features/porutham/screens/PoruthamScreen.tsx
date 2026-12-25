@@ -436,7 +436,7 @@ export default function PoruthamScreen({ route }: { route?: RouteProp<RootStackP
             title={t('breakdown')}
             color={colors.rose}
             bg={isDark ? colors.surface : '#FCE4EC'}
-            right={<InfoNote title={t('breakdownInfoTitle')} text={t('breakdownInfoText')} />}
+            right={<InfoNote topic="compatibility" />}
           />
           <AppText size={12} color={colors.muted}>{t('breakdownHint')}</AppText>
           <Card style={styles.gap}>
@@ -449,6 +449,7 @@ export default function PoruthamScreen({ route }: { route?: RouteProp<RootStackP
                     {item.critical ? ` ★` : ''}
                   </AppText>
                   <Chip label={t(`status.${item.status}`)} color={color} style={styles.noMargin} />
+                  <InfoNote topic={item.id} />
                 </View>
               );
             })}
@@ -511,6 +512,7 @@ export default function PoruthamScreen({ route }: { route?: RouteProp<RootStackP
         </Card>
       ) : null}
       <BottomSheet
+        scrollable
         visible={saveCmpOpen}
         title={renameCmpId ? t('renameComparison') : t('saveComparison')}
         onClose={() => setSaveCmpOpen(false)}

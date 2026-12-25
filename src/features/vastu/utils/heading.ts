@@ -11,6 +11,11 @@ export function headingFromMagnetometer(x: number, y: number): number {
   return normalizeDegrees(angle - 90);
 }
 
+// Rotate after smoothing so a display change takes effect immediately.
+export function displayHeading(raw: number | null, rotation: number, declination = 0): number | null {
+  return raw === null ? null : normalizeDegrees(raw + rotation + declination);
+}
+
 /** Smallest signed difference between two headings, in -180..180. */
 export function angleDelta(from: number, to: number): number {
   return ((to - from + 540) % 360) - 180;

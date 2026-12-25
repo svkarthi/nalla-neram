@@ -47,8 +47,6 @@ const en: typeof ta = {
     note: 'Traditional associations vary by source.',
   },
   note: 'Computed using the Thirukanitha (Lahiri ayanamsa) method. A few minutes difference in birth time can shift the Lagna or Pada.',
-  infoTitle: 'What Pada, Rashi & Lagna mean',
-  infoText: 'Each Nakshatra is split into 4 equal quarters (Padas), each linked to a traditional baby naming sound. Janma Rashi is the Moon’s sign at birth. Lagna is the sign rising on the eastern horizon at your exact birth time (it shifts roughly every 2 hours).',
 };
 
 export default en;

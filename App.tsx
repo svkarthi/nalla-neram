@@ -6,6 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, AppState, Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { MAX_CONTENT_WIDTH, useAndroidInsets } from '@core/hooks/useContentDimensions';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
 import { PersistGate } from 'redux-persist/integration/react';
@@ -98,19 +99,25 @@ function ReminderSync() {
 
 function ThemedShell({ children }: { children: ReactNode }) {
   const { colors: themeColors } = useTheme();
+  const { top, left, right } = useAndroidInsets();
   return (
     <GestureHandlerRootView
       style={[
         styles.root,
+        { paddingLeft: left, paddingRight: right },
         { backgroundColor: Platform.OS === 'web' ? themeColors.webCanvas : themeColors.bg },
       ]}
     >
+      {top > 0 && (
+        <View pointerEvents="none" style={[styles.statusBackdrop, { height: top, backgroundColor: themeColors.heroBg }]} />
+      )}
       <View
-        style={
-          Platform.OS === 'web'
-            ? [styles.webShell, { backgroundColor: themeColors.bg }]
-            : styles.fill
-        }
+        style={[
+          styles.fill,
+          { backgroundColor: themeColors.bg },
+          (Platform.OS === 'web' || Platform.OS === 'android') && styles.bounded,
+          Platform.OS === 'web' && styles.webShell,
+        ]}
       >
         {children}
         <StatusBar style="light" />
@@ -152,12 +159,10 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
   },
+  statusBackdrop: { position: 'absolute', top: 0, left: 0, right: 0 },
   fill: { flex: 1 },
+  bounded: { width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' },
   webShell: {
-    flex: 1,
-    width: '100%',
-    maxWidth: 1120,
-    alignSelf: 'center',
     boxShadow: '0 0 32px rgba(45, 22, 16, 0.12)',
   },
 });

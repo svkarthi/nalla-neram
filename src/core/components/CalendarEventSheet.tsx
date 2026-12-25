@@ -40,6 +40,7 @@ export default function CalendarEventSheet({ visible, event, timeSummary, dateSu
 
   return (
     <BottomSheet
+        scrollable
       visible={visible}
       title={t('common.calendarTitle')}
       onClose={() => {

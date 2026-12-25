@@ -9,13 +9,14 @@ import ExpandableSection from '@core/components/ExpandableSection';
 import InfoNote from '@core/components/InfoNote';
 import ObservanceIcon, { OBSERVANCE_COLOR } from '@core/components/ObservanceIcon';
 import { AppText, Card, Chip, SectionHeader } from '@core/components/ui';
+import { useContentDimensions } from '@core/hooks/useContentDimensions';
 import { useLang } from '@core/hooks/useLang';
 import { useAppSelector } from '@core/store/hooks';
 import { spacing } from '@core/theme';
 import { useTheme } from '@core/themeContext';
 import { hapticTap } from '@core/utils/haptics';
 import { useState } from 'react';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import DaylightTimeline from './DaylightTimeline';
@@ -41,7 +42,7 @@ export default function DayTimes({ day, date, place, compact = false, nowMs = nu
   const badTintBorder = isDark ? '#5C2626' : '#F2C6C6';
   const birthRashi = useAppSelector((s) => s.profile.birthRashi);
   const [showAllLagna, setShowAllLagna] = useState(false);
-  const { width, fontScale } = useWindowDimensions();
+  const { width, fontScale } = useContentDimensions();
   const stackedText = width < 360 || fontScale > 1.15;
   const spanRowStyle = [styles.spanRow, stackedText && styles.spanRowStacked];
   const spanLabelStyle = [styles.spanLabel, stackedText && styles.spanLabelStacked];
@@ -97,7 +98,7 @@ export default function DayTimes({ day, date, place, compact = false, nowMs = nu
 
   return (
     <View style={styles.stack}>
-      <SectionHeader icon="clock-check-outline" title={t('good.title')} color={colors.good} bg={colors.goodBg} />
+      <SectionHeader icon="clock-check-outline" title={t('good.title')} color={colors.good} bg={colors.goodBg} right={<InfoNote topic="good" title={t('good.title')} />} />
       <Card style={styles.gap}>
         {(['morning', 'evening'] as const).map(key => {
           const window = day.calendarNallaNeram[key];
@@ -117,7 +118,7 @@ export default function DayTimes({ day, date, place, compact = false, nowMs = nu
         title={t('avoid.title')}
         color={colors.bad}
         bg={colors.badBg}
-        right={<InfoNote title={t('avoid.title')} text={t('avoid.kuligaiNote')} />}
+        right={<InfoNote title={t('avoid.title')} topic="avoid" />}
       />
       <View style={styles.avoidStrip}>
         {(['rahu', 'yama', 'kuligai'] as const).map((k) => (
@@ -144,16 +145,17 @@ export default function DayTimes({ day, date, place, compact = false, nowMs = nu
             title={t('special.title')}
             color={colors.primary}
             bg={colors.primaryBg}
-            right={<InfoNote title={t('special.title')} text={t('special.note')} />}
+            right={<InfoNote title={t('special.title')} topic="special" />}
           />
           <Card variant="tinted" style={styles.gap}>
             {day.specials.map((s) => (
               <View key={s.id} style={styles.row}>
                 <ObservanceIcon id={s.id} size={26} />
-                <AppText bold size={14} color={OBSERVANCE_COLOR[s.id]} style={styles.flex}>
-                  {tr(SPECIAL_DAYS[s.id])}
-                </AppText>
-                {s.window ? <AppText size={12} color={colors.muted}>{formatClockRange(s.window, place)}</AppText> : null}
+                <View style={styles.flex}>
+                  <AppText bold size={14} color={OBSERVANCE_COLOR[s.id]}>{tr(SPECIAL_DAYS[s.id])}</AppText>
+                  {s.window ? <AppText size={12} color={colors.muted}>{formatClockRange(s.window, place)}</AppText> : null}
+                </View>
+                <InfoNote topic={s.id} />
               </View>
             ))}
           </Card>
@@ -167,7 +169,7 @@ export default function DayTimes({ day, date, place, compact = false, nowMs = nu
         bg={colors.surface}
         defaultOpen={false}
         summary={`${tr(tithiName(tithi[0].index))} · ${tr(NAKSHATRAS[nakshatra[0].index])} · ${tr(DAY_YOGA_NAMES[dy])}`}
-        extra={<InfoNote title={t('panchang.title')} text={t('panchang.flagNote')} />}
+        extra={<InfoNote title={t('panchang.title')} topic="panchangam" />}
       >
         <Card style={styles.gap}>
           {tithi.map((s) =>
@@ -211,7 +213,7 @@ export default function DayTimes({ day, date, place, compact = false, nowMs = nu
         defaultOpen={false}
         summary={day.moonRashi.map((s) => tr(RASHIS[chandrashtamaRashi(s.index)])).join(' · ')}
         summaryColor={colors.bad}
-        extra={<InfoNote title={t('chandrashtama.title')} text={t('chandrashtama.hint')} />}
+        extra={<InfoNote title={t('chandrashtama.title')} topic="chandrashtama" />}
       >
         <Card style={styles.gap}>
           {day.moonRashi.map((s) => {
@@ -245,7 +247,7 @@ export default function DayTimes({ day, date, place, compact = false, nowMs = nu
         defaultOpen={false}
         summary={day.lagna.length ? `${tr(RASHIS[day.lagna[0].index])} · ${untilText(day.lagna[0])}` : '—'}
         summaryColor={colors.primaryDark}
-        extra={<InfoNote title={t('lagna.title')} text={t('lagna.hint')} />}
+        extra={<InfoNote title={t('lagna.title')} topic="lagna" />}
       >
         <Card style={styles.gap}>
           <AppText size={13} bold color={colors.primaryDark}>
@@ -278,7 +280,7 @@ export default function DayTimes({ day, date, place, compact = false, nowMs = nu
       </ExpandableSection>
 
       <ExpandableSection title={t('good.gowriNallaNeram')} icon="clock-outline" defaultOpen={false}
-        extra={<InfoNote title={t('good.gowriNallaNeram')} text={t('good.gowriHint')} />}>
+        extra={<InfoNote title={t('good.gowriNallaNeram')} topic="gowri" />}>
         <Card style={styles.gap}>
           {(['morning', 'evening'] as const).map(key => {
             const window = day.gowriNallaNeram[key];
@@ -287,7 +289,7 @@ export default function DayTimes({ day, date, place, compact = false, nowMs = nu
         </Card>
       </ExpandableSection>
 
-      <ExpandableSection title={t('otherTimes')} icon="compass-outline" defaultOpen={false}>
+      <ExpandableSection title={t('otherTimes')} icon="compass-outline" defaultOpen={false} extra={<InfoNote topic="sulam" />}>
         <Card style={styles.gap}>
           {day.thiyajyam.map((w) => (
             <View key={w.start} style={styles.row}>
@@ -313,7 +315,7 @@ export default function DayTimes({ day, date, place, compact = false, nowMs = nu
       </ExpandableSection>
 
       <ExpandableSection title={t('good.muhurtham')} icon="oil-lamp" defaultOpen={false}
-        extra={<InfoNote title={t('good.muhurtham')} text={t('good.muhurthamHint')} />}>
+        extra={<InfoNote title={t('good.muhurtham')} topic="muhurtham" />}>
         <Card style={styles.gap}>
           {day.muhurthaWindows.length === 0 ? (
             <AppText size={13} color={colors.muted}>
@@ -344,7 +346,7 @@ export default function DayTimes({ day, date, place, compact = false, nowMs = nu
             <AppText bold size={13} color={colors.good}>
               {formatClockRange(day.brahmaMuhurtham, place)}
             </AppText>
-            <InfoNote title={t('good.brahmaMuhurtham')} text={t('good.brahmaMuhurthamNote')} />
+            <InfoNote title={t('good.brahmaMuhurtham')} topic="brahma" />
           </View>
           <View style={[styles.divider, { backgroundColor: colors.border }]} />
           <View style={styles.row}>
@@ -359,7 +361,7 @@ export default function DayTimes({ day, date, place, compact = false, nowMs = nu
             ) : null}
             <InfoNote
               title={t('good.abhijit')}
-              text={day.abhijit ? t('good.abhijitNote') : t('good.wednesdayNote')}
+              topic="abhijit"
             />
           </View>
         </Card>

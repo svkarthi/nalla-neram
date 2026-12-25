@@ -14,6 +14,7 @@ import PoruthamScreen from '../../features/porutham/screens/PoruthamScreen';
 import RasiPalanScreen from '../../features/rasi-palan/screens/RasiPalanScreen';
 import VastuNavigator from '../../features/vastu/navigation/VastuNavigator';
 import AllToolsScreen from '../screens/AllToolsScreen';
+import GlossaryScreen from '../screens/GlossaryScreen';
 import HomeScreen from '../screens/HomeScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import RulebookScreen from '../screens/RulebookScreen';
@@ -175,6 +176,7 @@ export default function RootNavigator() {
         <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: t('settings.title'), animation: 'fade_from_bottom' }} />
         <Stack.Screen name="Profile" component={ProfileScreen} options={{ title: t('profile.title'), animation: 'fade_from_bottom' }} />
         <Stack.Screen name="Rulebook" component={RulebookScreen} options={{ headerShown: false }} />
+        <Stack.Screen name="Glossary" component={GlossaryScreen} options={{ title: t('terms.title') }} />
         <Stack.Screen name="Search" component={SearchScreen} options={{ title: t('search.title'), animation: 'fade_from_bottom' }} />
         <Stack.Screen name="AllTools" component={AllToolsScreen} options={{ title: t('allTools.title') }} />
         <Stack.Screen name="Vastu" component={VastuNavigator} options={{ headerShown: false }} />

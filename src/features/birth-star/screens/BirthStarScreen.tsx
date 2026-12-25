@@ -182,7 +182,7 @@ export default function BirthStarScreen() {
           <AppText bold size={17} color={colors.heroAccent} style={styles.flex}>
             {t('resultTitle')}
           </AppText>
-          <InfoNote title={t('infoTitle')} text={t('infoText')} color={colors.heroAccent} />
+          <InfoNote topic="birth" color={colors.heroAccent} />
         </View>
         <View style={styles.row}>
           <AppText size={13} color={colors.heroMuted} style={styles.label}>

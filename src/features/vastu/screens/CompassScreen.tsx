@@ -1,6 +1,6 @@
 import { useIsFocused, useNavigation } from '@react-navigation/native';
 import { useEffect, useState } from 'react';
-import { AppState, FlatList, Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { AppState, FlatList, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import CompassDial from '../components/CompassDial';
@@ -10,6 +10,7 @@ import { AppText, Button, Card, IconBadge, PillButton, SectionHeader, useBottomI
 import { ROOMS } from '../data/rooms';
 import { ZONE_BY_ID } from '../data/zones';
 import { useHeading } from '../hooks/useHeading';
+import { useContentDimensions } from '@core/hooks/useContentDimensions';
 import { useLang } from '@core/hooks/useLang';
 import { clearReadings, lockReading, setDeclination } from '../store/compassSlice';
 import { useAppDispatch, useAppSelector } from '@core/store/hooks';
@@ -35,7 +36,7 @@ export default function CompassScreen() {
   const navigation = useNavigation<{ navigate: (screen: string) => void }>();
   const dispatch = useAppDispatch();
   const focused = useIsFocused();
-  const { width } = useWindowDimensions();
+  const { width, height } = useContentDimensions();
   const bottomInset = useBottomInset();
   const voice = useAppSelector((s) => s.settings.voice);
   const { declination, history } = useAppSelector((s) => s.compass);
@@ -54,7 +55,7 @@ export default function CompassScreen() {
     return () => sub.remove();
   }, [focused, source]);
 
-  const dial = Math.min(width - spacing.md * 2, 320);
+  const dial = Math.min(width - spacing.md * 2, 320, Math.max(170, height - 200));
   const zone = heading === null ? null : zoneForHeading(heading);
   const cardinal = heading === null ? null : cardinalOf(heading);
   const dialLabel = heading === null || zone === null

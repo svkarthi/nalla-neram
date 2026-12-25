@@ -8,6 +8,7 @@ export type RootStackParamList = {
   Settings: undefined;
   Profile: undefined;
   Rulebook: { section?: string } | undefined;
+  Glossary: { query?: string } | undefined;
   Search: undefined;
   AllTools: undefined;
   Vastu: { screen?: string } | undefined;

@@ -1,5 +1,6 @@
 import {
   angleDelta,
+  displayHeading,
   headingFromMagnetometer,
   normalizeDegrees,
   smoothHeading,
@@ -24,6 +25,15 @@ describe('heading helpers', () => {
 
   it('starts from the first reading', () => {
     expect(smoothHeading(null, 123)).toBe(123);
+  });
+
+  it('tracks the visible top edge in both landscape directions and reverse portrait', () => {
+    expect(displayHeading(null, 90)).toBeNull();
+    expect(displayHeading(355, 0)).toBe(355);
+    expect(displayHeading(355, 90)).toBe(85);
+    expect(displayHeading(355, -90)).toBe(265);
+    expect(displayHeading(355, 180)).toBe(175);
+    expect(displayHeading(85, -90, 8)).toBe(3);
   });
 
   it('maps a magnetometer reading to a heading', () => {

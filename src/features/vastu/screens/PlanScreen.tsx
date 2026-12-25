@@ -1,7 +1,6 @@
 import { File, Paths } from 'expo-file-system';
-import * as ImagePicker from 'expo-image-picker';
 import { useMemo, useState } from 'react';
-import { Alert, FlatList, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import ZoneMap from '../components/ZoneMap';
@@ -12,6 +11,7 @@ import { AppText, Button, IconBadge, PillButton, Segmented, useBottomInset } fro
 import { hapticImpact, hapticSuccess } from '@core/utils/haptics';
 import { ROOMS, ROOM_BY_ID } from '../data/rooms';
 import { ZONE_BY_ID, type ZoneId } from '../data/zones';
+import { useContentDimensions } from '@core/hooks/useContentDimensions';
 import { useLang } from '@core/hooks/useLang';
 import { useAppDispatch, useAppSelector } from '@core/store/hooks';
 import {
@@ -26,6 +26,7 @@ import {
 } from '../store/planSlice';
 import { colors as defaultColors, spacing } from '@core/theme';
 import { useTheme } from '@core/themeContext';
+import { pickPlanImage } from '../utils/pickPlanImage';
 import { removeOwnedImageIfUnused } from '../utils/planImages';
 import { verdictFor, type Verdict } from '../utils/scoring';
 
@@ -48,7 +49,7 @@ export default function PlanScreen() {
     avoid: colors.bad,
   };
   const dispatch = useAppDispatch();
-  const { width } = useWindowDimensions();
+  const { width } = useContentDimensions();
   const { imageUri, mode, rotation, placements, properties = [], activePropertyId } = useAppSelector((s) => s.plan);
   const [activeZone, setActiveZone] = useState<ZoneId | null>(null);
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
@@ -76,17 +77,13 @@ export default function PlanScreen() {
 
   const pickImage = async () => {
     try {
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
-        allowsEditing: false,
-        quality: 0.8,
-      });
-      if (!result.canceled && result.assets[0]) {
-        const pickedUri = result.assets[0].uri;
+      const picked = await pickPlanImage();
+      if (picked) {
+        const { uri: pickedUri, extension } = picked;
         let nextUri = pickedUri;
         let copied = false;
         try {
-          const dest = new File(Paths.document, `floor-plan-${Date.now()}.jpg`);
+          const dest = new File(Paths.document, `floor-plan-${Date.now()}.${extension}`);
           await new File(pickedUri).copy(dest);
           if (dest.exists) {
             nextUri = dest.uri;
@@ -186,7 +183,7 @@ export default function PlanScreen() {
             <AppText bold style={styles.flex}>
               {t('plan.rotation', { deg: rotation })}
             </AppText>
-            <InfoNote title={t('plan.title')} text={t('plan.rotationHint')} />
+            <InfoNote title={t('plan.title')} topic="plan" />
           </View>
           <View style={styles.rotateRow}>
             {[-15, -1, 1, 15].map((d) => (

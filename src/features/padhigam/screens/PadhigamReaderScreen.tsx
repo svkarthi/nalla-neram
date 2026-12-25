@@ -420,7 +420,7 @@ export default function PadhigamReaderScreen({ route, navigation }: Props) {
         </View>
       ) : null}
 
-      <BottomSheet visible={moreOpen} title={t('reader.more')} onClose={() => setMoreOpen(false)} maxHeight="60%">
+      <BottomSheet scrollable visible={moreOpen} title={t('reader.more')} onClose={() => setMoreOpen(false)} maxHeight="60%">
         <View style={styles.moreSheet}>
           <Pressable
             accessibilityRole="button"

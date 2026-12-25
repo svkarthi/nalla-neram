@@ -1,3 +1,4 @@
+import InfoNote from '@core/components/InfoNote';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { toLocal } from '@core/astro/time';
 import BottomSheet from '@core/components/BottomSheet';
@@ -219,6 +220,7 @@ export default function PadhigamLibraryScreen() {
         </Card>
       </Pressable>
 
+      <InfoNote topic="hymn" showTitle />
       {/* Bilingual Search Bar */}
       <View style={[styles.searchBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
         <MaterialCommunityIcons name="magnify" size={20} color={colors.muted} />
@@ -351,6 +353,7 @@ export default function PadhigamLibraryScreen() {
       )}
 
       <BottomSheet
+        scrollable
         visible={filterOpen}
         title={t('filter.byRelief')}
         onClose={() => setFilterOpen(false)}

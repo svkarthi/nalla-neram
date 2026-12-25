@@ -3,6 +3,17 @@ import type ta from './ta';
 type Translation = typeof ta;
 
 const en: Translation = {
+  terms: {
+    title: 'Know the terms',
+    search: 'Search in Tamil or English',
+    use: 'How to use it',
+    example: 'Example',
+    rules: 'Calculation guide',
+    back: 'Back',
+    share: 'Share explanation',
+    download: 'Download card',
+    failed: 'Could not share the image. Select and copy the text instead.',
+  },
   common: {
     cancel: 'Cancel',
     ok: 'OK',

@@ -1,11 +1,12 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import Svg, { G, Line, Polygon, Rect, Text as SvgText } from 'react-native-svg';
 
 import InfoNote from '@core/components/InfoNote';
 import { AppText, Card, Chip, Segmented, useBottomInset } from '@core/components/ui';
+import { useContentDimensions } from '@core/hooks/useContentDimensions';
 import { useLang } from '@core/hooks/useLang';
 import { spacing } from '@core/theme';
 import { useTheme } from '@core/themeContext';
@@ -67,7 +68,7 @@ export default function PlotGuideScreen() {
     avoid: colors.badBg,
   };
   const bottomInset = useBottomInset();
-  const { width } = useWindowDimensions();
+  const { width } = useContentDimensions();
 
   const [tab, setTab] = useState<TabMode>('shapes');
   const [shapeId, setShapeId] = useState<PlotShapeId>('square');
@@ -177,7 +178,7 @@ export default function PlotGuideScreen() {
             <AppText size={13} color={colors.muted} style={{ flex: 1 }}>
               {t('plot.veedhiHint')}
             </AppText>
-            <InfoNote title={t('plot.veedhiInfoTitle')} text={t('plot.veedhiInfoText')} />
+            <InfoNote topic="road" />
           </View>
 
           <Card style={styles.diagramCard}>

@@ -8,6 +8,9 @@ import { useTranslation } from 'react-i18next';
 import { GREGORIAN_MONTHS, SPECIAL_DAYS } from '../astro/names';
 import { toLocal } from '../astro/time';
 import { AppText, Card, IconBadge, SectionHeader, useBottomInset } from '../components/ui';
+import { GuideSheet } from '../components/InfoNote';
+import { findTopics, type Topic } from '../data/guides';
+import { TermRow } from './GlossaryScreen';
 import { RULEBOOK_SECTIONS } from '../data/rulebook';
 import { useLang } from '../hooks/useLang';
 import { useNow } from '../hooks/useNow';
@@ -108,7 +111,9 @@ export default function SearchScreen() {
     );
   }, [q]);
 
-  const noResults = Boolean(q) && toolHits.length === 0 && dateHits.length === 0 && guideHits.length === 0;
+  const [topic, setTopic] = useState<Topic>();
+  const terms = useMemo(() => q ? findTopics(q) : [], [q]);
+  const noResults = Boolean(q) && !terms.length && toolHits.length === 0 && dateHits.length === 0 && guideHits.length === 0;
 
   return (
     <ScrollView
@@ -137,6 +142,21 @@ export default function SearchScreen() {
         ) : null}
       </View>
 
+      {terms.length > 0 && (
+        <Card style={styles.gap}>
+          <SectionHeader icon="book-alphabet" title={t('terms.title')} />
+          {terms.slice(0, 4).map(id => <TermRow key={id} topic={id} onSelect={setTopic} />)}
+        </Card>
+      )}
+      {(!q || terms.length > 4) && (
+        <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Glossary', { query: q })}
+          style={[styles.hitRow, { borderTopColor: colors.border }]}>
+          <IconBadge icon="book-alphabet" size={36} />
+          <AppText bold size={14} style={styles.flex} color={colors.primaryDark}>{t('terms.title')}{q ? ' (' + terms.length + ')' : ''}</AppText>
+          <MaterialCommunityIcons name="chevron-right" size={18} color={colors.muted} />
+        </Pressable>
+      )}
+      {topic && <GuideSheet topic={topic} onClose={() => setTopic(undefined)} />}
       {noResults ? (
         <Card>
           <AppText size={14} color={colors.muted} center>

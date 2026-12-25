@@ -446,7 +446,7 @@ export default function NallaNeramScreen({ route }: Props = {}) {
         color={colors.primaryDark}
         bg={colors.surface}
         defaultOpen={false}
-        extra={<InfoNote title={t('hora.title')} text={t('hora.hint')} />}
+        extra={<InfoNote title={t('hora.title')} topic="hora" />}
       >
         <Card style={styles.gap}>
           {day.horas.map((h, i) => {
@@ -508,7 +508,7 @@ export default function NallaNeramScreen({ route }: Props = {}) {
         </View>
       ) : null}
 
-      <BottomSheet visible={jumpOpen} title={t('date.jumpTitle')} onClose={() => setJumpOpen(false)} maxHeight="85%">
+      <BottomSheet scrollable visible={jumpOpen} title={t('date.jumpTitle')} onClose={() => setJumpOpen(false)} maxHeight="85%">
         <Stepper
           label={String(draft.y)}
           onPrev={() => setDraft((p) => ({ ...p, y: p.y - 1, d: Math.min(p.d, daysInMonth(p.y - 1, p.m)) }))}

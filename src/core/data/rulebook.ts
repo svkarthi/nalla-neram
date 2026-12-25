@@ -31,8 +31,8 @@ export const RULEBOOK_SECTIONS: RulebookSection[] = [
         'Sunrise & Sunset: Computed for the selected city’s exact latitude, longitude, and timezone.',
       ),
       b(
-        'பஞ்ச அங்கங்கள்: திதி (சந்திரன்–சூரியன் 12° கோண வேறுபாடு), நட்சத்திரம் (நிரயன சந்திரன் 13°20′), யோகம் (சூரியன்+சந்திரன் 13°20′), கரணம் (6° அரைத் திதி), வாரம் & லக்னம்.',
-        'Five limbs: Tithi (12° Moon–Sun elongation), Nakshatra (13°20′ sidereal Moon), Yoga (13°20′ Sun+Moon), Karana (6° half-tithi), weekday, and Lagna (Ascendant).',
+        'பஞ்ச அங்கங்கள்: திதி (சந்திரன்–சூரியன் 12° கோண வேறுபாடு), நட்சத்திரம் (நிரயன சந்திரன் 13°20′), யோகம் (சூரியன்+சந்திரன் 13°20′), கரணம் (6° அரைத் திதி), கிழமை. லக்னம் தனியாகக் கணக்கிடப்படும்.',
+        'Five limbs: Tithi (12° Moon–Sun elongation), Nakshatra (13°20′ sidereal Moon), Yoga (13°20′ Sun+Moon), Karana (6° half-tithi), and weekday. Lagna (Ascendant) is calculated separately.',
       ),
       b(
         'தமிழ் மாதம் & தேதி: சூரியன் ஒவ்வொரு நிரயன ராசியிலும் (சங்கராந்தி) நுழையும் துல்லிய நேரத்தைக் கொண்டு தமிழ் மாதமும் தேதியும் நிர்ணயிக்கப்படுகின்றன.',
@@ -62,7 +62,7 @@ export const RULEBOOK_SECTIONS: RulebookSection[] = [
         'Two selectable bases: (1) Sunrise-to-sunset (divides local daylight into 8 equal parts) or (2) Fixed 6:00 AM–6:00 PM (printed wall-calendar style).',
       ),
       b(
-        'ராகு காலம், எமகண்டம், குளிகை: கிழமைக்குரிய 8-இல் ஒரு பாகம் (1½ மணி சம பகுப்பு).',
+        'ராகு காலம், எமகண்டம், குளிகை: பகலின் எட்டு சம பாகங்களில் கிழமைக்குரிய ஒரு பாகம். நிலையான முறையில் மட்டும் எப்போதும் 90 நிமிடம்.',
         'Rahu Kalam, Yamagandam & Kuligai: Standard weekday eighth-parts of daylight.',
       ),
       b(
@@ -127,8 +127,8 @@ export const RULEBOOK_SECTIONS: RulebookSection[] = [
     icon: 'calendar-check',
     title: b('நல்ல நாள், முகூர்த்தம் & விடுமுறை', 'Nalla Naal, Muhurtham & Holidays'),
     summary: b(
-      'உங்கள் ஜன்ம நட்சத்திரம் மற்றும் ராசியின் அடிப்படையில் ஒவ்வொரு நாளின் சுபத் தன்மை மதிப்பிடப்படுகிறது.',
-      'Each day is scored using your birth Nakshatra, birth Rashi, and daily Panchangam quality.',
+      'நிகழ்ச்சிக்கு ஏற்ப நாளை மதிப்பிடுகிறோம். பிறப்பு விவரங்களைச் சேர்த்தால் தனிப்பட்ட காரணங்களையும் பார்க்கலாம்.',
+      'The selected purpose determines the day rating. Birth details add personal checks when supplied.',
     ),
     rules: [
       b(
@@ -140,8 +140,8 @@ export const RULEBOOK_SECTIONS: RulebookSection[] = [
         'Chandrabalam & Chandrashtama: Moon in houses 1, 3, 6, 7, 10, 11 from birth Rashi is favourable; 8th house transit is flagged as Chandrashtama.',
       ),
       b(
-        'நாள் யோகம் & கரிநாள்: அமிர்த/சித்த யோகம் சிறப்பு; மரண யோகம் மற்றும் பாரம்பரிய தமிழ் மாத கரிநாட்கள் சுப காரியங்களுக்குத் தவிர்க்கப் பரிந்துரைக்கப்படும்.',
-        'Day Yoga & Karinaal: Amirtha/Siddha Yoga boosts the score; Marana Yoga and traditional Tamil Karinaal dates are flagged for caution.',
+        'பொது மதிப்பீடு பகலில் நான்கில் ஒரு பங்கு கடந்த நேரத்தை அடிப்படையாகக் கொண்டது. கரிநாள் எனில் அதிகபட்சம் 30 மதிப்பெண். திருமணத்திற்கு அன்றைய சிறந்த முகூர்த்த நேரமே அடிப்படை.',
+        'The general rating samples the morning one quarter of the way from sunrise to sunset. Karinaal caps the rating at 30. Marriage dates use the best available wedding window.',
       ),
       b(
         'அரசு & வங்கி விடுமுறைகள்: தமிழ்நாடு பொது விடுமுறைகள் & வங்கி விடுமுறைகள் நிலையான அட்டவணையின்படி காட்டப்படுகின்றன (அரசு அறிவிப்புக்கு ஏற்ப மாறலாம்).',
@@ -163,8 +163,8 @@ export const RULEBOOK_SECTIONS: RulebookSection[] = [
     ),
     rules: [
       b(
-        'தினசரி இராசி பலன்: அன்றைய சந்திரன் உங்கள் ஜன்ம ராசியிலிருந்து எந்த வீட்டில் (1–12 கோச்சார நிலை) சஞ்சரிக்கிறார் என்பதையும் தாராபலத்தையும் இணைத்துக் கணக்கிடப்படும்.',
-        'Daily Rasi Palan: Derived from today’s sidereal Moon transit (1–12 Gochara houses from your Janma Rashi) combined with Tarabalam.',
+        'தினசரி இராசி பலன் சூரிய உதயத்தில் சந்திரன் உங்கள் பிறந்த இராசியிலிருந்து எத்தனையாவது இராசியில் இருக்கிறார் என்பதைப் பொறுத்தது. பகலில் இராசி மாறும் நேரத்தைப் பஞ்சாங்கத்தில் பார்க்கலாம்.',
+        'Daily Rasi Palan uses the Moon’s sign at local sunrise, counting your birth sign as one. Check Panchangam for changes later in the day.',
       ),
       b(
         'ஜன்ம நட்சத்திரம் & பாதம்: பிறந்த தேதி, நேரம் மற்றும் ஊருக்கு ஏற்ப துல்லிய நிரயன சந்திர பாகையைக் கணக்கிட்டு நட்சத்திரம், பாதம் (1–4) மற்றும் ராசி வழங்கப்படும்.',
@@ -194,8 +194,8 @@ export const RULEBOOK_SECTIONS: RulebookSection[] = [
         '10 Poruthams: Dina, Gana, Mahendra, Stree Deergha, Yoni, Rashi, Rashi Adhipathi, Vasya, Rajju (with body-part classification), and Vedha.',
       ),
       b(
-        'முக்கிய பொருத்தங்கள்: ரஜ்ஜு, தினம், கணம், யோனி, ராசி ஆகிய ஐந்தும் மிக முக்கியமாக முன்னிலைப்படுத்தப்படுகின்றன.',
-        'Core Poruthams: Rajju, Dina, Gana, Yoni, and Rashi are highlighted as the primary pillars of compatibility.',
+        '★ தினம், யோனி, இராசி, ரஜ்ஜு, வேதை ஆகிய ஐந்தைக் குறிக்கும். ரஜ்ஜு அல்லது வேதை பொருந்தாவிட்டால் மொத்த மதிப்பெண் எதுவாக இருந்தாலும் மறுபரிசீலனை தேவை. லக்னம் திருமண நேரத் தேடலுக்குரியது.',
+        '★ marks Dina, Yoni, Rashi, Rajju and Vedhai. Only a Rajju or Vedhai mismatch overrides the score. Birth Lagna is used in detailed wedding timing, separately from these ten checks.',
       ),
       b(
         'திருமண முகூர்த்தத் தேடல்: மணமகள்–மணமகன் இருவருக்கும் தாராபலம், சந்திரபலம், சுப திதி, சுப நட்சத்திரம் மற்றும் திருமண ஊரின் சுப லக்னம் சரிபார்க்கப்படும்.',
@@ -221,8 +221,8 @@ export const RULEBOOK_SECTIONS: RulebookSection[] = [
         'Directional & 8-Zone Scoring: True-north compass guidance, room-by-direction alignment, Brahmasthana (center) check, and 100-point report.',
       ),
       b(
-        '32-பாத உச்ச வாசல் & வீதி சூலம்: நான்கு திசைகளிலும் 9-பாத பிரிவில் உச்ச/நீச வாசல் இடங்கள்; மனை வடிவம் மற்றும் சாலை சந்திப்பு (வீதி சூலம்) விதிகள்.',
-        '32-Pada Ucha Vasal & Veedhi Shoola: Entrance placement across the 9-division grid per side, plus plot shape and road-thrust rules.',
+        '32-பாத உச்ச வாசல் & வீதி சூலம்: நான்கு திசைகளிலும் தலா 8 சம பாகங்களில் உச்ச/நீச வாசல் இடங்கள்; மனை வடிவம் மற்றும் சாலை சந்திப்பு (வீதி சூலம்) விதிகள்.',
+        '32-Pada Ucha Vasal & Veedhi Shoola: Entrance placement across the eight equal sections on each side, plus plot shape and road-thrust rules.',
       ),
       b(
         'மனையடி சாஸ்திரம்: 6–100 அடி நீள/அகல அளவுகள், 6–30 அடி சுவர் உயரங்கள், 11 சுப யோக இணைகள் (எ.கா. 39×59) மற்றும் அறைப் பரிந்துரைகள்.',

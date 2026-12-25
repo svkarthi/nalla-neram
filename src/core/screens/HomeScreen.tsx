@@ -2,7 +2,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { chandrashtamaRashi } from '../astro/dayExtras';
@@ -18,7 +18,9 @@ import ObservanceIcon from '../components/ObservanceIcon';
 import PlacePicker from '../components/PlacePicker';
 import RasiChakraIcon from '../components/RasiChakraIcon';
 import VastuIcon from '../components/VastuIcon';
+import InfoNote from '../components/InfoNote';
 import { AppText, Card, IconBadge, PillButton, SectionHeader, Segmented, useBottomInset } from '../components/ui';
+import { useContentDimensions } from '../hooks/useContentDimensions';
 import { useLang } from '../hooks/useLang';
 import { useNow } from '../hooks/useNow';
 import { usePlace } from '../hooks/usePlace';
@@ -40,7 +42,7 @@ export default function HomeScreen() {
   const place = usePlace();
   const now = useNow();
   const bottomInset = useBottomInset();
-  const { width, fontScale } = useWindowDimensions();
+  const { width, fontScale } = useContentDimensions();
   const stacked = width / fontScale < 435 || seniorMode;
   const tileWidth = seniorMode || width / fontScale < 290 ? '100%' : width >= 960 ? '25%' : width >= 640 ? '33.333%' : '50%';
   const basis = useAppSelector((s) => s.profile.dayPartBasis) ?? 'sun';
@@ -143,12 +145,17 @@ export default function HomeScreen() {
     <ScrollView contentContainerStyle={[styles.container, { backgroundColor: colors.bg, paddingBottom: bottomInset }]}>
       <Card variant="hero" style={styles.heroCard}>
         <View style={styles.heroHeader}>
-          <AppText size={14} color={colors.heroAccent}>
-            {d} {tr(GREGORIAN_MONTHS[m - 1])} {y} · {tr(WEEKDAYS[day.weekday])}
-          </AppText>
-          <AppText bold size={19} color={colors.heroText}>
-            {tr(TAMIL_YEARS[tamil.yearIndex])} · {tr(TAMIL_MONTHS[tamil.month])} {tamil.day}
-          </AppText>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <View style={styles.flex}>
+              <AppText size={14} color={colors.heroAccent}>
+                {d} {tr(GREGORIAN_MONTHS[m - 1])} {y} · {tr(WEEKDAYS[day.weekday])}
+              </AppText>
+              <AppText bold size={19} color={colors.heroText}>
+                {tr(TAMIL_YEARS[tamil.yearIndex])} · {tr(TAMIL_MONTHS[tamil.month])} {tamil.day}
+              </AppText>
+            </View>
+            <InfoNote topic="start" color={colors.heroAccent} />
+          </View>
           <View style={styles.heroSubRow}>
             <PlacePicker variant="hero" label={t('place.chooseCurrent')} />
             <Pressable

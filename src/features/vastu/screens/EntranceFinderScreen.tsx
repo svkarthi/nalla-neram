@@ -70,7 +70,7 @@ export default function EntranceFinderScreen({ route }: Props = {}) {
         <AppText size={13} color={colors.muted} style={{ flex: 1 }}>
           {t('entrance.subtitle')}
         </AppText>
-        <InfoNote title={t('entrance.infoTitle')} text={t('entrance.infoText')} />
+        <InfoNote topic="entrance" />
       </View>
 
       <Segmented<FacingDirection>

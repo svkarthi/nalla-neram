@@ -137,7 +137,7 @@ export default function TamilDateFinderScreen() {
     <ScrollView contentContainerStyle={[styles.container, { backgroundColor: colors.bg, paddingBottom: bottomInset }]}>
       <View style={[styles.topRow, { justifyContent: 'space-between', alignItems: 'center' }]}>
         <PlacePicker />
-        <InfoNote title={t('infoTitle')} text={t('infoText')} />
+        <InfoNote topic="anniversary" />
       </View>
 
       <AppText size={13} color={colors.muted}>

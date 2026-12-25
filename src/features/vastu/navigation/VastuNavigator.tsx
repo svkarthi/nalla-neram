@@ -3,6 +3,7 @@ import type { IconName } from '@core/components/ui';
 import { HeaderBackButton, HeaderRightActions, navigateToMainHome } from '@core/navigation/HeaderActions';
 import { headerStyle, stackTransitionOptions } from '@core/navigation/headerStyle';
 import type { RootStackParamList } from '@core/navigation/types';
+import { useAndroidInsets } from '@core/hooks/useContentDimensions';
 import { fonts } from '@core/theme';
 import { useTheme } from '@core/themeContext';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -34,6 +35,7 @@ const TAB_ICONS: Record<keyof VastuTabParamList, { active: IconName; inactive: I
 function Tabs() {
   const { t } = useTranslation('vastu');
   const { colors } = useTheme();
+  const { bottom } = useAndroidInsets();
   const root = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const titles: Record<keyof VastuTabParamList, string> = {
     Compass: t('tabs.compass'),
@@ -69,9 +71,9 @@ function Tabs() {
         tabBarStyle: {
           backgroundColor: colors.card,
           borderTopColor: colors.border,
-          height: 64,
+          height: 64 + bottom,
           paddingTop: 4,
-          paddingBottom: 8,
+          paddingBottom: 8 + bottom,
         },
         tabBarIcon: ({ focused, color }) => (
           <MaterialCommunityIcons

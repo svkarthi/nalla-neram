@@ -1,3 +1,4 @@
+import InfoNote from '@core/components/InfoNote';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { GREGORIAN_MONTHS, NAKSHATRAS, PAKSHA, RASHIS, WEEKDAYS, tithiName } from '@core/astro/names';
 import { pakshaOf } from '@core/astro/panchang';
@@ -22,7 +23,7 @@ import { resolveBirth, formatBirthTime, type Occurrence } from '../../birth-star
 import { rashisForNakshatra } from '../logic';
 import { hasClearMoonPosition, personalChecks, weddingDay, type Couple, type Reason, type WeddingDay, type WeddingWindow } from '../muhurtham';
 import { eclipsePeaks } from '../planets';
-import { labels as l, reasons } from '../weddingLabels';
+import { labels as l, reasonDetails, reasons } from '../weddingLabels';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const display = ({ d, m, y }: CivilDate) => [pad(d), pad(m), y].join('/');
@@ -147,7 +148,7 @@ function DayResult({ day, place, single, publicDate, onShare, onFindNext, onCanc
     if (best.status !== 'avoid') return [] as { reason: Reason; count: number }[];
     const counts = new Map<Reason, number>();
     for (const w of windows) {
-      for (const r of new Set(w.avoid)) counts.set(r, (counts.get(r) ?? 0) + 1);
+      for (const r of new Set([...w.avoid, ...(w.bride?.avoid ?? []), ...(w.groom?.avoid ?? [])])) counts.set(r, (counts.get(r) ?? 0) + 1);
     }
     return [...counts.entries()]
       .sort((a, b) => b[1] - a[1])
@@ -216,6 +217,9 @@ function DayResult({ day, place, single, publicDate, onShare, onFindNext, onCanc
             .join(' · ')}
         </AppText>
       ) : null}
+      {best.status === 'avoid' && topAvoidReasons.length > 0 && (
+        <AppText size={13}>{tr(reasonDetails[topAvoidReasons[0].reason])}</AppText>
+      )}
       {single && best.status === 'avoid' && onFindNext ? (
         <>
           <Button
@@ -317,6 +321,7 @@ function DayResult({ day, place, single, publicDate, onShare, onFindNext, onCanc
           {t(who)} · {t('tara')} {person.tara} · {t('chandra')} {person.chandra} · {explain([...person.avoid, ...person.caution]) || '✓'}
         </AppText>;
       })}
+      {w.status !== 'good' && <WindowReasons window={w} />}
     </View>)}
     <CalendarEventSheet
       visible={calEvent !== null}
@@ -326,6 +331,26 @@ function DayResult({ day, place, single, publicDate, onShare, onFindNext, onCanc
       onClose={() => setCalEvent(null)}
     />
   </ExpandableSection>;
+}
+
+function WindowReasons({ window }: { window: WeddingWindow }) {
+  const { lang, tr } = useLang();
+  const { colors, touchMin } = useTheme();
+  const [open, setOpen] = useState(false);
+  const keys = new Set([window, window.bride, window.groom].flatMap(
+    check => check ? [...check.avoid, ...check.caution] : [],
+  ));
+  return (
+    <View>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }}
+        onPress={() => setOpen(value => !value)} style={{ minHeight: touchMin, justifyContent: 'center' }}>
+        <AppText bold size={13} color={colors.primaryDark}>
+          {open ? '− ' : '+ '}{lang === 'ta' ? 'இந்த நேரத்திற்கான காரணங்கள்' : 'Why was this time flagged?'}
+        </AppText>
+      </Pressable>
+      {open && [...keys].map(key => <AppText key={key} size={13}>• {tr(reasonDetails[key])}</AppText>)}
+    </View>
+  );
 }
 
 function EligibleStars({ window }: { window: WeddingWindow }) {
@@ -592,7 +617,10 @@ export default function WeddingPlanner({ manual, children, draft, onShare }: {
       : addDays(monthStart(key === 'current' ? 1 : 2), -1)));
   };
   return <>
-    <AppText bold size={14} color={colors.primaryDark}>{tr(l.intro)}</AppText>
+    <View style={styles.windowHeader}>
+      <AppText bold size={14} style={styles.flex} color={colors.primaryDark}>{tr(l.intro)}</AppText>
+      <InfoNote topic="wedding" />
+    </View>
     <Segmented value={mode} onChange={setMode} options={(['basic', 'detailed', 'public'] as const).map(value => ({ value, label: tr(l[value]) }))} />
     <AppText size={13} color={colors.muted}>{tr(({ basic: l.basicHint, detailed: l.detailedHint, public: l.publicHint })[mode])}</AppText>
     {mode === 'basic' ? children : mode === 'detailed' && <>

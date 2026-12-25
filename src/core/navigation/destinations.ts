@@ -159,6 +159,15 @@ export const DESTINATIONS: Destination[] = [
     open: (nav) => (nav.navigate as (r: 'TamilDateFinder') => void)('TamilDateFinder'),
   },
   {
+    id: 'glossary',
+    title: { ta: 'எளிய விளக்கம்', en: 'Know the terms' },
+    subtitle: { ta: 'பொருள், பயன்பாடு, எடுத்துக்காட்டு', en: 'Simple meanings and everyday examples' },
+    icon: 'book-alphabet',
+    group: 'guide',
+    aliases: ['terms', 'glossary', 'meaning', 'help', 'அகராதி', 'விளக்கம்'],
+    open: (nav) => (nav.navigate as (r: 'Glossary') => void)('Glossary'),
+  },
+  {
     id: 'rulebook',
     title: { ta: 'கணக்கீட்டு விதிகள் & ஆதாரங்கள்', en: 'Calculation Guide & Sources' },
     subtitle: { ta: 'திருக்கணிதம், முகூர்த்தம், வாஸ்து விதிகள்', en: 'How every timing & score is computed' },

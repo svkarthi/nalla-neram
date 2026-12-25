@@ -1,0 +1,85 @@
+import { configureStore } from '@reduxjs/toolkit';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+import { Provider } from 'react-redux';
+
+import { SPECIAL_DAYS } from '../src/core/astro/names';
+import { chandrashtamaRashi } from '../src/core/astro/dayExtras';
+import InfoNote from '../src/core/components/InfoNote';
+import { GUIDES, findTopics, matches, relatedTopics } from '../src/core/data/guides';
+import { RULEBOOK_SECTIONS } from '../src/core/data/rulebook';
+import i18n from '../src/core/i18n';
+import GlossaryScreen from '../src/core/screens/GlossaryScreen';
+import settings, { setLanguage, setSeniorMode } from '../src/core/store/settingsSlice';
+import { evaluatePorutham, PORUTHAM_NAMES } from '../src/features/porutham/logic';
+import { reasonDetails, reasons } from '../src/features/porutham/weddingLabels';
+
+const makeStore = (lang: 'en' | 'ta') => {
+  const store = configureStore({ reducer: { settings } });
+  store.dispatch(setLanguage(lang));
+  store.dispatch(setSeniorMode(true));
+  return store;
+};
+
+describe('Beginner explanations', () => {
+  afterAll(async () => { await i18n.changeLanguage('ta'); });
+
+  it('covers every day, compatibility check and wedding reason with localized content', () => {
+    const sections = new Set(RULEBOOK_SECTIONS.map(s => s.id));
+    for (const day of Object.keys(SPECIAL_DAYS)) expect(GUIDES).toHaveProperty(day);
+    expect(Object.keys(matches).sort()).toEqual(Object.keys(PORUTHAM_NAMES).sort());
+    expect(Object.keys(reasonDetails).sort()).toEqual(Object.keys(reasons).sort());
+    for (const guide of Object.values(GUIDES)) {
+      expect(sections.has(guide.section)).toBe(true);
+      for (const field of [guide.title, guide.meaning, guide.use, guide.example]) {
+        expect(field.ta).toMatch(/[\u0b80-\u0bff]/);
+        expect(field.en).toMatch(/[a-z]/i);
+        expect(field.en).not.toMatch(/[\u0b80-\u0bff]/);
+      }
+    }
+  });
+
+  it('keeps the example and key-check wording consistent with the calculations', () => {
+    expect(chandrashtamaRashi(7)).toBe(0);
+    expect(GUIDES.chandrashtama.example.en).toMatch(/Aries.*Scorpio/);
+    expect(GUIDES.chandrashtama.example.ta).toMatch(/மேஷம்.*விருச்சிக/);
+    expect(evaluatePorutham(0, 0, 1, 0).items.filter(x => x.critical).map(x => x.id))
+      .toEqual(['dina', 'yoni', 'rashi', 'rajju', 'vedhai']);
+    expect(relatedTopics.compatibility).toHaveLength(10);
+    expect(GUIDES.compatibility.meaning.en).toContain('does not change this score');
+  });
+
+  it('finds Tamil, alternate spellings and exact matches before partial hits', () => {
+    expect(findTopics('  RAhu-kalam ')[0]).toBe('rahu');
+    expect(findTopics('திதி')[0]).toBe('tithi');
+    expect(findTopics('Thithi')).toContain('tithi');
+    expect(findTopics('பௌர்ணமி'.normalize('NFD'))[0]).toBe('pournami');
+    expect(findTopics('not-a-real-term')).toEqual([]);
+  });
+
+  it('puts long Tamil text inside the scroll area and keeps Close outside it', async () => {
+    await i18n.changeLanguage('ta');
+    await render(<Provider store={makeStore('ta')}><InfoNote topic="date" /></Provider>);
+    await fireEvent.press(screen.getByLabelText('நல்ல நாள் பற்றிய தகவல்'));
+    const body = screen.getByTestId('guide-scroll');
+    expect(StyleSheet.flatten(body.props.style).flexShrink).toBe(1);
+    expect(within(body).getByText(GUIDES.date.example.ta)).toBeTruthy();
+    expect(within(body).queryByText('மூடு')).toBeNull();
+    await fireEvent.press(screen.getByText(GUIDES.karinaal.title.ta));
+    expect(screen.getByText(GUIDES.karinaal.meaning.ta)).toBeTruthy();
+    await fireEvent.press(screen.getByText('பின்னே'));
+    await fireEvent.press(screen.getByText('மூடு'));
+    expect(screen.queryByText(GUIDES.date.example.ta)).toBeNull();
+  });
+
+  it('opens an English explanation from a Tamil search and retains the query after closing', async () => {
+    await i18n.changeLanguage('en');
+    await render(<Provider store={makeStore('en')}><GlossaryScreen /></Provider>);
+    const input = screen.getByPlaceholderText('Search in Tamil or English');
+    await fireEvent.changeText(input, 'லக்னம்');
+    await fireEvent.press(screen.getByText('Lagna'));
+    expect(screen.getByText(GUIDES.lagna.example.en)).toBeTruthy();
+    await fireEvent.press(screen.getByText('Close'));
+    expect(screen.getByDisplayValue('லக்னம்')).toBeTruthy();
+  });
+});

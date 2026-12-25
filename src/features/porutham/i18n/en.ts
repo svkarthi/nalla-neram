@@ -13,7 +13,7 @@ const en: typeof ta = {
   useProfile: 'Use my profile',
   swap: 'Swap bride & groom',
   clear: 'Clear',
-  breakdownHint: '★ marks key Porutham factors. Rajju and Vedhai mismatches make a match unsuitable.',
+  breakdownHint: '★ marks key checks. Tap the info icon beside a check to see how it works.',
   lookupEmptyStar: 'Choose a Nakshatra and Rasi above to see matching stars.',
   lookupEmptyRasi: 'Choose the Rasi for this Nakshatra to see matching stars.',
   matchForBride: 'Groom stars matching bride {{star}} · {{rashi}}',
@@ -43,8 +43,6 @@ const en: typeof ta = {
   deleteComparisonConfirm: 'Delete comparison {{name}}?',
   versionChanged: 'Calculation version updated — recomputed with current rules.',
   importedFrom: 'From profile: {{name}} ({{role}})',
-  breakdownInfoTitle: 'Key matches (★) & Lagna',
-  breakdownInfoText: 'Rajju and Vedhai are considered critical traditional checks — a mismatch flags the match for review/avoidance. Basic mode checks Nakshatra & Rasi only; Detailed mode also checks the rising sign (Lagna) when birth time is given.',
 };
 
 export default en;

@@ -1,6 +1,6 @@
 {
   "name": "nalla-neram",
-  "version": "1.15.3",
+  "version": "1.16.0",
   "main": "index.ts",
   "dependencies": {
     "@expo-google-fonts/noto-sans-tamil": "^0.4.3",
@@ -66,6 +66,13 @@
     "build:android:docker": "mkdir -p dist && docker compose run --rm android-build"
   },
   "private": true,
+  "expo": {
+    "autolinking": {
+      "android": {
+        "exclude": ["expo-image-picker"]
+      }
+    }
+  },
   "jest": {
     "preset": "jest-expo",
     "testPathIgnorePatterns": [
