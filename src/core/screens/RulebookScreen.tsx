@@ -1,11 +1,16 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useRef, useState, type ComponentRef } from 'react';
+import { NavigationContext } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useContext, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { AppText, Card, IconBadge, PillButton, useBottomInset } from '../components/ui';
 import { RULEBOOK_SECTIONS } from '../data/rulebook';
 import { useLang } from '../hooks/useLang';
+import { CollapsibleHeader, useHideOnScrollHeader } from '../navigation/CollapsibleHeader';
+import { HeaderBackButton, HeaderRightActions, navigateToMainHome } from '../navigation/HeaderActions';
+import type { RootStackParamList } from '../navigation/types';
 import { spacing } from '../theme';
 import { useTheme } from '../themeContext';
 import { hapticTap } from '../utils/haptics';
@@ -19,6 +24,8 @@ export default function RulebookScreen({ route }: Props = {}) {
   const { tr } = useLang();
   const { colors } = useTheme();
   const bottomInset = useBottomInset();
+  const navigation = useContext(NavigationContext) as NativeStackNavigationProp<RootStackParamList> | undefined;
+  const header = useHideOnScrollHeader();
   const initialSection = route?.params?.section;
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const scrolledRef = useRef(false);
@@ -29,6 +36,7 @@ export default function RulebookScreen({ route }: Props = {}) {
   );
 
   const allOpen = openIds.length === RULEBOOK_SECTIONS.length;
+  const showHomeShortcut = Boolean(navigation && (navigation.getState?.().index ?? 0) > 1);
 
   const toggle = (id: string) => {
     hapticTap();
@@ -41,15 +49,21 @@ export default function RulebookScreen({ route }: Props = {}) {
   };
 
   return (
-    <ScrollView ref={scrollRef} contentContainerStyle={[styles.container, { backgroundColor: colors.bg, paddingBottom: bottomInset }]}>
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+    <ScrollView
+      ref={scrollRef}
+      onScroll={header.onScroll}
+      scrollEventThrottle={header.scrollEventThrottle}
+      contentContainerStyle={[
+        styles.container,
+        { backgroundColor: colors.bg, paddingTop: header.headerHeight + spacing.md, paddingBottom: bottomInset },
+      ]}
+    >
       <Card variant="tinted" style={styles.introCard}>
         <View style={styles.introHeader}>
           <IconBadge icon="book-open-variant" color={colors.primary} bg={colors.primaryBg} size={40} />
           <View style={styles.flex}>
-            <AppText bold size={15} color={colors.primaryDark}>
-              {t('rulebook.title')}
-            </AppText>
-            <AppText size={12} color={colors.muted}>
+            <AppText size={13} color={colors.muted}>
               {t('rulebook.intro')}
             </AppText>
           </View>
@@ -126,6 +140,26 @@ export default function RulebookScreen({ route }: Props = {}) {
         );
       })}
     </ScrollView>
+    <CollapsibleHeader
+      title={t('rulebook.title')}
+      topInset={header.topInset}
+      translateY={header.translateY}
+      left={
+        <HeaderBackButton
+          label={t('common.previous')}
+          onPress={() => {
+            if (navigation?.canGoBack()) navigation.goBack();
+            else navigation?.navigate('Home');
+          }}
+        />
+      }
+      right={
+        showHomeShortcut && navigation ? (
+          <HeaderRightActions homeLabel={t('home.back')} onHome={() => navigateToMainHome(navigation)} />
+        ) : undefined
+      }
+    />
+    </View>
   );
 }
 

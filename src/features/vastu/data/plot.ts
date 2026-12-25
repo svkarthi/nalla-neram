@@ -183,7 +183,7 @@ export const VEEDHI_SHOOLA: VeedhiShoola[] = [
     id: 'NNE',
     name: pair('வடக்கு ஈசான்யத் தெருக்குத்து', 'North–NE street focus'),
     verdict: 'good',
-    road: { x1: 146, y1: 12, x2: 146, y2: 72 },
+    road: { x1: 146, y1: 28, x2: 146, y2: 72 },
     labelPos: { x: 146, y: 12 },
     about: pair(
       'வடக்கிலிருந்து நேராக ஈசான்ய (வடகிழக்கு) பக்கத்தை நோக்கி வரும் சாலை சுபத் தெருக்குத்து; வளர்ச்சி மற்றும் வரவுக்கு நன்று.',
@@ -213,8 +213,8 @@ export const VEEDHI_SHOOLA: VeedhiShoola[] = [
     id: 'SSE',
     name: pair('தெற்கு அக்னித் தெருக்குத்து', 'South–SE street focus'),
     verdict: 'good',
-    road: { x1: 146, y1: 228, x2: 146, y2: 168 },
-    labelPos: { x: 146, y: 236 },
+    road: { x1: 146, y1: 210, x2: 146, y2: 168 },
+    labelPos: { x: 146, y: 232 },
     about: pair(
       'தெற்கிலிருந்து தென்கிழக்குப் பக்கமாக வரும் சாலை தமிழ் வாஸ்து மரபில் சுபமானதாகக் கருதப்படுகிறது.',
       'In Tamil Vastu tradition, a road meeting the south wall toward the SE side (SSE) is generally favourable.',
@@ -258,8 +258,8 @@ export const VEEDHI_SHOOLA: VeedhiShoola[] = [
     id: 'SSW',
     name: pair('தெற்கு நைருதித் தெருக்குத்து', 'South–SW street focus'),
     verdict: 'avoid',
-    road: { x1: 94, y1: 228, x2: 94, y2: 168 },
-    labelPos: { x: 94, y: 236 },
+    road: { x1: 94, y1: 210, x2: 94, y2: 168 },
+    labelPos: { x: 94, y: 232 },
     about: pair(
       'தெற்கிலிருந்து தென்மேற்கு (நைருதி) பக்கமாக நேராக வரும் சாலை மிகவும் தவிர்க்க வேண்டிய தெருக்குத்தாகும்.',
       'A road meeting the south wall toward the SW corner (SSW) is strongly avoided in traditional Vastu.',
@@ -288,7 +288,7 @@ export const VEEDHI_SHOOLA: VeedhiShoola[] = [
     id: 'NNW',
     name: pair('வடக்கு வாயுத் தெருக்குத்து', 'North–NW street focus'),
     verdict: 'avoid',
-    road: { x1: 94, y1: 12, x2: 94, y2: 72 },
+    road: { x1: 94, y1: 28, x2: 94, y2: 72 },
     labelPos: { x: 94, y: 12 },
     about: pair(
       'வடக்கிலிருந்து வடமேற்கு (வாயு) பக்கமாக நேராக வரும் சாலை வீண் அலைச்சல், செலவு தரும் எனத் தவிர்க்கப்படுகிறது.',

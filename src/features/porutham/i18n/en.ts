@@ -43,6 +43,8 @@ const en: typeof ta = {
   deleteComparisonConfirm: 'Delete comparison {{name}}?',
   versionChanged: 'Calculation version updated — recomputed with current rules.',
   importedFrom: 'From profile: {{name}} ({{role}})',
+  breakdownInfoTitle: 'Key matches (★) & Lagna',
+  breakdownInfoText: 'Rajju and Vedhai are considered critical traditional checks — a mismatch flags the match for review/avoidance. Basic mode checks Nakshatra & Rasi only; Detailed mode also checks the rising sign (Lagna) when birth time is given.',
 };
 
 export default en;

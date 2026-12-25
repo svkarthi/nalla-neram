@@ -12,6 +12,7 @@ import BottomSheet from '@core/components/BottomSheet';
 import CalendarEventSheet from '@core/components/CalendarEventSheet';
 import ExpandableSection from '@core/components/ExpandableSection';
 import FamilySwitcher from '@core/components/FamilySwitcher';
+import InfoNote from '@core/components/InfoNote';
 import ObservanceIcon, { MuhurthamIcon, OBSERVANCE_COLOR, primaryObservance } from '@core/components/ObservanceIcon';
 import PlacePicker from '@core/components/PlacePicker';
 import ReminderDayChip from '@core/components/ReminderDayChip';
@@ -226,7 +227,7 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
   const [weddingMonth, setWeddingMonth] = useState<{ key: string; days: WeddingDay[] } | null>(null);
   const weddings = weddingMonth?.key === monthKey ? weddingMonth.days : undefined;
   useEffect(() => {
-    const timer = setTimeout(() => setData({ key: monthKey, days: monthDays(month.y, month.m, place) }), 30);
+    const timer = setTimeout(() => setData({ key: monthKey, days: monthDays(month.y, month.m, place) }), 180);
     return () => clearTimeout(timer);
   }, [monthKey, month.y, month.m, place]);
 
@@ -438,6 +439,9 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
             <View style={styles.wrap}>
               {dayHolidays.map((h) => {
                 const hc = h.kind === 'govt' ? colors.holidayGovt : colors.holidayOffice;
+                const nameText = tr(h.name);
+                const kindText = tr(HOLIDAY_KIND_LABEL[h.kind]);
+                const label = nameText.includes(kindText) ? nameText : `${nameText} · ${kindText}`;
                 return (
                   <View key={h.id} style={[styles.obsChip, { backgroundColor: hc + '14', borderColor: hc + '66' }]}>
                     <MaterialCommunityIcons
@@ -445,8 +449,8 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
                       size={15}
                       color={hc}
                     />
-                    <AppText size={12} bold color={hc}>
-                      {tr(h.name)} · {tr(HOLIDAY_KIND_LABEL[h.kind])}
+                    <AppText size={12} bold color={hc} style={{ flexShrink: 1 }}>
+                      {label}
                     </AppText>
                   </View>
                 );
@@ -458,7 +462,7 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
                 const chipBody = (
                   <>
                     <ObservanceIcon id={s.id} size={20} />
-                    <AppText size={12} bold color={c}>
+                    <AppText size={12} bold color={c} style={{ flexShrink: 1 }}>
                       {tr(SPECIAL_DAYS[s.id])}
                     </AppText>
                     {booked ? <MaterialCommunityIcons name="bell-ring-outline" size={12} color={c} /> : null}
@@ -655,30 +659,35 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
       />
 
       {initialFilter !== 'viratham' && (
-        <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={{ gap: 4, paddingVertical: 2 }}>
-          {(
-            [
-              { value: 'all', label: t('filterAll') },
-              { value: 'good', label: t('filterGood') },
-              { value: 'muhurtham', label: t('filterMuhurtham') },
-              { value: 'viratham', label: t('filterViratham') },
-              { value: 'holidays', label: t('filterHolidays') },
-            ] as const
-          ).map((opt) => (
-            <PillButton
-              key={opt.value}
-              compact
-              style={{ paddingHorizontal: 6, minWidth: touchMin }}
-              active={filter === opt.value}
-              label={opt.label}
-              onPress={() => {
-                setFilter(opt.value);
-                setExpanded(null);
-                setShowPast(false);
-              }}
-            />
-          ))}
-        </ScrollView>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={{ gap: 4, paddingVertical: 2 }} style={{ flex: 1 }}>
+            {(
+              [
+                { value: 'all', label: t('filterAll') },
+                { value: 'good', label: t('filterGood') },
+                { value: 'muhurtham', label: t('filterMuhurtham') },
+                { value: 'viratham', label: t('filterViratham') },
+                { value: 'holidays', label: t('filterHolidays') },
+              ] as const
+            ).map((opt) => (
+              <PillButton
+                key={opt.value}
+                compact
+                style={{ paddingHorizontal: 6, minWidth: touchMin }}
+                active={filter === opt.value}
+                label={opt.label}
+                onPress={() => {
+                  setFilter(opt.value);
+                  setExpanded(null);
+                  setShowPast(false);
+                }}
+              />
+            ))}
+          </ScrollView>
+          <View style={{ flexShrink: 0, borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.border, paddingLeft: 2 }}>
+            <InfoNote title={t('guideTitle')} text={t('guideText')} />
+          </View>
+        </View>
       )}
       {viewMode === 'list' && currentMonth && todayLocal.d > 1 && (
         <PillButton icon="history" active={showPast} label={t('earlier')}
@@ -1065,6 +1074,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
+    maxWidth: '100%',
+    flexShrink: 1,
     borderWidth: 1,
     borderRadius: 999,
     paddingHorizontal: 9,

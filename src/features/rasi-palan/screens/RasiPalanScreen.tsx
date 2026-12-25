@@ -4,6 +4,7 @@ import { addDays, sameDate, toLocal, type CivilDate } from '@core/astro/time';
 import { NavigationContext } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import FamilySwitcher from '@core/components/FamilySwitcher';
+import InfoNote from '@core/components/InfoNote';
 import PlacePicker from '@core/components/PlacePicker';
 import SaveForSheet from '@core/components/SaveForSheet';
 import ShareTextSheet from '@core/components/ShareTextSheet';
@@ -84,8 +85,9 @@ export default function RasiPalanScreen() {
 
   return (
     <ScrollView contentContainerStyle={[styles.container, { backgroundColor: colors.bg, paddingBottom: bottomInset }]}>
-      <View style={styles.topRow}>
+      <View style={[styles.topRow, { justifyContent: 'space-between', alignItems: 'center' }]}>
         <PlacePicker />
+        <InfoNote title={t('infoTitle')} text={t('infoText')} />
       </View>
 
       <FamilySwitcher

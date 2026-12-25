@@ -24,6 +24,8 @@ const en: typeof ta = {
   },
   disclaimer: 'Note: Calculated offline from Moon transit (Chandra Gochara) and Chandrabalam for {{date}}.',
   disclaimerToday: 'Note: Calculated offline from today’s Moon transit (Chandra Gochara) and Chandrabalam.',
+  infoTitle: 'What do Chandrashtamam & Rasi Palan mean?',
+  infoText: 'Chandrashtamam occurs when the Moon passes through the 8th sign from your Rashi — it is a day to stay calm and avoid major decisions. Other daily ratings come from the Moon’s position relative to each sign (Chandrabalam).',
 };
 
 export default en;

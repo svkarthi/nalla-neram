@@ -1,7 +1,7 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import type { IconName } from '@core/components/ui';
 import { HeaderBackButton, HeaderRightActions, navigateToMainHome } from '@core/navigation/HeaderActions';
-import { headerStyle } from '@core/navigation/headerStyle';
+import { headerStyle, stackTransitionOptions } from '@core/navigation/headerStyle';
 import type { RootStackParamList } from '@core/navigation/types';
 import { fonts } from '@core/theme';
 import { useTheme } from '@core/themeContext';
@@ -93,6 +93,7 @@ function Tabs() {
 /** Entry point of the Vastu feature; registered once in the root navigator. */
 export default function VastuNavigator() {
   const { t } = useTranslation('vastu');
+  const { colors } = useTheme();
   const root = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const homeLabel = t('home.back', { ns: 'translation' });
 
@@ -102,6 +103,7 @@ export default function VastuNavigator() {
         const depth = navigation.getState().index;
         return {
           ...headerStyle,
+          ...stackTransitionOptions(colors.bg),
           ...(route.name !== 'VastuTabs'
             ? {
                 headerRight: () => (

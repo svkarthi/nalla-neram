@@ -7,6 +7,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { NAKSHATRAS, RASHIS } from '@core/astro/names';
 import BottomSheet from '@core/components/BottomSheet';
 import ConfirmDialog from '@core/components/ConfirmDialog';
+import InfoNote from '@core/components/InfoNote';
 import ScoreRing from '@core/components/ScoreRing';
 import ShareTextSheet from '@core/components/ShareTextSheet';
 import { AppText, Button, Card, Chip, EmptyState, IconBadge, Segmented, SectionHeader, useBottomInset, type IconName } from '@core/components/ui';
@@ -430,7 +431,13 @@ export default function PoruthamScreen({ route }: { route?: RouteProp<RootStackP
           </Card>
 
           <Button title={tr(labels.search)} variant="outline" onPress={() => { draft.setMode('basic'); setTab('wedding'); }} />
-          <SectionHeader icon="format-list-checks" title={t('breakdown')} color={colors.rose} bg={isDark ? colors.surface : '#FCE4EC'} />
+          <SectionHeader
+            icon="format-list-checks"
+            title={t('breakdown')}
+            color={colors.rose}
+            bg={isDark ? colors.surface : '#FCE4EC'}
+            right={<InfoNote title={t('breakdownInfoTitle')} text={t('breakdownInfoText')} />}
+          />
           <AppText size={12} color={colors.muted}>{t('breakdownHint')}</AppText>
           <Card style={styles.gap}>
             {result.items.map((item) => {

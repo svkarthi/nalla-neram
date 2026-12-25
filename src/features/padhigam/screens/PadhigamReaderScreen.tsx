@@ -7,14 +7,17 @@ import { AppText, Button, Card, Chip, useBottomInset } from '@core/components/ui
 import { useLang } from '@core/hooks/useLang';
 import { useNow } from '@core/hooks/useNow';
 import { usePlace } from '@core/hooks/usePlace';
+import { CollapsibleHeader, useHideOnScrollHeader } from '@core/navigation/CollapsibleHeader';
+import { HeaderBackButton, HeaderRightActions, navigateToMainHome } from '@core/navigation/HeaderActions';
+import type { RootStackParamList } from '@core/navigation/types';
 import { useAppDispatch, useAppSelector } from '@core/store/hooks';
 import { useTheme } from '@core/themeContext';
 import { colors as defaultColors, fonts, shadows, spacing } from '@core/theme';
 import { hapticSuccess, hapticTap } from '@core/utils/haptics';
 import { speak, stopSpeaking } from '@core/utils/speech';
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { type ComponentRef, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
+import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
+import { Animated, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { CATEGORY_BY_ID, TRADITION_BY_ID } from '../data/categories';
@@ -53,6 +56,10 @@ export default function PadhigamReaderScreen({ route, navigation }: Props) {
   const place = usePlace();
   const now = useNow();
   const bottomInset = useBottomInset();
+  const header = useHideOnScrollHeader();
+  const root = navigation.getParent<NativeStackNavigationProp<RootStackParamList>>();
+  const hasFeatureBack = (navigation.getState?.().index ?? 0) > 0;
+  const [stickyBarHeight, setStickyBarHeight] = useState(50);
 
   const padhigam = PADHIGAM_BY_ID[route.params.padhigamId];
   const favorites = useAppSelector((s) => s.padhigam.favorites);
@@ -72,12 +79,6 @@ export default function PadhigamReaderScreen({ route, navigation }: Props) {
   const speakTokenRef = useRef(0);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const verseOffsetsRef = useRef<Record<number, number>>({});
-
-  useLayoutEffect(() => {
-    if (padhigam) {
-      navigation.setOptions({ title: tr(padhigam.title) });
-    }
-  }, [navigation, padhigam, tr]);
 
   const stopAudio = useCallback(() => {
     speakTokenRef.current += 1;
@@ -206,119 +207,17 @@ export default function PadhigamReaderScreen({ route, navigation }: Props) {
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.bg }]}>
-      {/* Sticky Top Reading Toolbar — always accessible while scrolling long hymns */}
-      <View style={[styles.stickyBar, { backgroundColor: theme.card, borderBottomColor: theme.border }]}>
-        <View style={styles.toolGroup}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('reader.fontSmaller')}
-            disabled={fontSize <= MIN_PADHIGAM_FONT}
-            onPress={() => {
-              hapticTap();
-              dispatch(stepFontSize(-1));
-            }}
-            style={({ pressed }) => [
-              styles.toolBtn,
-              { backgroundColor: theme.surface, borderColor: theme.border },
-              fontSize <= MIN_PADHIGAM_FONT && styles.toolDisabled,
-              pressed && { opacity: 0.7 },
-            ]}
-          >
-            <AppText bold size={13} color={nightMode ? NIGHT.text : colors.primaryDark}>
-              A−
-            </AppText>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('reader.fontLarger')}
-            disabled={fontSize >= MAX_PADHIGAM_FONT}
-            onPress={() => {
-              hapticTap();
-              dispatch(stepFontSize(1));
-            }}
-            style={({ pressed }) => [
-              styles.toolBtn,
-              { backgroundColor: theme.surface, borderColor: theme.border },
-              fontSize >= MAX_PADHIGAM_FONT && styles.toolDisabled,
-              pressed && { opacity: 0.7 },
-            ]}
-          >
-            <AppText bold size={14} color={nightMode ? NIGHT.text : colors.primaryDark}>
-              A+
-            </AppText>
-          </Pressable>
-        </View>
-
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ selected: showMeaning }}
-          onPress={() => {
-            hapticTap();
-            dispatch(toggleShowMeaning());
-          }}
-          style={({ pressed }) => [
-            styles.toolBtn,
-            { backgroundColor: theme.surface, borderColor: theme.border },
-            showMeaning && styles.toolBtnActive,
-            pressed && { opacity: 0.75 },
-          ]}
-        >
-          <MaterialCommunityIcons
-            name="text-box-outline"
-            size={15}
-            color={showMeaning ? colors.heroText : nightMode ? NIGHT.text : colors.primaryDark}
-          />
-          <AppText bold size={12} color={showMeaning ? colors.heroText : nightMode ? NIGHT.text : colors.primaryDark}>
-            {t('reader.meaningToggle')}
-          </AppText>
-        </Pressable>
-
-        <Pressable
-          accessibilityRole="button"
-          onPress={togglePlayAll}
-          style={({ pressed }) => [
-            styles.toolBtn,
-            { backgroundColor: theme.surface, borderColor: theme.border },
-            isSpeaking && styles.toolBtnActive,
-            pressed && { opacity: 0.75 },
-          ]}
-        >
-          <MaterialCommunityIcons
-            name={isSpeaking ? 'stop-circle-outline' : 'volume-high'}
-            size={16}
-            color={isSpeaking ? colors.heroText : nightMode ? NIGHT.text : colors.primaryDark}
-          />
-          <AppText bold size={12} color={isSpeaking ? colors.heroText : nightMode ? NIGHT.text : colors.primaryDark}>
-            {isSpeaking ? t('reader.stopListening') : t('reader.listenAll')}
-          </AppText>
-        </Pressable>
-
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('reader.more')}
-          onPress={() => {
-            hapticTap();
-            setMoreOpen(true);
-          }}
-          style={({ pressed }) => [
-            styles.iconOnlyBtn,
-            { backgroundColor: theme.surface, borderColor: theme.border },
-            pressed && { opacity: 0.7 },
-          ]}
-        >
-          <MaterialCommunityIcons
-            name="dots-horizontal"
-            size={19}
-            color={nightMode ? NIGHT.text : colors.primaryDark}
-          />
-        </Pressable>
-      </View>
-
       <ScrollView
         ref={scrollRef}
+        onScroll={header.onScroll}
+        scrollEventThrottle={header.scrollEventThrottle}
         contentContainerStyle={[
           styles.container,
-          { backgroundColor: theme.bg, paddingBottom: bottomInset + (isSpeaking ? 72 : 0) },
+          {
+            backgroundColor: theme.bg,
+            paddingTop: header.headerHeight + stickyBarHeight + spacing.md,
+            paddingBottom: bottomInset + (isSpeaking ? 72 : 0),
+          },
         ]}
       >
         {/* Relief & Scriptural Origin Header with Deity Accent */}
@@ -577,6 +476,159 @@ export default function PadhigamReaderScreen({ route, navigation }: Props) {
           <Button title={t('common.close', { ns: 'translation' })} variant="outline" onPress={() => setMoreOpen(false)} />
         </View>
       </BottomSheet>
+
+      {/* Sticky Top Reading Toolbar — slides neatly up beneath status bar when header hides */}
+      <Animated.View
+        onLayout={(e) => {
+          const h = Math.round(e.nativeEvent.layout.height);
+          if (h > 0 && h !== stickyBarHeight) setStickyBarHeight(h);
+        }}
+        style={[
+          styles.stickyBar,
+          {
+            top: header.headerHeight,
+            backgroundColor: theme.card,
+            borderBottomColor: theme.border,
+            transform: [{ translateY: header.translateY }],
+          },
+        ]}
+      >
+        <View style={styles.toolGroup}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('reader.fontSmaller')}
+            disabled={fontSize <= MIN_PADHIGAM_FONT}
+            onPress={() => {
+              hapticTap();
+              dispatch(stepFontSize(-1));
+            }}
+            style={({ pressed }) => [
+              styles.toolBtn,
+              { backgroundColor: theme.surface, borderColor: theme.border },
+              fontSize <= MIN_PADHIGAM_FONT && styles.toolDisabled,
+              pressed && { opacity: 0.7 },
+            ]}
+          >
+            <AppText bold size={13} color={nightMode ? NIGHT.text : colors.primaryDark}>
+              A−
+            </AppText>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('reader.fontLarger')}
+            disabled={fontSize >= MAX_PADHIGAM_FONT}
+            onPress={() => {
+              hapticTap();
+              dispatch(stepFontSize(1));
+            }}
+            style={({ pressed }) => [
+              styles.toolBtn,
+              { backgroundColor: theme.surface, borderColor: theme.border },
+              fontSize >= MAX_PADHIGAM_FONT && styles.toolDisabled,
+              pressed && { opacity: 0.7 },
+            ]}
+          >
+            <AppText bold size={14} color={nightMode ? NIGHT.text : colors.primaryDark}>
+              A+
+            </AppText>
+          </Pressable>
+        </View>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ selected: showMeaning }}
+          onPress={() => {
+            hapticTap();
+            dispatch(toggleShowMeaning());
+          }}
+          style={({ pressed }) => [
+            styles.toolBtn,
+            { backgroundColor: theme.surface, borderColor: theme.border },
+            showMeaning && styles.toolBtnActive,
+            pressed && { opacity: 0.75 },
+          ]}
+        >
+          <MaterialCommunityIcons
+            name="text-box-outline"
+            size={15}
+            color={showMeaning ? colors.heroText : nightMode ? NIGHT.text : colors.primaryDark}
+          />
+          <AppText bold size={12} color={showMeaning ? colors.heroText : nightMode ? NIGHT.text : colors.primaryDark}>
+            {t('reader.meaningToggle')}
+          </AppText>
+        </Pressable>
+
+        <Pressable
+          accessibilityRole="button"
+          onPress={togglePlayAll}
+          style={({ pressed }) => [
+            styles.toolBtn,
+            { backgroundColor: theme.surface, borderColor: theme.border },
+            isSpeaking && styles.toolBtnActive,
+            pressed && { opacity: 0.75 },
+          ]}
+        >
+          <MaterialCommunityIcons
+            name={isSpeaking ? 'stop-circle-outline' : 'volume-high'}
+            size={16}
+            color={isSpeaking ? colors.heroText : nightMode ? NIGHT.text : colors.primaryDark}
+          />
+          <AppText bold size={12} color={isSpeaking ? colors.heroText : nightMode ? NIGHT.text : colors.primaryDark}>
+            {isSpeaking ? t('reader.stopListening') : t('reader.listenAll')}
+          </AppText>
+        </Pressable>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('reader.more')}
+          onPress={() => {
+            hapticTap();
+            setMoreOpen(true);
+          }}
+          style={({ pressed }) => [
+            styles.iconOnlyBtn,
+            { backgroundColor: theme.surface, borderColor: theme.border },
+            pressed && { opacity: 0.7 },
+          ]}
+        >
+          <MaterialCommunityIcons
+            name="dots-horizontal"
+            size={19}
+            color={nightMode ? NIGHT.text : colors.primaryDark}
+          />
+        </Pressable>
+      </Animated.View>
+
+      <CollapsibleHeader
+        title={tr(padhigam.title)}
+        topInset={header.topInset}
+        translateY={header.translateY}
+        left={
+          <HeaderBackButton
+            label={t('common.previous', { ns: 'translation' })}
+            onPress={() => {
+              if (hasFeatureBack) navigation.goBack();
+              else if (root?.canGoBack()) root.goBack();
+              else root?.navigate('Home');
+            }}
+          />
+        }
+        right={
+          <HeaderRightActions
+            homeLabel={t('home.back', { ns: 'translation' })}
+            onHome={root ? () => navigateToMainHome(root) : undefined}
+            subHome={
+              !hasFeatureBack
+                ? {
+                    icon: 'library-outline',
+                    label: t('title'),
+                    onPress: () => navigation.navigate('PadhigamLibrary'),
+                  }
+                : undefined
+            }
+          />
+        }
+      />
     </View>
   );
 }
@@ -584,6 +636,10 @@ export default function PadhigamReaderScreen({ route, navigation }: Props) {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   stickyBar: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    zIndex: 10,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',

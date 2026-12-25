@@ -277,7 +277,8 @@ export default function DayTimes({ day, date, place, compact = false, nowMs = nu
         </Card>
       </ExpandableSection>
 
-      <ExpandableSection title={t('good.gowriNallaNeram')} icon="clock-outline" defaultOpen={false}>
+      <ExpandableSection title={t('good.gowriNallaNeram')} icon="clock-outline" defaultOpen={false}
+        extra={<InfoNote title={t('good.gowriNallaNeram')} text={t('good.gowriHint')} />}>
         <Card style={styles.gap}>
           {(['morning', 'evening'] as const).map(key => {
             const window = day.gowriNallaNeram[key];

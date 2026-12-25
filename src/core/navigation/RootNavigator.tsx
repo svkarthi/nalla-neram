@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { DarkTheme, DefaultTheme, NavigationContainer, useNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useEffect, useRef } from 'react';
-import { AppState, NativeModules, Platform, Pressable, View } from 'react-native';
+import { AppState, Image, NativeModules, Platform, Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import TamilDateFinderScreen from '../../features/anniversary/screens/TamilDateFinderScreen';
@@ -22,9 +22,11 @@ import SettingsScreen from '../screens/SettingsScreen';
 import { fonts } from '../theme';
 import { useTheme } from '../themeContext';
 import { HeaderRightActions, navigateToMainHome } from './HeaderActions';
+import { stackTransitionOptions } from './headerStyle';
 import type { RootStackParamList } from './types';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
+const HEADER_ICON = require('../../../assets/header-icon.png');
 
 /** Add a new feature by registering its navigator here and in `features/registry.ts` / `destinations.ts`. */
 export default function RootNavigator() {
@@ -87,6 +89,7 @@ export default function RootNavigator() {
           const depth = navigation.getState().index;
           return {
             ...themedHeader,
+            ...stackTransitionOptions(colors.bg),
             ...(route.name !== 'Home' && depth > 1
               ? {
                   headerRight: () => (
@@ -105,6 +108,46 @@ export default function RootNavigator() {
           component={HomeScreen}
           options={({ navigation }) => ({
             title: t('home.title'),
+            headerTitleAlign: 'left',
+            headerTitle: () => (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <Image
+                  source={HEADER_ICON}
+                  accessible={false}
+                  style={{
+                    width: 32,
+                    height: 32,
+                    borderRadius: 8,
+                    borderWidth: 1,
+                    borderColor: 'rgba(255, 212, 121, 0.75)',
+                  }}
+                />
+                <View>
+                  <Text
+                    numberOfLines={1}
+                    style={{
+                      fontFamily: fonts.bold,
+                      fontSize: 17,
+                      lineHeight: 22,
+                      color: colors.heroText,
+                    }}
+                  >
+                    {t('home.title')}
+                  </Text>
+                  <Text
+                    numberOfLines={1}
+                    style={{
+                      fontFamily: fonts.bold,
+                      fontSize: 11,
+                      lineHeight: 15,
+                      color: colors.heroAccent,
+                    }}
+                  >
+                    {t('home.back')}
+                  </Text>
+                </View>
+              </View>
+            ),
             headerRight: () => (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <Pressable
@@ -129,13 +172,17 @@ export default function RootNavigator() {
             ),
           })}
         />
-        <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: t('settings.title') }} />
-        <Stack.Screen name="Profile" component={ProfileScreen} options={{ title: t('profile.title') }} />
-        <Stack.Screen name="Rulebook" component={RulebookScreen} options={{ title: t('rulebook.title') }} />
-        <Stack.Screen name="Search" component={SearchScreen} options={{ title: t('search.title') }} />
+        <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: t('settings.title'), animation: 'fade_from_bottom' }} />
+        <Stack.Screen name="Profile" component={ProfileScreen} options={{ title: t('profile.title'), animation: 'fade_from_bottom' }} />
+        <Stack.Screen name="Rulebook" component={RulebookScreen} options={{ headerShown: false }} />
+        <Stack.Screen name="Search" component={SearchScreen} options={{ title: t('search.title'), animation: 'fade_from_bottom' }} />
         <Stack.Screen name="AllTools" component={AllToolsScreen} options={{ title: t('allTools.title') }} />
         <Stack.Screen name="Vastu" component={VastuNavigator} options={{ headerShown: false }} />
-        <Stack.Screen name="NallaNeram" component={NallaNeramScreen} options={{ title: t('title', { ns: 'nallaNeram' }) }} />
+        <Stack.Screen
+          name="NallaNeram"
+          component={NallaNeramScreen}
+          options={{ title: t('detailTitle', { ns: 'nallaNeram' }) }}
+        />
         <Stack.Screen
           name="NallaNaal"
           component={NallaNaalScreen}

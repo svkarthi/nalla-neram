@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 're
 import { useTranslation } from 'react-i18next';
 import Svg, { G, Line, Polygon, Rect, Text as SvgText } from 'react-native-svg';
 
+import InfoNote from '@core/components/InfoNote';
 import { AppText, Card, Chip, Segmented, useBottomInset } from '@core/components/ui';
 import { useLang } from '@core/hooks/useLang';
 import { spacing } from '@core/theme';
@@ -172,9 +173,12 @@ export default function PlotGuideScreen() {
         </>
       ) : (
         <>
-          <AppText size={13} color={colors.muted}>
-            {t('plot.veedhiHint')}
-          </AppText>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <AppText size={13} color={colors.muted} style={{ flex: 1 }}>
+              {t('plot.veedhiHint')}
+            </AppText>
+            <InfoNote title={t('plot.veedhiInfoTitle')} text={t('plot.veedhiInfoText')} />
+          </View>
 
           <Card style={styles.diagramCard}>
             <View style={styles.compassRow}>

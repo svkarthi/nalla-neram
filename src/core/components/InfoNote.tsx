@@ -13,10 +13,12 @@ type Props = {
   text: string;
   /** Optional explicit accessible label; defaults to localized "Information about <title>". */
   accessibilityLabel?: string;
+  /** Optional icon color override (e.g. light color on dark hero cards). */
+  color?: string;
 };
 
 /** Small info button with topic-specific accessible label (N5) and 44x44 minimum hit area. */
-export default function InfoNote({ title, text, accessibilityLabel }: Props) {
+export default function InfoNote({ title, text, accessibilityLabel, color }: Props) {
   const { t } = useTranslation();
   const { colors, touchMin } = useTheme();
   const [open, setOpen] = useState(false);
@@ -40,7 +42,7 @@ export default function InfoNote({ title, text, accessibilityLabel }: Props) {
           pressed && { opacity: 0.65 },
         ]}
       >
-        <MaterialCommunityIcons name="information-outline" size={18} color={colors.muted} />
+        <MaterialCommunityIcons name="information-outline" size={18} color={color ?? colors.muted} />
       </Pressable>
       <BottomSheet visible={open} title={title} onClose={() => setOpen(false)} maxHeight="60%">
         <AppText size={14} color={colors.text}>

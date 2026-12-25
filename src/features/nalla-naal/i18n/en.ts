@@ -70,6 +70,8 @@ const en: typeof ta = {
     denied: 'Notification permission is required for reminders.',
   },
   calendarLegend: 'Calendar symbols',
+  guideTitle: 'What these terms mean',
+  guideText: 'Valarpirai (waxing moon, after Amavasai) is traditionally favoured for new beginnings; Theipirai is the waning moon. Karinaal marks days avoided for major ceremonies even if a good time slot appears. Green = good, amber = balanced/caution, red = avoid.',
   note: 'A guide based on common traditional rules only; traditions and regional customs differ. For important events such as marriage or house-warming, confirm with an experienced astrologer or priest.',
 };
 

@@ -6,6 +6,9 @@ import { AppText, Button, Card, Chip, EmptyState, PillButton, SectionHeader, use
 import { useLang } from '@core/hooks/useLang';
 import { useNow } from '@core/hooks/useNow';
 import { usePlace } from '@core/hooks/usePlace';
+import { CollapsibleHeader, useHideOnScrollHeader } from '@core/navigation/CollapsibleHeader';
+import { HeaderBackButton, HeaderRightActions, navigateToMainHome } from '@core/navigation/HeaderActions';
+import type { RootStackParamList } from '@core/navigation/types';
 import { useAppDispatch, useAppSelector } from '@core/store/hooks';
 import { fonts, spacing } from '@core/theme';
 import { useTheme } from '@core/themeContext';
@@ -37,10 +40,14 @@ export default function PadhigamLibraryScreen() {
   const { tr } = useLang();
   const { colors, isDark } = useTheme();
   const navigation = useNavigation<NativeStackNavigationProp<PadhigamStackParamList>>();
+  const root = navigation.getParent<NativeStackNavigationProp<RootStackParamList>>();
+  const header = useHideOnScrollHeader();
   const dispatch = useAppDispatch();
   const place = usePlace();
   const now = useNow();
   const bottomInset = useBottomInset();
+  const homeLabel = t('home.back', { ns: 'translation' });
+  const showHomeShortcut = Boolean(root && (root.getState?.().index ?? 0) > 1);
 
   const basis = useAppSelector((s) => s.profile.dayPartBasis) ?? 'sun';
   const birthRashi = useAppSelector((s) => s.profile.birthRashi);
@@ -171,8 +178,14 @@ export default function PadhigamLibraryScreen() {
   };
 
   return (
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
     <ScrollView
-      contentContainerStyle={[styles.container, { backgroundColor: colors.bg, paddingBottom: bottomInset }]}
+      onScroll={header.onScroll}
+      scrollEventThrottle={header.scrollEventThrottle}
+      contentContainerStyle={[
+        styles.container,
+        { backgroundColor: colors.bg, paddingTop: header.headerHeight + spacing.md, paddingBottom: bottomInset },
+      ]}
       keyboardShouldPersistTaps="handled"
     >
       {/* Contextual Today's Padhigam Hero Card */}
@@ -378,6 +391,23 @@ export default function PadhigamLibraryScreen() {
         <Button title={t('filter.done')} onPress={() => setFilterOpen(false)} />
       </BottomSheet>
     </ScrollView>
+    <CollapsibleHeader
+      title={t('title')}
+      topInset={header.topInset}
+      translateY={header.translateY}
+      left={
+        <HeaderBackButton
+          label={homeLabel}
+          onPress={() => (root?.canGoBack() ? root.goBack() : root?.navigate('Home'))}
+        />
+      }
+      right={
+        showHomeShortcut && root ? (
+          <HeaderRightActions homeLabel={homeLabel} onHome={() => navigateToMainHome(root)} />
+        ) : undefined
+      }
+    />
+    </View>
   );
 }
 

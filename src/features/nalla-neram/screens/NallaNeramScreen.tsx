@@ -8,6 +8,7 @@ import { addDays, daysBetween, daysInMonth, formatClock, formatClockRange, sameD
 import BottomSheet from '@core/components/BottomSheet';
 import CalendarEventSheet from '@core/components/CalendarEventSheet';
 import ExpandableSection from '@core/components/ExpandableSection';
+import InfoNote from '@core/components/InfoNote';
 import ObservanceIcon from '@core/components/ObservanceIcon';
 import PlacePicker from '@core/components/PlacePicker';
 import ShareTextSheet from '@core/components/ShareTextSheet';
@@ -445,8 +446,7 @@ export default function NallaNeramScreen({ route }: Props = {}) {
         color={colors.primaryDark}
         bg={colors.surface}
         defaultOpen={false}
-        showLabel={t('hora.show')}
-        hideLabel={t('hora.hide')}
+        extra={<InfoNote title={t('hora.title')} text={t('hora.hint')} />}
       >
         <Card style={styles.gap}>
           {day.horas.map((h, i) => {
@@ -659,8 +659,8 @@ export default function NallaNeramScreen({ route }: Props = {}) {
 
 const styles = StyleSheet.create({
   container: { padding: spacing.md, gap: spacing.md, backgroundColor: defaultColors.bg },
-  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: spacing.sm },
-  topActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: spacing.sm, maxWidth: '100%' },
+  topActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, width: '100%' },
   heroCenter: { alignItems: 'center', gap: 6 },
   sunRow: { flexDirection: 'row', gap: spacing.sm, marginTop: 4, flexWrap: 'wrap', justifyContent: 'center' },
   sunPill: {

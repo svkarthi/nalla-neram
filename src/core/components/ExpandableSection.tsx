@@ -120,10 +120,11 @@ export default function ExpandableSection({
 const styles = StyleSheet.create({
   stack: { gap: spacing.md },
   flex: { flex: 1 },
-  headerRight: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  headerRight: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 0 },
   togglePill: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexShrink: 0,
     gap: 2,
     paddingHorizontal: 10,
     paddingVertical: 4,

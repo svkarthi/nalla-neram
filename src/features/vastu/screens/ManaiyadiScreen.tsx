@@ -1,5 +1,6 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import ExpandableSection from '@core/components/ExpandableSection';
+import InfoNote from '@core/components/InfoNote';
 import ShareTextSheet from '@core/components/ShareTextSheet';
 import { AppText, Card, Chip, PillButton, SectionHeader, Segmented, useBottomInset } from '@core/components/ui';
 import { useLang } from '@core/hooks/useLang';
@@ -335,9 +336,12 @@ export default function ManaiyadiScreen({
 
       {tab === 'check' ? (
         <>
-          <AppText size={13} color={colors.muted}>
-            {t('traditional.measureHint')}
-          </AppText>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <AppText size={13} color={colors.muted} style={{ flex: 1 }}>
+              {t('traditional.measureHint')}
+            </AppText>
+            <InfoNote title={t('traditional.measureInfoTitle')} text={t('traditional.measureInfoText')} />
+          </View>
 
           <DimensionCard axis="length" value={length} onChange={setLength} checker={checkFloorSize} />
           <DimensionCard axis="width" value={width} onChange={setWidth} checker={checkFloorSize} />

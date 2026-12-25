@@ -16,6 +16,7 @@ import {
 } from '@core/astro/names';
 import type { Paksha } from '@core/astro/panchang';
 import { daysBetween, daysInMonth, formatClock, sameDate, toLocal, type CivilDate } from '@core/astro/time';
+import InfoNote from '@core/components/InfoNote';
 import PlacePicker from '@core/components/PlacePicker';
 import { AppText, Button, Card, Chip, EmptyState, SectionHeader, Segmented, Stepper, useBottomInset } from '@core/components/ui';
 import { useLang } from '@core/hooks/useLang';
@@ -134,8 +135,9 @@ export default function TamilDateFinderScreen() {
 
   return (
     <ScrollView contentContainerStyle={[styles.container, { backgroundColor: colors.bg, paddingBottom: bottomInset }]}>
-      <View style={styles.topRow}>
+      <View style={[styles.topRow, { justifyContent: 'space-between', alignItems: 'center' }]}>
         <PlacePicker />
+        <InfoNote title={t('infoTitle')} text={t('infoText')} />
       </View>
 
       <AppText size={13} color={colors.muted}>

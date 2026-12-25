@@ -4,6 +4,7 @@ import { daysInMonth } from '@core/astro/time';
 import ExpandableSection from '@core/components/ExpandableSection';
 import { birthStarTradition } from '../tradition';
 import BottomSheet from '@core/components/BottomSheet';
+import InfoNote from '@core/components/InfoNote';
 import { placeById } from '@core/astro/places';
 import PlacePicker from '@core/components/PlacePicker';
 import SaveForSheet from '@core/components/SaveForSheet';
@@ -177,9 +178,12 @@ export default function BirthStarScreen() {
       {resolution && <BirthTimeNotice resolution={resolution} occurrence={occurrence}
         onSelect={value => { setOccurrence(value); setSavedNotice(null); }} />}
       {result && syllable && <Card variant="hero" style={styles.gap}>
-        <AppText bold size={17} color={colors.heroAccent}>
-          {t('resultTitle')}
-        </AppText>
+        <View style={[styles.row, { justifyContent: 'space-between', alignItems: 'center' }]}>
+          <AppText bold size={17} color={colors.heroAccent} style={styles.flex}>
+            {t('resultTitle')}
+          </AppText>
+          <InfoNote title={t('infoTitle')} text={t('infoText')} color={colors.heroAccent} />
+        </View>
         <View style={styles.row}>
           <AppText size={13} color={colors.heroMuted} style={styles.label}>
             {t('nakshatra')}

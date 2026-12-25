@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import InfoNote from '@core/components/InfoNote';
 import { AppText, Card, Chip, Segmented, useBottomInset } from '@core/components/ui';
 import { useLang } from '@core/hooks/useLang';
 import { spacing } from '@core/theme';
@@ -65,9 +66,12 @@ export default function EntranceFinderScreen({ route }: Props = {}) {
 
   return (
     <ScrollView contentContainerStyle={[styles.container, { backgroundColor: colors.bg, paddingBottom: bottomInset }]}>
-      <AppText size={13} color={colors.muted}>
-        {t('entrance.subtitle')}
-      </AppText>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <AppText size={13} color={colors.muted} style={{ flex: 1 }}>
+          {t('entrance.subtitle')}
+        </AppText>
+        <InfoNote title={t('entrance.infoTitle')} text={t('entrance.infoText')} />
+      </View>
 
       <Segmented<FacingDirection>
         value={facing}

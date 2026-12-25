@@ -2,6 +2,7 @@ import type ta from './ta';
 
 const en: typeof ta = {
   title: 'Nalla Neram',
+  detailTitle: "Today's Panchangam",
   shareImage: 'Share image',
   download: 'Download image',
   shareText: 'Share text',
@@ -27,6 +28,7 @@ const en: typeof ta = {
     title: 'Good times',
     nallaNeram: 'Nalla Neram',
     gowriNallaNeram: 'Gowri Nalla Neram',
+    gowriHint: 'An extra set of auspicious windows from the Gowri Panchangam. Many families check it alongside regular Nalla Neram.',
     morning: 'Morning',
     evening: 'Evening',
     muhurtham: 'Muhurtha Neram',
@@ -104,6 +106,7 @@ const en: typeof ta = {
   },
   hora: {
     title: 'Hora',
+    hint: 'Day and night are each divided into 12 planetary hours (Horas). Jupiter, Venus, Mercury, and Moon Horas are generally considered favourable.',
     show: 'Show table',
     hide: 'Hide table',
     day: 'Day',
