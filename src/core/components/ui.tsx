@@ -140,7 +140,11 @@ export function Button({ title, onPress, variant = 'primary', icon, disabled, st
   const { colors, touchMin, padScale } = useTheme();
   const filled = variant !== 'outline';
   const tint = variant === 'danger' ? colors.bad : colors.primary;
-  const fg = filled ? (variant === 'danger' ? '#fff' : colors.onPrimary) : tint;
+  const fg = disabled
+    ? colors.muted
+    : filled
+      ? (variant === 'danger' ? '#fff' : colors.onPrimary)
+      : tint;
   return (
     <Pressable
       accessibilityRole="button"
@@ -152,9 +156,14 @@ export function Button({ title, onPress, variant = 'primary', icon, disabled, st
       style={({ pressed }) => [
         styles.button,
         { minHeight: touchMin, paddingVertical: Math.round(11 * padScale) },
-        filled ? { backgroundColor: tint } : { borderColor: tint, borderWidth: 1.5, backgroundColor: colors.card },
-        (pressed || disabled) && { opacity: disabled ? 0.45 : 0.82 },
-        pressed && !disabled && { transform: [{ scale: 0.985 }] },
+        disabled
+          ? filled
+            ? { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }
+            : { borderColor: colors.border, borderWidth: 1.5, backgroundColor: colors.card, opacity: 0.78 }
+          : filled
+            ? { backgroundColor: tint }
+            : { borderColor: tint, borderWidth: 1.5, backgroundColor: colors.card },
+        pressed && !disabled && { opacity: 0.82, transform: [{ scale: 0.985 }] },
         style,
       ]}
     >

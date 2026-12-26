@@ -66,7 +66,7 @@ describe('Vastu UX polish', () => {
       expect(screen.getByText('தொலைபேசியை தட்டையாகப் பிடித்து, மேல்பக்கம் முன்னோக்கி இருக்கட்டும்.')).toBeTruthy();
       expect(screen.getByText('அடிப்படை திசைகாட்டி சென்சார் பயன்பாட்டில் உள்ளது')).toBeTruthy();
       expect(screen.getByText('திசைகாட்டி துல்லியம் குறைவு. எண் 8 வடிவில் தொலைபேசியை அசைத்து சரிசெய்யவும்.')).toBeTruthy();
-      const settingsButtons = screen.getAllByLabelText('அமைப்புகளைத் திற');
+      const settingsButtons = screen.getAllByLabelText('அமைப்புகளைத் திறக்க');
       await fireEvent.press(settingsButtons[0]);
       expect(openSettings).toHaveBeenCalledTimes(1);
     } finally {
@@ -81,7 +81,7 @@ describe('Vastu UX polish', () => {
     await render(<Provider store={makeStore()}><CompassScreen /></Provider>);
     expect(screen.getByText('இந்த சாதனத்தில் திசைகாட்டி சென்சார் கிடைக்கவில்லை.')).toBeTruthy();
     expect(screen.getByText('மீண்டும்')).toBeTruthy();
-    expect(screen.getByLabelText('மீண்டும் சரிபார்')).toBeTruthy();
+    expect(screen.getByLabelText('மீண்டும் சரிபார்க்க')).toBeTruthy();
     expect(screen.getByText('வழிகாட்டி')).toBeTruthy();
     expect(screen.getByText('வரைபடம்')).toBeTruthy();
   });
@@ -116,7 +116,7 @@ describe('Vastu UX polish', () => {
     expect(screen.getByLabelText(new RegExp(`^மதிப்பெண் 100 இல் ${partial.score} —`))).toBeTruthy();
     expect(screen.getByText(/தற்காலிக மதிப்பெண்/)).toBeTruthy();
 
-    await fireEvent.press(screen.getByText('PDF ஆகப் பகிர்'));
+    await fireEvent.press(screen.getByText('PDF ஆகப் பகிர்க'));
     await act(async () => {
       await Promise.resolve();
     });

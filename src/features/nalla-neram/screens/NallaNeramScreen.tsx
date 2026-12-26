@@ -2,7 +2,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { NavigationContext } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { AYANA, chandrashtamaRashi, DAY_YOGA_NAMES, dayYoga, DIRECTION_NAMES, isDakshinayana, PARIHARAM, ritu, sakaYear } from '@core/astro/dayExtras';
-import { HOLIDAY_KIND_LABEL, holidaysOn } from '@core/astro/holidays';
+import { formatHolidayBadge, HOLIDAY_KIND_LABEL, holidaysOn } from '@core/astro/holidays';
 import { GREGORIAN_MONTHS, PLANETS, RASHIS, SPECIAL_DAYS, TAMIL_MONTHS, TAMIL_YEARS, WEEKDAYS } from '@core/astro/names';
 import { addDays, daysBetween, daysInMonth, formatClock, formatClockRange, sameDate, toLocal, type CivilDate } from '@core/astro/time';
 import BottomSheet from '@core/components/BottomSheet';
@@ -207,20 +207,30 @@ export default function NallaNeramScreen({ route }: Props = {}) {
     <ScrollView contentContainerStyle={[styles.container, { backgroundColor: colors.bg, paddingBottom: bottomInset }]}>
       <View style={styles.topBar}>
         <PlacePicker />
-        <View style={styles.topActions}>
-          <PillButton icon="oil-lamp" label={t('festival.button')} onPress={() => {
+        <PillButton
+          compact
+          icon="calendar-search"
+          label={t('common.date')}
+          accessibilityLabel={t('date.pickDate')}
+          onPress={openJump}
+        />
+        <PillButton
+          compact
+          icon="share-variant-outline"
+          label={t('common.share', { ns: 'translation' })}
+          onPress={() => setShareOpen(true)}
+        />
+        <PillButton
+          compact
+          icon="oil-lamp"
+          label={t('festival.button')}
+          onPress={() => {
             hapticTap();
             setFestival(undefined);
             setFestivalDateOnly(false);
             setFestivalsOpen(true);
-          }} />
-          <PillButton icon="calendar-search" label={t('common.date')} accessibilityLabel={t('date.pickDate')} onPress={openJump} />
-          <PillButton
-            icon="share-variant-outline"
-            label={t('common.share', { ns: 'translation' })}
-            onPress={() => setShareOpen(true)}
-          />
-        </View>
+          }}
+        />
       </View>
 
       <Stepper
@@ -274,8 +284,8 @@ export default function NallaNeramScreen({ route }: Props = {}) {
                   size={14}
                   color={colors.heroAccent}
                 />
-                <AppText size={12} bold color={colors.heroText}>
-                  {tr(h.name)} · {tr(HOLIDAY_KIND_LABEL[h.kind])}
+                <AppText size={12} bold color={colors.heroText} style={{ flexShrink: 1 }}>
+                  {formatHolidayBadge(h, tr)}
                 </AppText>
               </View>
             ))}
@@ -683,14 +693,14 @@ export default function NallaNeramScreen({ route }: Props = {}) {
 
 const styles = StyleSheet.create({
   container: { padding: spacing.md, gap: spacing.md, backgroundColor: defaultColors.bg },
-  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: spacing.sm, maxWidth: '100%' },
-  topActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, width: '100%' },
+  topBar: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.xs, maxWidth: '100%' },
   heroCenter: { alignItems: 'center', gap: 6 },
-  sunRow: { flexDirection: 'row', gap: spacing.sm, marginTop: 4, flexWrap: 'wrap', justifyContent: 'center' },
+  sunRow: { flexDirection: 'row', gap: spacing.sm, marginTop: 4, flexWrap: 'wrap', justifyContent: 'center', maxWidth: '100%' },
   sunPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
+    maxWidth: '100%',
     backgroundColor: defaultColors.heroSurface,
     paddingHorizontal: 10,
     paddingVertical: 4,

@@ -228,7 +228,7 @@ function DayResult({ day, place, single, publicDate, onShare, onFindNext, onCanc
             title={
               findingNext
                 ? `${tr(l.cancel)} · ${lang === 'ta' ? 'தேடுகிறது…' : 'Searching…'}`
-                : (lang === 'ta' ? 'அடுத்த ஏற்ற நாளைக் காட்டு' : 'Find next suitable date')
+                : (lang === 'ta' ? 'அடுத்த ஏற்ற நாளைக் காட்டுக' : 'Find next suitable date')
             }
             onPress={() => {
               if (findingNext) onCancelFindNext?.();

@@ -48,10 +48,10 @@ describe('RulebookScreen (Calculation Guide & Sources)', () => {
     expect(screen.getByText('கணக்கீட்டு விதிகள் & ஆதாரங்கள்')).toBeTruthy();
     expect(screen.getByText('திருக்கணித பஞ்சாங்கம் & வானியல்')).toBeTruthy();
 
-    await fireEvent.press(screen.getByText('அனைத்தையும் விரி'));
+    await fireEvent.press(screen.getByText('அனைத்தையும் விரிக்க'));
     expect(screen.getAllByText('ஆதாரங்கள் & முறை')).toHaveLength(8);
 
-    await fireEvent.press(screen.getByText('அனைத்தையும் சுருக்கு'));
+    await fireEvent.press(screen.getByText('அனைத்தையும் சுருக்குக'));
     expect(screen.queryByText('ஆதாரங்கள் & முறை')).toBeNull();
   });
 

@@ -192,7 +192,7 @@ describe('FINAL_RELEASE_AUDIT v1.15.1 regressions', () => {
       </Provider>,
     );
     // Tap Save on incompatible Mithuna (2) -> opens conflict confirmation.
-    await fireEvent.press(screen.getByRole('button', { name: /^(சேமி|Save)$/ }));
+    await fireEvent.press(screen.getByRole('button', { name: /^(சேமிக்க|Save)$/ }));
     // Cancel the warning.
     await fireEvent.press(screen.getByRole('button', { name: /^(ரத்து|Cancel)$/ }));
     expect(onClose).toHaveBeenCalled();
@@ -208,7 +208,7 @@ describe('FINAL_RELEASE_AUDIT v1.15.1 regressions', () => {
         <SaveForSheet visible newRashi={1} onClose={onClose} />
       </Provider>,
     );
-    expect(screen.getByRole('button', { name: /^(சேமி|Save)$/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^(சேமிக்க|Save)$/ })).toBeTruthy();
     expect(screen.getAllByText(/கார்த்திகை|Krittika/).length).toBeGreaterThan(0);
   });
 

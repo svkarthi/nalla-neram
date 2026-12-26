@@ -224,3 +224,10 @@ export const HOLIDAY_KIND_LABEL: Record<HolidayKind, Bilingual> = {
   govt: { ta: 'அரசு விடுமுறை', en: 'TN Govt Holiday' },
   bank: { ta: 'வங்கி விடுமுறை', en: 'Bank Holiday' },
 };
+
+/** Formats a holiday badge without repeating the kind label when the holiday name already contains it. */
+export function formatHolidayBadge(h: Holiday, tr: (b: Bilingual) => string): string {
+  const name = tr(h.name);
+  const kind = tr(HOLIDAY_KIND_LABEL[h.kind]);
+  return name.toLowerCase().includes(kind.toLowerCase()) ? name : `${name} · ${kind}`;
+}

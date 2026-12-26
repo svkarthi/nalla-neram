@@ -1,3 +1,4 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { GREGORIAN_MONTHS, NAKSHATRAS, PAKSHA, SPECIAL_DAYS, TAMIL_MONTHS, WEEKDAYS, YOGAS, karanaName, tithiName } from '@core/astro/names';
 import { HOLIDAY_KIND_LABEL, holidaysOn } from '@core/astro/holidays';
@@ -554,10 +555,10 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
             </Animated.View>
           ) : (
             <View style={[styles.tapRow, { borderTopColor: colors.border }]}>
-              <AppText size={10} color={colors.muted} style={styles.tapHintText}>
+              <AppText size={11} color={colors.muted} style={styles.tapHintText}>
                 {t('details.tapHint')}
               </AppText>
-              <MaterialCommunityIcons name="chevron-down" size={15} color={colors.muted} />
+              <MaterialCommunityIcons name="chevron-down" size={16} color={colors.muted} />
             </View>
           )}
         </Card>
@@ -568,11 +569,13 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
 
   return (
     <ScrollView contentContainerStyle={[styles.container, { backgroundColor: colors.bg, paddingBottom: bottomInset }]}>
+      <View style={styles.controlsGroup}>
       <View style={styles.topBar}>
         <PlacePicker />
         <View style={styles.topActions}>
           {Platform.OS !== 'web' ? (
             <PillButton
+              compact
               icon={activeReminderSet.size > 0 ? 'bell-ring-outline' : 'bell-plus-outline'}
               active={activeReminderSet.size > 0}
               label={
@@ -616,10 +619,14 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
 
       {!viratham && !holidayMode && (
         <View style={styles.wrap}>
-          <PillButton icon="calendar-search" label={purposeName} accessibilityLabel={`${t('purpose')} ${purposeName}`}
+          <PillButton compact icon="calendar-search" label={purposeName} accessibilityLabel={`${t('purpose')} ${purposeName}`}
             style={{ maxWidth: '100%' }} onPress={() => setPurposeOpen(true)} />
-          {!weddingView && <PillButton icon="star-four-points-outline" label={profileSummary || t('profile.show')}
+          {!weddingView && <PillButton compact icon="star-four-points-outline" label={profileSummary || t('profile.show')}
             style={{ maxWidth: '100%' }} onPress={() => navigation?.navigate('Profile')} />}
+          {viewMode === 'list' && currentMonth && todayLocal.d > 1 && (
+            <PillButton compact icon="history" active={showPast} label={t('earlier')}
+              onPress={() => setShowPast(!showPast)} />
+          )}
           {weddingView && <AppText size={13} color={colors.muted}>{tr(weddingLabels.publicNote)}</AppText>}
         </View>
       )}
@@ -668,39 +675,53 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
 
       {initialFilter !== 'viratham' && (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-          <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={{ gap: 4, paddingVertical: 2 }} style={{ flex: 1 }}>
-            {(
-              [
-                { value: 'all', label: t('filterAll') },
-                { value: 'good', label: t('filterGood') },
-                { value: 'muhurtham', label: t('filterMuhurtham') },
-                { value: 'viratham', label: t('filterViratham') },
-                { value: 'holidays', label: t('filterHolidays') },
-              ] as const
-            ).map((opt) => (
-              <PillButton
-                key={opt.value}
-                compact
-                style={{ paddingHorizontal: 6, minWidth: touchMin }}
-                active={filter === opt.value}
-                label={opt.label}
-                onPress={() => {
-                  setFilter(opt.value);
-                  setExpanded(null);
-                  setShowPast(false);
-                }}
-              />
-            ))}
-          </ScrollView>
+          <View style={{ flex: 1, position: 'relative' }}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: 4, paddingVertical: 2, paddingRight: 18 }}
+            >
+              {(
+                [
+                  { value: 'all', label: t('filterAll') },
+                  { value: 'good', label: t('filterGood') },
+                  { value: 'muhurtham', label: t('filterMuhurtham') },
+                  { value: 'viratham', label: t('filterViratham') },
+                  { value: 'holidays', label: t('filterHolidays') },
+                ] as const
+              ).map((opt) => (
+                <PillButton
+                  key={opt.value}
+                  compact
+                  style={{ paddingHorizontal: 8, minWidth: touchMin }}
+                  active={filter === opt.value}
+                  label={opt.label}
+                  onPress={() => {
+                    setFilter(opt.value);
+                    setExpanded(null);
+                    setShowPast(false);
+                  }}
+                />
+              ))}
+            </ScrollView>
+            <LinearGradient
+              pointerEvents="none"
+              colors={[colors.bg + '00', colors.bg]}
+              start={{ x: 0, y: 0.5 }}
+              end={{ x: 1, y: 0.5 }}
+              style={styles.filterFade}
+            />
+          </View>
           <View style={{ flexShrink: 0, borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.border, paddingLeft: 2 }}>
             <InfoNote topic={holidayMode ? 'holidays' : viratham ? 'special' : weddingView ? 'wedding' : 'date'} />
           </View>
         </View>
       )}
-      {viewMode === 'list' && currentMonth && todayLocal.d > 1 && (
-        <PillButton icon="history" active={showPast} label={t('earlier')}
+      {(viratham || holidayMode) && viewMode === 'list' && currentMonth && todayLocal.d > 1 && (
+        <PillButton compact icon="history" active={showPast} label={t('earlier')}
           style={{ alignSelf: 'flex-start' }} onPress={() => setShowPast(!showPast)} />
       )}
+      </View>
 
       {verdicts === null ? (
         <DayCardSkeleton />
@@ -1059,6 +1080,14 @@ const styles = StyleSheet.create({
   },
   tapHintText: { opacity: 0.72 },
   flex: { flex: 1 },
+  controlsGroup: { gap: spacing.xs + 2 },
+  filterFade: {
+    position: 'absolute',
+    right: 0,
+    top: 0,
+    bottom: 0,
+    width: 24,
+  },
   gap: { gap: spacing.sm },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   dateBox: { width: 78, paddingVertical: 4, paddingHorizontal: 4, borderRadius: 12, alignItems: 'center' },

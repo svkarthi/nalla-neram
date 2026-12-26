@@ -65,12 +65,12 @@ describe('Beginner explanations', () => {
     const body = screen.getByTestId('guide-scroll');
     expect(StyleSheet.flatten(body.props.style).flexShrink).toBe(1);
     expect(within(body).getByText(GUIDES.date.example.ta)).toBeTruthy();
-    expect(within(screen.getByLabelText('விளக்கத்தைப் பகிர்')).getByText('பகிர்')).toBeTruthy();
-    expect(within(body).queryByText('மூடு')).toBeNull();
+    expect(within(screen.getByLabelText('விளக்கத்தைப் பகிர்க')).getByText('பகிர்க')).toBeTruthy();
+    expect(within(body).queryByText('மூடுக')).toBeNull();
     await fireEvent.press(screen.getByText(GUIDES.karinaal.title.ta));
     expect(screen.getByText(GUIDES.karinaal.meaning.ta)).toBeTruthy();
     await fireEvent.press(screen.getByText('பின்னே'));
-    await fireEvent.press(screen.getByText('மூடு'));
+    await fireEvent.press(screen.getByText('மூடுக'));
     expect(screen.queryByText(GUIDES.date.example.ta)).toBeNull();
   });
 

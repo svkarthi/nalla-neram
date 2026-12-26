@@ -62,19 +62,17 @@ export default function CompassDial({ size, heading, lang }: Props) {
         })}
         {ZONES.filter((z) => z.short.ta !== '').map((z) => {
           const a = z.angle as number;
-          const p = at(r - 34, a);
+          const p = at(r - 36, a);
           const isCardinal = a % 90 === 0;
           return (
             <SvgText
               key={z.id}
               x={p.x}
-              y={p.y + 5}
-              fontSize={isCardinal ? 20 : 13}
+              y={p.y + (isCardinal ? 6 : 4)}
+              fontSize={isCardinal ? 18 : 13}
               fontFamily={fonts.bold}
               fill={z.id === 'N' ? colors.bad : colors.primaryDark}
               textAnchor="middle"
-              rotation={a}
-              origin={`${p.x}, ${p.y}`}
             >
               {z.short[lang]}
             </SvgText>
@@ -90,7 +88,7 @@ export default function CompassDial({ size, heading, lang }: Props) {
         {dialSvg}
       </Animated.View>
       <Svg width={size} height={size} style={{ position: 'absolute', left: 0, top: 0 }} pointerEvents="none">
-        <Polygon points={`${c},${6} ${c - 9},${28} ${c + 9},${28}`} fill={colors.primaryDark} />
+        <Polygon points={`${c},${4} ${c - 7},${20} ${c + 7},${20}`} fill={colors.primaryDark} />
         <Circle cx={c} cy={c} r={4} fill={colors.primaryDark} />
       </Svg>
     </View>

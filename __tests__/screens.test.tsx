@@ -62,7 +62,7 @@ describe('feature screens render', () => {
 
   it.each([
     ['en', 'Date', 'Pick date', 'Today', 'Go to today'],
-    ['ta', 'தேதி', 'தேதி தேர்வு', 'இன்று', 'இன்றைக்குச் செல்'],
+    ['ta', 'தேதி', 'தேதி தேர்வு', 'இன்று', 'இன்றைக்குச் செல்க'],
   ] as const)('keeps short date buttons descriptive for screen readers in %s', async (lang, date, pick, today, reset) => {
     const store = makeStore();
     store.dispatch(setLanguage(lang));
@@ -133,9 +133,9 @@ describe('feature screens render', () => {
 
   it('offers both image and text sharing for the selected day', async () => {
     await render(<Provider store={makeStore()}><NallaNeramScreen /></Provider>);
-    await fireEvent.press(screen.getByLabelText('பகிர்'));
-    expect(screen.getByText('படமாகப் பகிர்')).toBeTruthy();
-    expect(screen.getByText('உரையாகப் பகிர்')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('பகிர்க'));
+    expect(screen.getByText('படமாகப் பகிர்க')).toBeTruthy();
+    expect(screen.getByText('உரையாகப் பகிர்க')).toBeTruthy();
   });
 
   it('shows Today at a Glance card on HomeScreen', async () => {

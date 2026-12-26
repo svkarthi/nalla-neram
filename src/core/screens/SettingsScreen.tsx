@@ -129,7 +129,8 @@ export default function SettingsScreen() {
             accessibilityLabel={t('appearance.seniorTitle')}
             value={seniorMode}
             onValueChange={(v) => { dispatch(setSeniorMode(v)); }}
-            trackColor={{ true: colors.primary }}
+            trackColor={{ false: colors.border, true: colors.primary }}
+            thumbColor="#FFFFFF"
           />
         </View>
         <View style={[styles.previewBox, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -152,34 +153,39 @@ export default function SettingsScreen() {
       </Card>
 
       <Card style={styles.gap}>
-        <View style={styles.row}>
-          <AppText bold style={styles.flex}>
-            {t('settings.voice')}
-          </AppText>
-          <Switch
-            value={voice}
-            onValueChange={(v) => { dispatch(setVoice(v)); }}
-            trackColor={{ true: colors.primary }}
-          />
-        </View>
+        <SectionHeader
+          icon="volume-high"
+          title={t('settings.voice')}
+          right={
+            <Switch
+              accessibilityLabel={t('settings.voice')}
+              value={voice}
+              onValueChange={(v) => { dispatch(setVoice(v)); }}
+              trackColor={{ false: colors.border, true: colors.primary }}
+              thumbColor="#FFFFFF"
+            />
+          }
+        />
         <AppText size={12} color={colors.muted}>
           {t('settings.voiceHint')}
         </AppText>
       </Card>
 
       <Card style={styles.gap}>
-        <View style={styles.row}>
-          <AppText bold style={styles.flex}>
-            {t('settings.reminders')}
-          </AppText>
-          <Switch
-            disabled={Platform.OS === 'web'}
-            accessibilityLabel={t('settings.reminders')}
-            value={Platform.OS !== 'web' && Boolean(reminders)}
-            onValueChange={(v) => void toggleReminders(v)}
-            trackColor={{ true: colors.primary }}
-          />
-        </View>
+        <SectionHeader
+          icon="bell-outline"
+          title={t('settings.reminders')}
+          right={
+            <Switch
+              disabled={Platform.OS === 'web'}
+              accessibilityLabel={t('settings.reminders')}
+              value={Platform.OS !== 'web' && Boolean(reminders)}
+              onValueChange={(v) => void toggleReminders(v)}
+              trackColor={{ false: colors.border, true: colors.primary }}
+              thumbColor="#FFFFFF"
+            />
+          }
+        />
         <AppText size={12} color={colors.muted}>
           {t(Platform.OS === 'web' ? 'settings.webAlerts' : 'settings.remindersHint')}
         </AppText>
@@ -198,18 +204,20 @@ export default function SettingsScreen() {
       </Card>
 
       <Card style={styles.gap}>
-        <View style={styles.row}>
-          <AppText bold style={styles.flex}>
-            {t('settings.morning')}
-          </AppText>
-          <Switch
-            accessibilityLabel={t('settings.morning')}
-            disabled={Platform.OS === 'web'}
-            value={Platform.OS !== 'web' && morningSummary}
-            onValueChange={(v) => void toggleReminders(v, true)}
-            trackColor={{ true: colors.primary }}
-          />
-        </View>
+        <SectionHeader
+          icon="weather-sunset-up"
+          title={t('settings.morning')}
+          right={
+            <Switch
+              accessibilityLabel={t('settings.morning')}
+              disabled={Platform.OS === 'web'}
+              value={Platform.OS !== 'web' && morningSummary}
+              onValueChange={(v) => void toggleReminders(v, true)}
+              trackColor={{ false: colors.border, true: colors.primary }}
+              thumbColor="#FFFFFF"
+            />
+          }
+        />
         <AppText size={13} color={colors.muted}>
           {Platform.OS === 'web' ? t('settings.webAlerts') : t('settings.morningHint', { city: tr(place.name) })}
         </AppText>
@@ -228,7 +236,8 @@ export default function SettingsScreen() {
                 accessibilityLabel={t('settings.includeRahu')}
                 value={summaryRahu}
                 onValueChange={(v) => { dispatch(setSummaryRahu(v)); }}
-                trackColor={{ true: colors.primary }}
+                trackColor={{ false: colors.border, true: colors.primary }}
+                thumbColor="#FFFFFF"
               />
             </View>
           </>

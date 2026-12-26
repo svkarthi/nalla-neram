@@ -6,7 +6,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { chandrashtamaRashi } from '../astro/dayExtras';
-import { HOLIDAY_KIND_LABEL, holidaysOn } from '../astro/holidays';
+import { formatHolidayBadge, holidaysOn } from '../astro/holidays';
 import { GREGORIAN_MONTHS, NAKSHATRAS, PLANETS, RASHIS, SPECIAL_DAYS, TAMIL_MONTHS, TAMIL_YEARS, WEEKDAYS, tithiName } from '../astro/names';
 import { upcoming } from '../../features/nalla-neram/upcoming';
 import { formatClock, formatClockRange, sameDate, toLocal, type CivilDate } from '../astro/time';
@@ -253,7 +253,7 @@ export default function HomeScreen() {
                   color={colors.heroAccent}
                 />
                 <AppText size={12} bold color={colors.heroText} style={{ flexShrink: 1 }}>
-                  {tr(h.name)} · {tr(HOLIDAY_KIND_LABEL[h.kind])}
+                  {formatHolidayBadge(h, tr)}
                 </AppText>
               </View>
             ))}
@@ -305,20 +305,20 @@ export default function HomeScreen() {
         </Card>
       ) : null}
 
-      {/* N4 + N2: Compact Search & All tools links */}
-      <View style={styles.quickRow}>
-        <PillButton
-          icon="magnify"
-          label={t('home.openSearch')}
-          onPress={() => navigation.navigate('Search')}
-        />
-        <PillButton
-          icon="view-grid-outline"
-          label={t('search.tools')}
-          accessibilityLabel={t('home.allTools')}
-          onPress={() => navigation.navigate('AllTools')}
-        />
-      </View>
+      {/* N2: Clean daily header with All tools shortcut (Search is already in the top app bar) */}
+      <SectionHeader
+        icon="calendar-today"
+        title={t('datetime.today')}
+        right={
+          <PillButton
+            compact
+            icon="view-grid-outline"
+            label={t('search.tools')}
+            accessibilityLabel={t('home.allTools')}
+            onPress={() => navigation.navigate('AllTools')}
+          />
+        }
+      />
 
       <View style={styles.grid}>
         {gridTiles.map((f) => {
@@ -350,7 +350,7 @@ export default function HomeScreen() {
                 </AppText>
                 {preview ? (
                   <View style={[styles.tileBadge, { backgroundColor: colors.surface }]}>
-                    <AppText size={12} bold color={colors.primaryDark}>
+                    <AppText size={12} bold color={colors.primaryDark} numberOfLines={1} ellipsizeMode="tail">
                       {preview}
                     </AppText>
                   </View>

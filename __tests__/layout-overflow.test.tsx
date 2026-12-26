@@ -279,8 +279,8 @@ describe('layout overflow & wrapping guards', () => {
 
   describe('rendered card wrapping checks', () => {
     it.each([
-      ['ta', false, /பௌர்ணமி/, 'நாட்காட்டியில் சேர்', /நினைவூட்டல்/],
-      ['ta', true, /பௌர்ணமி/, 'நாட்காட்டியில் சேர்', /நினைவூட்டல்/],
+      ['ta', false, /பௌர்ணமி/, 'நாட்காட்டியில் சேர்க்க', /நினைவூட்டல்/],
+      ['ta', true, /பௌர்ணமி/, 'நாட்காட்டியில் சேர்க்க', /நினைவூட்டல்/],
       ['en', false, /Pournami/, 'Add to calendar', /Remind/],
       ['en', true, /Pournami/, 'Add to calendar', /Remind/],
     ] as const)(
@@ -330,7 +330,7 @@ describe('layout overflow & wrapping guards', () => {
     );
 
     it.each([
-      ['ta', /விநாயகர் சதுர்த்தி/, 'நாட்காட்டியில் சேர்', 'பகிர்'],
+      ['ta', /விநாயகர் சதுர்த்தி/, 'நாட்காட்டியில் சேர்க்க', 'பகிர்க'],
       ['en', /Vinayagar Chaturthi/, 'Add to calendar', 'Share'],
     ] as const)(
       'NallaNeramScreen festival card puts action pills in a wrapping row separate from the heading (%s)',
@@ -410,7 +410,7 @@ describe('layout overflow & wrapping guards', () => {
         ['src/features/vastu/screens/HomeChecklistScreen.tsx', 'answerRow'],
         ['src/features/nalla-naal/screens/NallaNaalScreen.tsx', 'wrap'],
         ['src/features/nalla-naal/screens/NallaNaalScreen.tsx', 'topActions'],
-        ['src/features/nalla-neram/screens/NallaNeramScreen.tsx', 'topActions'],
+        ['src/features/nalla-neram/screens/NallaNeramScreen.tsx', 'topBar'],
         ['src/features/nalla-neram/screens/NallaNeramScreen.tsx', 'festivalActions'],
       ];
 

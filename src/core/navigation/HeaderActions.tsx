@@ -21,7 +21,7 @@ export function HeaderBackButton({ onPress, label }: HeaderBackProps) {
       hitSlop={12}
       style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]}
     >
-      <Ionicons name="chevron-back" size={26} color={colors.heroText} />
+      <Ionicons name="arrow-back" size={24} color={colors.heroText} />
     </Pressable>
   );
 }
