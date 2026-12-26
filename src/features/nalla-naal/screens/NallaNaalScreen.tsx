@@ -335,9 +335,11 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
                 <ObservanceIcon id={id} size={28} />
                 <View style={styles.flex}>
                   <AppText bold color={colors.primaryDark}>{tr(SPECIAL_DAYS[id])}</AppText>
-                  {window && <AppText size={13}>{formatClockRange(window, place)}</AppText>}
+                  {window && <AppText size={13}>
+                    {id === 'sankashti' ? t('sankashtiWindow', { time: formatClockRange(window, place) }) : formatClockRange(window, place)}
+                  </AppText>}
                 </View>
-                <InfoNote topic={id} />
+                <InfoNote topic={id} date={v.date} />
               </View>
               <View style={styles.wrap}>
                 <PillButton
@@ -353,7 +355,11 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
                         ...(window ? { startMs: window.start, endMs: window.end } : { allDayDate: v.date }),
                       },
                       dateSummary: `${v.date.d} ${tr(GREGORIAN_MONTHS[v.date.m - 1])} ${v.date.y}`,
-                      timeSummary: window ? formatClockRange(window, place) : t('common.calendarAllDay', { ns: 'translation' }),
+                      timeSummary: window
+                        ? id === 'sankashti'
+                          ? t('sankashtiWindow', { time: formatClockRange(window, place) })
+                          : formatClockRange(window, place)
+                        : t('common.calendarAllDay', { ns: 'translation' }),
                     })
                   }
                 />

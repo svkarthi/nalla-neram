@@ -1,6 +1,7 @@
 const ta = {
   title: 'நல்ல நாள்',
   virathamTitle: 'விரத நாட்கள்',
+  sankashtiWindow: 'வழிபாட்டுக்கான பரிந்துரை · {{time}}',
   holidaysTitle: 'அரசு & வங்கி விடுமுறைகள்',
   earlier: 'கடந்த நாட்கள்',
   tomorrow: 'நாளை',

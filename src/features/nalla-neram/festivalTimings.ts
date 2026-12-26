@@ -90,68 +90,73 @@ export function isAnnualVinayagarChaturthi(day: NallaNeramDay): boolean {
   return rashiAt(prevNm) === 4 && rashiAt(nextNm) === 5;
 }
 
-function cleanWindow(win: Interval | null, blocked: Interval[]): Interval[] {
-  if (!win) return [];
-  return subtractIntervals([win], blocked).filter((w) => w.end - w.start >= MIN_SLOT_MS);
-}
-
-/**
- * General household morning Nalla Neram / Gowri suggestions with Rahu Kalam and Yamagandam strictly removed.
- * Never restores an unfiltered slot overlapping Rahu or Yama.
- */
-function generalMorningSlots(day: NallaNeramDay): FestivalRitualSlot[] {
+function generalSlots(day: NallaNeramDay, period: 'morning' | 'later'): FestivalRitualSlot[] {
+  const { date, place, sunrise, sunset, nextSunrise } = day.panchang;
+  const noon = +localInstant(date, 720, place);
+  const solarNoon = Math.round((+sunrise + +sunset) / 2);
+  const morning = period === 'morning';
+  const periodWindow = morning ? { start: +sunrise, end: noon } : { start: noon, end: +nextSunrise };
   const blocked = [day.rahu, day.yama];
+  const candidates = [
+    { window: day.calendarNallaNeram[morning ? 'morning' : 'evening'], gowri: false },
+    // The two Thirukanitha Gowri slots follow daylight fractions. Either can land before noon.
+    ...Object.values(day.gowriNallaNeram).map((window) => ({ window, gowri: true })),
+  ];
+  const labelFor = (gowri: boolean, kind: 'morning' | 'midday' | 'later') =>
+    kind === 'morning'
+      ? gowri
+        ? pair('காலை கௌரி நல்ல நேரம் (பொது)', 'Morning Gowri Nalla Neram (General)')
+        : pair('காலை பொதுவான நல்ல நேரம்', 'Morning General Nalla Neram')
+      : kind === 'midday'
+        ? gowri
+          ? pair('நண்பகல் கௌரி நல்ல நேரம் (பொது)', 'Midday Gowri Nalla Neram (General)')
+          : pair('நண்பகல் பொதுவான நல்ல நேரம்', 'Midday General Nalla Neram')
+        : gowri
+          ? pair('பிற்பகல் அல்லது மாலை கௌரி நல்ல நேரம்', 'Afternoon or evening Gowri Nalla Neram (General)')
+          : pair('பிற்பகல் அல்லது மாலை நல்ல நேரம்', 'Afternoon or evening Nalla Neram (General)');
+
   const slots: FestivalRitualSlot[] = [];
-  for (const w of cleanWindow(day.calendarNallaNeram.morning, blocked)) {
-    slots.push({
-      label: pair('காலை பொதுவான நல்ல நேரம்', 'Morning General Nalla Neram'),
-      window: w,
+  for (const { window, gowri } of candidates) {
+    if (!window) continue;
+    const insidePeriod = intersectIntervals([window], [periodWindow]);
+    for (const w of subtractIntervals(insidePeriod, blocked)) {
+      const duplicate = slots.some((s) => Math.abs(s.window.start - w.start) < 10 * MIN && Math.abs(s.window.end - w.end) < 10 * MIN);
+      if (!duplicate && w.end - w.start >= MIN_SLOT_MS) {
+        slots.push({ label: labelFor(gowri, morning ? 'morning' : 'later'), window: w, isGeneral: true });
+      }
+    }
+  }
+  if (morning && slots.length === 0) {
+    // In western-edge timezone cities (e.g. Kuala Lumpur, Dallas DST), solar noon is past 1:00 PM
+    // so the pre-solar-noon slot can straddle 12:00 PM; preserve it with an honest midday label.
+    for (const { window, gowri } of candidates) {
+      if (!window) continue;
+      const preSolar = intersectIntervals([window], [{ start: +sunrise, end: Math.max(noon, solarNoon) }]);
+      for (const w of subtractIntervals(preSolar, blocked)) {
+        const duplicate = slots.some((s) => Math.abs(s.window.start - w.start) < 10 * MIN && Math.abs(s.window.end - w.end) < 10 * MIN);
+        if (!duplicate && w.end - w.start >= MIN_SLOT_MS) {
+          const kind = w.end <= noon ? 'morning' : w.start >= noon ? 'later' : 'midday';
+          slots.push({ label: labelFor(gowri, kind), window: w, isGeneral: true });
+        }
+      }
+    }
+  }
+  if (morning && slots.length === 0) {
+    return day.muhurthaWindows.map((window) => ({
+      label: pair('காலை பொதுவான சுப நேரம்', 'Morning general auspicious window'),
+      window,
       isGeneral: true,
-    });
-  }
-  for (const w of cleanWindow(day.gowriNallaNeram.morning, blocked)) {
-    const dup = slots.some((s) => Math.abs(s.window.start - w.start) < 10 * MIN && Math.abs(s.window.end - w.end) < 10 * MIN);
-    if (!dup) {
-      slots.push({
-        label: pair('காலை கௌரி நல்ல நேரம் (பொது)', 'Morning Gowri Nalla Neram (General)'),
-        window: w,
-        isGeneral: true,
-      });
-    }
-  }
-  if (slots.length === 0) {
-    for (const w of day.muhurthaWindows) {
-      slots.push({
-        label: pair('காலை பொதுவான சுப நேரம்', 'Morning general auspicious window'),
-        window: w,
-        isGeneral: true,
-      });
-    }
+    }));
   }
   return slots;
 }
 
-function generalEveningSlots(day: NallaNeramDay): FestivalRitualSlot[] {
-  const blocked = [day.rahu, day.yama];
-  const slots: FestivalRitualSlot[] = [];
-  for (const w of cleanWindow(day.calendarNallaNeram.evening, blocked)) {
-    slots.push({
-      label: pair('மாலை பொதுவான நல்ல நேரம்', 'Evening General Nalla Neram'),
-      window: w,
-      isGeneral: true,
-    });
-  }
-  for (const w of cleanWindow(day.gowriNallaNeram.evening, blocked)) {
-    const dup = slots.some((s) => Math.abs(s.window.start - w.start) < 10 * MIN && Math.abs(s.window.end - w.end) < 10 * MIN);
-    if (!dup) {
-      slots.push({
-        label: pair('மாலை கௌரி நல்ல நேரம் (பொது)', 'Evening Gowri Nalla Neram (General)'),
-        window: w,
-        isGeneral: true,
-      });
-    }
-  }
-  return slots;
+function generalDaySlots(day: NallaNeramDay): FestivalRitualSlot[] {
+  const morning = generalSlots(day, 'morning');
+  const first = morning[0];
+  const second = generalSlots(day, 'later')[0] ??
+    morning.find(slot => first && slot.window.start >= first.window.end);
+  return [...morning.slice(0, 1), ...(second ? [second] : [])];
 }
 
 /** Exact overlap of Amavasai (tithi 29) with Pradosha (`sunset .. sunset + 144 min`) on a given date. */
@@ -212,7 +217,7 @@ function buildCardFor(id: SpecialId, day: NallaNeramDay): FestivalTimingCard | n
           'இவை ராகு காலம், எமகண்டம் நீக்கிய பொதுவான நல்ல நேரங்கள். சூரிய உதயத்திற்குப் பின் கிழக்கு நோக்கி பொங்கல் வைப்பது மரபு; குறிப்பிட்ட பஞ்சாங்க முகூர்த்தத்திற்கு குடும்பப் பஞ்சாங்கத்தைச் சரிபார்க்கவும்.',
           'General auspicious morning windows excluding Rahu Kalam & Yamagandam. Check your family almanac if following a specific sankranti lagnam.',
         ),
-        slots: generalMorningSlots(day),
+        slots: generalSlots(day, 'morning'),
       };
 
     case 'mattuPongal':
@@ -221,10 +226,10 @@ function buildCardFor(id: SpecialId, day: NallaNeramDay): FestivalTimingCard | n
         festival,
         heading: pair('மாட்டுப் பொங்கல் · பொதுவான நல்ல நேரம்', 'Mattu Pongal · General Nalla Neram'),
         tip: pair(
-          'ராகு காலம், எமகண்டம் நீக்கிய காலை·மாலை பொதுவான நல்ல நேரங்களில் கோபூஜை மற்றும் பொங்கல் வழிபாடு செய்யலாம்.',
-          'General morning and evening auspicious windows excluding Rahu Kalam & Yamagandam.',
+          'ராகு காலம், எமகண்டம் நீக்கிய பொதுவான நல்ல நேரங்களில் கோபூஜை மற்றும் பொங்கல் வழிபாடு செய்யலாம்.',
+          'Available general auspicious windows excluding Rahu Kalam and Yamagandam.',
         ),
-        slots: [...generalMorningSlots(day).slice(0, 1), ...generalEveningSlots(day).slice(0, 1)],
+        slots: generalDaySlots(day),
       };
 
     case 'tamilNewYear':
@@ -238,7 +243,7 @@ function buildCardFor(id: SpecialId, day: NallaNeramDay): FestivalTimingCard | n
         ),
         slots: [
           { label: pair('அதிகாலை பிரம்ம முகூர்த்தம்', 'Pre-dawn Brahma Muhurtham'), window: day.brahmaMuhurtham },
-          ...generalMorningSlots(day).slice(0, 1),
+          ...generalSlots(day, 'morning').slice(0, 1),
         ],
       };
 
@@ -274,9 +279,12 @@ function buildCardFor(id: SpecialId, day: NallaNeramDay): FestivalTimingCard | n
       return {
         id,
         festival,
-        heading: pair('பூஜை & தங்கம் வாங்க உகந்த நேரம் (திருதியை)', 'Pooja & Gold Purchase Timings (in Tritiya)'),
+        heading:
+          pooja.length > 0
+            ? pair('பூஜை & தங்கம் வாங்க உகந்த நேரம் (திருதியை)', 'Pooja & Gold Purchase Timings (in Tritiya)')
+            : pair('தங்கம் / சுப பொருள் வாங்க உகந்த நேரம் (திருதியை)', 'Gold Purchase Timings (in Tritiya)'),
         tip: pair(
-          'அனைத்து நேரங்களும் வளர்பிறை திருதியை திதிக்குள் (ராகு·எமகண்டம் நீக்கி) கணக்கிடப்பட்டவை.',
+          'அனைத்து நேரங்களும் வளர்பிறை திருதியை திதிக்குள் கணக்கிடப்பட்டவை. கொள்முதல் நேரங்களில் ராகு காலமும் எமகண்டமும் நீக்கப்பட்டுள்ளன.',
           'All timings are strictly bounded to active Shukla Tritiya tithi, excluding Rahu Kalam & Yamagandam for purchases.',
         ),
         slots,
@@ -292,7 +300,7 @@ function buildCardFor(id: SpecialId, day: NallaNeramDay): FestivalTimingCard | n
           'காலை பொதுவான நல்ல நேரத்தில் (ராகு·எமகண்டம் நீக்கி) நீர்நிலை வழிபாடு மற்றும் மஞ்சள் சரடு அணிவது மரபு.',
           'General morning auspicious windows (excluding Rahu & Yama) for Aadi Perukku worship.',
         ),
-        slots: generalMorningSlots(day),
+        slots: generalSlots(day, 'morning'),
       };
 
     case 'vinayakaChaturthi': {
@@ -343,11 +351,11 @@ function buildCardFor(id: SpecialId, day: NallaNeramDay): FestivalTimingCard | n
           window: ashtami[0],
         });
       }
-      const eve = generalEveningSlots(day).slice(0, 1);
-      for (const s of eve) {
+      const householdSlot = generalSlots(day, 'later')[0];
+      if (householdSlot) {
         slots.push({
-          label: pair('மாலை இல்ல வழிபாடு (பொதுவான நல்ல நேரம்)', 'Optional evening household worship (General)'),
-          window: s.window,
+          label: pair('பிற்பகல் அல்லது மாலை இல்ல வழிபாடு (பொது)', 'Optional afternoon or evening household worship (General)'),
+          window: householdSlot.window,
           isGeneral: true,
         });
       }
@@ -357,8 +365,8 @@ function buildCardFor(id: SpecialId, day: NallaNeramDay): FestivalTimingCard | n
         festival,
         heading: pair('கிருஷ்ண ஜெயந்தி நிஷிதா & இல்ல வழிபாட்டு நேரம்', 'Krishna Jayanthi Nishitha & Household Pooja'),
         tip: pair(
-          'திருக்கணித முறையில் அஷ்டமி கூடிய நிஷிதா (நள்ளிரவு) காலம் முக்கிய பூஜை நேரம்; மாலை இல்ல வழிபாடு விருப்பத்திற்குரியது.',
-          'Nishitha Kaala (midnight overlap with Krishna Ashtami) is the primary ritual window; evening household worship is optional.',
+          'அஷ்டமியும் இரவின் நடுப்பகுதியும் சேரும்போது நிஷிதா பூஜை நேரம் காட்டப்படும். அஷ்டமி திதி நேரமோ இல்ல வழிபாட்டுக்கான பொதுவான நல்ல நேரமோ கிடைக்கலாம்.',
+          'Nishitha Pooja appears when Ashtami overlaps the middle of the night. Other slots may show the active Ashtami period or optional household worship.',
         ),
         slots,
       };
@@ -371,9 +379,9 @@ function buildCardFor(id: SpecialId, day: NallaNeramDay): FestivalTimingCard | n
         heading: pair('கொலு வைக்க & வழிபாடு · பொதுவான நல்ல நேரம்', 'Golu & Navarathri · General Nalla Neram'),
         tip: pair(
           'ராகு காலம், எமகண்டம் நீக்கிய பொதுவான நல்ல நேரங்களில் கொலு அமைத்து வழிபாடு தொடங்கலாம்.',
-          'General morning and evening auspicious windows excluding Rahu Kalam & Yamagandam.',
+          'Available general auspicious windows excluding Rahu Kalam and Yamagandam.',
         ),
-        slots: [...generalMorningSlots(day).slice(0, 1), ...generalEveningSlots(day).slice(0, 1)],
+        slots: generalDaySlots(day),
       };
 
     case 'saraswatiPooja':
@@ -385,7 +393,7 @@ function buildCardFor(id: SpecialId, day: NallaNeramDay): FestivalTimingCard | n
           'புத்தகங்கள், கருவிகள் மற்றும் வாகனங்களுக்கு ராகு·எமகண்டம் நீக்கிய பொதுவான நல்ல நேரங்களில் பூஜை செய்யலாம்.',
           'General auspicious windows (excluding Rahu & Yama) for Ayudha and Saraswati Pooja.',
         ),
-        slots: [...generalMorningSlots(day), ...generalEveningSlots(day).slice(0, 1)],
+        slots: [...generalSlots(day, 'morning'), ...generalSlots(day, 'later').slice(0, 1)],
       };
 
     case 'vijayadashami':
@@ -397,7 +405,7 @@ function buildCardFor(id: SpecialId, day: NallaNeramDay): FestivalTimingCard | n
           'ராகு காலம், எமகண்டம் நீக்கிய காலை பொதுவான நல்ல நேரங்கள் வித்யாரம்பம் மற்றும் புதிய முயற்சிகளுக்கு உகந்தவை.',
           'General morning auspicious windows (excluding Rahu & Yama) suited for Vidyarambham.',
         ),
-        slots: generalMorningSlots(day),
+        slots: generalSlots(day, 'morning'),
       };
 
     case 'deepavali': {
@@ -410,7 +418,7 @@ function buildCardFor(id: SpecialId, day: NallaNeramDay): FestivalTimingCard | n
 
       const slots: FestivalRitualSlot[] = [
         { label: pair('கங்கா ஸ்நானம் (அதிகாலை எண்ணெய் குளியல்)', 'Ganga Snanam (Pre-dawn Oil Bath)'), window: day.brahmaMuhurtham },
-        ...generalMorningSlots(day).slice(0, 1),
+        ...generalSlots(day, 'morning').slice(0, 1),
         ...lakshmiWindows.map((w) => ({
           label:
             todayLakshmi.length > 0
@@ -443,7 +451,7 @@ function buildCardFor(id: SpecialId, day: NallaNeramDay): FestivalTimingCard | n
         ),
         slots: [
           { label: pair('வீட்டில் தீபம் ஏற்றும் நேரம்', 'Home lamp lighting window'), window: homeLamp },
-          ...generalMorningSlots(day).slice(0, 1),
+          ...generalSlots(day, 'morning').slice(0, 1),
         ],
       };
     }
@@ -501,7 +509,8 @@ function buildCardFor(id: SpecialId, day: NallaNeramDay): FestivalTimingCard | n
         }
       }
 
-      if (slots.length === 0) {
+      const daytimeOnly = slots.length === 0;
+      if (daytimeOnly) {
         // If Amavasai begins after noon (afternoon/evening only), show its exact active daytime overlap honestly.
         const dayAmavasai = intersectIntervals([{ start: sunriseMs, end: sunsetMs }], amavasai).filter(
           (w) => w.end - w.start >= MIN_SLOT_MS,
@@ -516,14 +525,20 @@ function buildCardFor(id: SpecialId, day: NallaNeramDay): FestivalTimingCard | n
         id,
         festival,
         heading:
-          id === 'mahalayaAmavasai'
-            ? pair('தர்ப்பணம் & சிராத்த உகந்த நேரம் (அமாவாசை)', 'Tharpanam & Shraddha Timings (in Amavasai)')
-            : pair('தர்ப்பணம் செய்ய உகந்த நேரம் (அமாவாசை)', 'Auspicious Tharpanam Window (in Amavasai)'),
-        tip:
-          id === 'mahalayaAmavasai'
+          daytimeOnly
+            ? pair('பகல் அமாவாசை திதி நேரம்', 'Daytime Amavasai Tithi')
+            : id === 'mahalayaAmavasai'
+              ? pair('தர்ப்பணம் & சிராத்த உகந்த நேரம் (அமாவாசை)', 'Tharpanam & Shraddha Timings (in Amavasai)')
+              : pair('தர்ப்பணம் செய்ய உகந்த நேரம் (அமாவாசை)', 'Auspicious Tharpanam Window (in Amavasai)'),
+        tip: daytimeOnly
+          ? pair(
+              'பகலில் அமாவாசை நீடிக்கும் நேரம் இது. சடங்கு நேரத்தைக் குடும்ப வழக்கப்படி உறுதிப்படுத்துங்கள்.',
+              'This is the daytime overlap with Amavasai. Confirm the ritual time with your family or priest.',
+            )
+          : id === 'mahalayaAmavasai'
             ? pair(
-                'அனைத்து நேரங்களும் அமாவாசை திதிக்குள் கணக்கிடப்பட்டவை. காலை இல்ல தர்ப்பணமும், குதுப்·அபராஹ்ன சிராத்த காலங்களும் தனித்தனியாகக் காட்டப்பட்டுள்ளன.',
-                'Bounded to active Amavasai tithi. Morning household Tharpanam (outside Rahu/Yama) is listed separately from Kutup and Aparahna Shraddha windows.',
+                'அமாவாசை திதியுடன் பொருந்தும் காலை இல்ல தர்ப்பணம், குதுப், அபராஹ்ன சிராத்த நேரங்கள் கிடைக்கும்போது தனித்தனியாகக் காட்டப்படும்.',
+                'Available morning Tharpanam, Kutup and Aparahna Shraddha slots are listed separately. Each falls within the active Amavasai lunar day.',
               )
             : pair(
                 'காலை அமாவாசை திதிக்குள் ராகு காலம், எமகண்டம் தவிர்த்து தர்ப்பணம் செய்ய உகந்த நேரம்.',

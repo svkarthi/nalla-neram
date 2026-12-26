@@ -3,6 +3,7 @@ import type ta from './ta';
 const en: typeof ta = {
   title: 'Nalla Naal',
   virathamTitle: 'Viratha Naatkal',
+  sankashtiWindow: 'Suggested worship · {{time}}',
   holidaysTitle: 'Govt & Bank Holidays',
   earlier: 'Earlier dates',
   tomorrow: 'Tomorrow',

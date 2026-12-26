@@ -1,4 +1,5 @@
 import type { CivilDate } from '../astro/time';
+import type { SpecialId } from '../astro/specialDays';
 import type { NavigatorScreenParams } from '@react-navigation/native';
 
 import type { PadhigamStackParamList } from '../../features/padhigam/navigation/types';
@@ -12,7 +13,7 @@ export type RootStackParamList = {
   Search: undefined;
   AllTools: undefined;
   Vastu: { screen?: string } | undefined;
-  NallaNeram: { date?: CivilDate; requestId?: number } | undefined;
+  NallaNeram: { date?: CivilDate; requestId?: number; festival?: SpecialId } | undefined;
   NallaNaal: { initialFilter?: 'all' | 'muhurtham' | 'viratham' | 'holidays' } | undefined;
   RasiPalan: undefined;
   Porutham: { weddingDate: CivilDate; venueId: string } | undefined;

@@ -32,9 +32,7 @@ import DayTimes from '../components/DayTimes';
 import { festivalTimingsForDay, formatFestivalRange, upcomingFestivalTimings, type FestivalTimingCard } from '../festivalTimings';
 import { activeGoodHora, isKarinaalDay, nallaNeramDay, statusAt } from '../logic';
 
-type Props = {
-  route?: { params?: { date?: CivilDate; requestId?: number } };
-};
+type Props = { route?: { params?: RootStackParamList['NallaNeram'] } };
 
 export default function NallaNeramScreen({ route }: Props = {}) {
   const { t } = useTranslation('nallaNeram');
@@ -50,19 +48,27 @@ export default function NallaNeramScreen({ route }: Props = {}) {
   const localNow = useMemo(() => toLocal(now, place), [now, place]);
   const today = localNow.date;
   const paramDate = route?.params?.date;
+  const paramFestival = route?.params?.festival;
   const paramRequestId = route?.params?.requestId;
-  const paramDateKey = paramDate ? `${paramDate.y}-${paramDate.m}-${paramDate.d}#${paramRequestId ?? ''}` : '';
+  const paramKey = JSON.stringify([paramDate?.y, paramDate?.m, paramDate?.d, paramFestival, paramRequestId]);
   const [picked, setPicked] = useState<CivilDate | null>(paramDate ?? null);
-  const [lastParamKey, setLastParamKey] = useState(paramDateKey);
-  if (paramDateKey !== lastParamKey) {
-    setLastParamKey(paramDateKey);
+  const [lastParamKey, setLastParamKey] = useState(paramKey);
+  const [festivalsOpen, setFestivalsOpen] = useState(Boolean(paramFestival));
+  const [festival, setFestival] = useState(paramFestival);
+  const [festivalDateOnly, setFestivalDateOnly] = useState(Boolean(paramDate && paramFestival));
+  if (paramKey !== lastParamKey) {
+    setLastParamKey(paramKey);
     if (paramDate) {
       setPicked(paramDate);
+    }
+    if (paramFestival) {
+      setFestival(paramFestival);
+      setFestivalDateOnly(Boolean(paramDate));
+      setFestivalsOpen(true);
     }
   }
   const [shareOpen, setShareOpen] = useState(false);
   const [jumpOpen, setJumpOpen] = useState(false);
-  const [festivalsOpen, setFestivalsOpen] = useState(false);
   const [shareText, setShareText] = useState<string | null>(null);
   const [calendarEvent, setCalendarEvent] = useState<{ event: CalendarEventInput; dateSummary: string; timeSummary: string } | null>(null);
   const [draft, setDraft] = useState<CivilDate>(today);
@@ -76,10 +82,16 @@ export default function NallaNeramScreen({ route }: Props = {}) {
     [y, m, d, day.specials],
   );
   const festivalCards = useMemo(() => festivalTimingsForDay(day), [day]);
-  const upcomingFestivals = useMemo(
-    () => (festivalsOpen ? upcomingFestivalTimings(today, place, basis) : []),
-    [festivalsOpen, today, place, basis],
-  );
+  const sheetFestivals = useMemo(() => {
+    if (!festivalsOpen) return [];
+    if (festivalDateOnly) {
+      return festivalCards
+        .filter(card => card.id === festival)
+        .map(card => ({ date: day.panchang.date, weekday: day.weekday, tamil: day.panchang.tamil, card }));
+    }
+    const upcoming = upcomingFestivalTimings(today, place, basis);
+    return festival ? upcoming.filter(({ card }) => card.id === festival) : upcoming;
+  }, [festivalsOpen, festivalDateOnly, festivalCards, festival, day, today, place, basis]);
   const status = isToday ? statusAt(day, now.getTime()) : null;
   const goodHora = isToday ? activeGoodHora(day, now.getTime()) : null;
   const karinaal = isKarinaalDay(day);
@@ -124,8 +136,8 @@ export default function NallaNeramScreen({ route }: Props = {}) {
     });
     const nnM = day.calendarNallaNeram.morning ? formatClockRange(day.calendarNallaNeram.morning, place) : '—';
     const nnE = day.calendarNallaNeram.evening ? formatClockRange(day.calendarNallaNeram.evening, place) : '—';
-    const gM = day.gowriNallaNeram.morning ? formatClockRange(day.gowriNallaNeram.morning, place) : '—';
-    const gE = day.gowriNallaNeram.evening ? formatClockRange(day.gowriNallaNeram.evening, place) : '—';
+    const gowriTimes = Object.values(day.gowriNallaNeram)
+      .flatMap(window => window ? [formatClockRange(window, place)] : []);
     const dy = dayYoga(day.weekday, day.panchang.nakshatra[0].index);
     const lines = [
       `📅 ${heading} (${tr(place.name)})`,
@@ -144,7 +156,7 @@ export default function NallaNeramScreen({ route }: Props = {}) {
       '',
       `🌅 ${t('good.brahmaMuhurtham')}: ${formatClockRange(day.brahmaMuhurtham, place)}`,
       `✅ ${t('good.nallaNeram')}: ${t('good.morning')} ${nnM} | ${t('good.evening')} ${nnE}`,
-      `✅ ${t('good.gowriNallaNeram')}: ${t('good.morning')} ${gM} | ${t('good.evening')} ${gE}`,
+      `✅ ${t('good.gowriNallaNeram')}: ${gowriTimes.join(' | ')}`,
       ...(day.muhurthaWindows.length > 0
         ? [`🪔 ${t('good.muhurtham')}: ${day.muhurthaWindows.map((w) => formatClockRange(w, place)).join(', ')}`]
         : []),
@@ -196,7 +208,12 @@ export default function NallaNeramScreen({ route }: Props = {}) {
       <View style={styles.topBar}>
         <PlacePicker />
         <View style={styles.topActions}>
-          <PillButton icon="oil-lamp" label={t('festival.button')} onPress={() => { hapticTap(); setFestivalsOpen(true); }} />
+          <PillButton icon="oil-lamp" label={t('festival.button')} onPress={() => {
+            hapticTap();
+            setFestival(undefined);
+            setFestivalDateOnly(false);
+            setFestivalsOpen(true);
+          }} />
           <PillButton icon="calendar-search" label={t('common.date')} accessibilityLabel={t('date.pickDate')} onPress={openJump} />
           <PillButton
             icon="share-variant-outline"
@@ -564,15 +581,18 @@ export default function NallaNeramScreen({ route }: Props = {}) {
 
       <BottomSheet
         visible={festivalsOpen}
-        title={t('festival.sheetTitle')}
+        title={festival ? tr(SPECIAL_DAYS[festival]) : t('festival.sheetTitle')}
         onClose={() => setFestivalsOpen(false)}
         maxHeight="88%"
       >
         <ScrollView contentContainerStyle={styles.gap}>
           <AppText size={12} color={colors.muted}>
-            {t('festival.sheetHint', { city: tr(place.name) })}
+            {festival ? t('festival.city', { city: tr(place.name) }) : t('festival.sheetHint', { city: tr(place.name) })}
           </AppText>
-          {upcomingFestivals.map(({ date: fDate, weekday: fWeekday, tamil: fTamil, card }) => {
+          {sheetFestivals.length === 0 && (
+            <AppText>{t(festivalDateOnly ? 'festival.noSlotsForDate' : 'festival.noUpcomingSlots')}</AppText>
+          )}
+          {sheetFestivals.map(({ date: fDate, weekday: fWeekday, tamil: fTamil, card }) => {
             const delta = daysBetween(today, fDate);
             const when =
               delta === 0
@@ -593,7 +613,7 @@ export default function NallaNeramScreen({ route }: Props = {}) {
                       {tr(TAMIL_MONTHS[fTamil.month])} {fTamil.day}
                     </AppText>
                   </View>
-                  <Chip label={when} color={colors.primary} style={styles.noMargin} />
+                  {delta >= 0 && <Chip label={when} color={colors.primary} style={styles.noMargin} />}
                 </View>
                 <AppText bold size={13} color={colors.primary}>
                   {tr(card.heading)}
@@ -610,7 +630,7 @@ export default function NallaNeramScreen({ route }: Props = {}) {
                     </View>
                   ))}
                 </View>
-                {card.alternateDates && (
+                {(festival || card.alternateDates) && (
                   <AppText size={12} color={colors.muted}>{tr(card.tip)}</AppText>
                 )}
                 <View style={styles.festivalActions}>
@@ -637,6 +657,9 @@ export default function NallaNeramScreen({ route }: Props = {}) {
               </Card>
             );
           })}
+          {festivalDateOnly && (
+            <Button variant="outline" title={t('festival.upcoming')} onPress={() => setFestivalDateOnly(false)} />
+          )}
         </ScrollView>
       </BottomSheet>
 

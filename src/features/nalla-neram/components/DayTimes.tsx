@@ -153,9 +153,15 @@ export default function DayTimes({ day, date, place, compact = false, nowMs = nu
                 <ObservanceIcon id={s.id} size={26} />
                 <View style={styles.flex}>
                   <AppText bold size={14} color={OBSERVANCE_COLOR[s.id]}>{tr(SPECIAL_DAYS[s.id])}</AppText>
-                  {s.window ? <AppText size={12} color={colors.muted}>{formatClockRange(s.window, place)}</AppText> : null}
+                  {s.window ? (
+                    <AppText size={12} color={colors.muted}>
+                      {s.id === 'sankashti'
+                        ? t('special.sankashtiWindow', { time: formatClockRange(s.window, place) })
+                        : formatClockRange(s.window, place)}
+                    </AppText>
+                  ) : null}
                 </View>
-                <InfoNote topic={s.id} />
+                <InfoNote topic={s.id} date={date} />
               </View>
             ))}
           </Card>
@@ -282,10 +288,9 @@ export default function DayTimes({ day, date, place, compact = false, nowMs = nu
       <ExpandableSection title={t('good.gowriNallaNeram')} icon="clock-outline" defaultOpen={false}
         extra={<InfoNote title={t('good.gowriNallaNeram')} topic="gowri" />}>
         <Card style={styles.gap}>
-          {(['morning', 'evening'] as const).map(key => {
-            const window = day.gowriNallaNeram[key];
-            return <AppText key={key} size={14}>{t(`good.${key}`)} · {window ? formatClockRange(window, place) : '—'}</AppText>;
-          })}
+          {Object.values(day.gowriNallaNeram).map(window => window && (
+            <AppText key={window.start} size={14}>{formatClockRange(window, place)}</AppText>
+          ))}
         </Card>
       </ExpandableSection>
 

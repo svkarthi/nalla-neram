@@ -44,6 +44,7 @@ const en: typeof ta = {
   },
   special: {
     title: 'Special day',
+    sankashtiWindow: 'Suggested worship · {{time}}',
   },
   sulam: {
     title: 'Sulam',
@@ -114,6 +115,10 @@ const en: typeof ta = {
   },
   festival: {
     button: 'Festival times',
+    city: 'Times for {{city}}',
+    noSlotsForDate: 'No festival ritual times for this date.',
+    noUpcomingSlots: 'No festival ritual times in the next 12 months.',
+    upcoming: 'Upcoming dates',
     sheetTitle: 'Upcoming Festival Ritual Timings',
     sheetHint: 'Auspicious pooja times in {{city}} for Pongal, Ayudha Pooja, Deepavali, Karthigai Deepam and more (next 12 months).',
     tomorrow: 'Tomorrow',

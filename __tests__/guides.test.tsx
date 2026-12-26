@@ -1,4 +1,5 @@
 import { configureStore } from '@reduxjs/toolkit';
+import { NavigationContext } from '@react-navigation/native';
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { Provider } from 'react-redux';
@@ -83,5 +84,44 @@ describe('Beginner explanations', () => {
     expect(within(screen.getByLabelText('Share explanation')).getByText('Share')).toBeTruthy();
     await fireEvent.press(screen.getByText('Close'));
     expect(screen.getByDisplayValue('லக்னம்')).toBeTruthy();
+  });
+
+  it('finds newly introduced ritual terms in both languages and opens them from a related guide', async () => {
+    for (const [enQuery, taQuery, expected] of [
+      ['Nishitha', 'நிஷிதா', 'nishitha'],
+      ['Tharpanam', 'தர்ப்பணம்', 'tharpanam'],
+      ['Kutup', 'குதுப்', 'kutup'],
+      ['Aparahna', 'அபராஹ்னம்', 'aparahna'],
+      ['Vidyarambham', 'வித்யாரம்பம்', 'vidyarambham'],
+      ['Madhyahna', 'மத்யாஹ்னம்', 'madhyahna'],
+      ['Shukla Tritiya', 'வளர்பிறை திருதியை', 'shuklaTritiya'],
+      ['Theerthavari', 'தீர்த்தவாரி', 'theerthavari'],
+      ['Golu', 'கொலு', 'golu'],
+    ] as const) {
+      expect(findTopics(enQuery)[0]).toBe(expected);
+      expect(findTopics(taQuery)[0]).toBe(expected);
+    }
+    await i18n.changeLanguage('en');
+    await render(<Provider store={makeStore('en')}><InfoNote topic="mahalayaAmavasai" /></Provider>);
+    await fireEvent.press(screen.getByLabelText(`Information about ${GUIDES.mahalayaAmavasai.title.en}`));
+    await fireEvent.press(screen.getByRole('button', { name: 'Kutup' }));
+    expect(screen.getByText(GUIDES.kutup.meaning.en)).toBeTruthy();
+  });
+
+  it('passes the festival and observance date to the Festival times screen', async () => {
+    await i18n.changeLanguage('en');
+    const date = { y: 2029, m: 2, d: 12 };
+    const navigate = jest.fn();
+    await render(
+      <Provider store={makeStore('en')}>
+        <NavigationContext.Provider value={{ navigate } as unknown as React.ContextType<typeof NavigationContext>}>
+          <InfoNote topic="thaiAmavasai" date={date} />
+        </NavigationContext.Provider>
+      </Provider>,
+    );
+    await fireEvent.press(screen.getByLabelText(`Information about ${GUIDES.thaiAmavasai.title.en}`));
+    await fireEvent.press(screen.getByRole('button', { name: 'Festival times' }));
+    expect(navigate).toHaveBeenCalledWith('NallaNeram', { date, festival: 'thaiAmavasai', requestId: expect.any(Number) });
+    expect(screen.queryByText(GUIDES.thaiAmavasai.meaning.en)).toBeNull();
   });
 });

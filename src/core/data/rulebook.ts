@@ -97,16 +97,20 @@ export const RULEBOOK_SECTIONS: RulebookSection[] = [
         'Akshaya Tritiya: Pooja (morning ∩ Tritiya) and Gold Purchase (Tritiya minus Rahu/Yama), strictly inside active Shukla Tritiya.',
       ),
       b(
-        'கிருஷ்ண ஜெயந்தி: வழக்கமான ஆவணி/சிராவண கிருஷ்ண அஷ்டமி கூடிய உண்மையான நிஷிதா (நள்ளிரவு) பூஜை தனியாகவும், மாலை இல்ல வழிபாடு விருப்ப நேரமாகவும் காட்டப்படும்.',
-        'Krishna Jayanthi: True astronomical Nishitha (night midpoint) overlapping regular Shravana Krishna Ashtami, separated from optional evening household worship.',
+        'கிருஷ்ண ஜெயந்திக்கு தேய்பிறை அஷ்டமியும் இரவின் நடுப்பகுதியும் சேரும் நேரம் நிஷிதா பூஜைக்குக் காட்டப்படும். இல்ல வழிபாட்டுக்கான பொதுவான நல்ல நேரம் தனியாகக் காட்டப்படும்.',
+        'For Krishna Jayanthi, Nishitha Pooja uses the overlap of waning Ashtami with the middle of the night. Optional household slots are listed separately.',
       ),
       b(
         'விநாயகர் சதுர்த்தி: வருடாந்திர ஆவணி சதுர்த்திக்கு மட்டுமே மத்யாஹ்ன (பகல் 2/5–3/5) ∩ சதுர்த்தி பூஜை நேரம்; மாதாந்திர வளர்பிறை சதுர்த்தி தனி விரதமாகவே இருக்கும்.',
         'Vinayagar Chaturthi: Annual Bhadrapada/Aavani observance only uses Madhyahna (2/5–3/5 daylight) ∩ Shukla Chaturthi; monthly Chaturthi stays separate.',
       ),
       b(
-        'ஆடி, தை & மஹாளய அமாவாசை: காலை தர்ப்பணம் அமாவாசை திதிக்குள் (ராகு/எமகண்டம் நீக்கி); மஹாளயத்திற்கு குதுப் (8-வது முகூர்த்தம்) & அபராஹ்ன சிராத்த காலங்கள் தனியாகக் காட்டப்படும்.',
-        'Aadi, Thai & Mahalaya Amavasai: Morning Tharpanam strictly inside active Amavasai (excluding Rahu/Yama); Mahalaya also lists Kutup and Aparahna Shraddha windows.',
+        'ஆடி, தை, மகாளய அமாவாசைகளில் அமாவாசை திதிக்குள் ராகு காலமும் எமகண்டமும் நீக்கிய காலை தர்ப்பண நேரம் கிடைக்கலாம். மகாளயத்தில் குதுப், அபராஹ்ன நேரங்களும் திதியுடன் பொருந்தினால் காட்டப்படும். சடங்கு நேரம் இல்லாவிட்டால் கிடைக்கும் பகல் திதி நேரம் மட்டும் காட்டப்படும்.',
+        'Aadi, Thai and Mahalaya Amavasai can show morning Tharpanam within the active lunar day, outside Rahu Kalam and Yamagandam. Mahalaya can also show Kutup and Aparahna when they overlap Amavasai. If no ritual slot is available, the card may show only the daytime lunar window.',
+      ),
+      b(
+        'சங்கடஹர சதுர்த்திக்கு சூரிய மறைவுக்கு 2 முதல் 4 மணி நேரம் கழித்துள்ள வழிபாட்டு நேரம் காட்டப்படும். சந்திர உதய நேரத்தைத் தனியாகச் சரிபாருங்கள்.',
+        'The Sankashti worship suggestion is two to four hours after sunset. Check the local moonrise separately before breaking a fast.',
       ),
       b(
         'தீபாவளி, சிவராத்திரி & கார்த்திகை தீபம்: தீபாவளி கங்கா ஸ்நானம் அதிகாலையில் & லட்சுமி பூஜை அமாவாசை–பிரதோஷம் சேரும் மாலையில் (சில ஆண்டுகளில் மறுநாள் மாலை); சிவராத்திரி 4 கால பூஜை மறுநாள் தேதியுடன்; கார்த்திகை வீட்டு தீபம் உள்ளூர் அஸ்தமனத்தின்படி (கோவில் மகாதீபம் கோவில் அறிவிப்பின்படி).',

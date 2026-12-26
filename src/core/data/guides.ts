@@ -222,62 +222,236 @@ const tools = {
     b('ஒரே கருத்தை மையமாகக் கொண்ட பக்திப் பாடல்களின் தொகுப்பே பதிகம்.', 'A Padhigam is a set of devotional verses on a shared theme.'),
     b('விரும்பிய பாடலைத் திறந்து அதன் பொருள், எப்போது படிப்பது, எப்படிப் படிப்பது ஆகிய குறிப்புகளைப் பாருங்கள்.', 'Open a hymn to read its meaning and suggestions about when and how to recite it. Customs vary.'),
     b('முதன்முறை என்றால் ஒரு பாடலின் பொருளைப் படித்துவிட்டு மெதுவாகப் பாடிப் பாருங்கள்.', 'If you are new, read the meaning of one verse first, then try reciting it slowly.'), 'pathigam hymns prayer தேவாரம்'),
-  special: entry('festivals', b('விரத நாட்கள்', 'Viratham days'),
+  special: entry('festivals', b('விரத நாட்கள்', 'Viratha Naatkal'),
     b('குறிப்பிட்ட திதி அல்லது நட்சத்திரத்தில் குடும்பங்கள் வழிபடும் நாட்கள். எல்லா நாட்களிலும் விரதம் இருக்க வேண்டியதில்லை.', 'These are observances and festivals. Practices vary by family and may include prayer rather than fasting.'),
-    b('நிகழ்ச்சியின் பெயருக்கு அருகிலுள்ள தகவல் குறியைத் தொடுங்கள். இந்த நாட்கள் மட்டும் நல்ல நாள் மதிப்பெண்ணை மாற்றுவதில்லை.', 'Tap the info icon beside an observance in Viratham days. An observance by itself does not change the date rating.'),
+    b('நிகழ்ச்சியின் பெயருக்கு அருகிலுள்ள தகவல் குறியைத் தொடுங்கள். இந்த நாட்கள் மட்டும் நல்ல நாள் மதிப்பெண்ணை மாற்றுவதில்லை.', 'Tap the info icon beside an observance in Viratha Naatkal. An observance by itself does not change the date rating.'),
     b('வழிபாட்டை நினைவில் வைக்க அந்த நாளை நாட்காட்டியில் சேர்க்கலாம். கோவில் நேரம் மாறலாம்.', 'Add a day to your calendar to remember a prayer. Check locally for temple hours.'), 'viratha naatkal fast festival observance'),
 };
 
 // Keep the explanation keyed by the same identifier as the calendar, including
 // the monthly and annual observances which can share similar names.
+const obs = (meaning: Bilingual, use: Bilingual, example: Bilingual) => ({ meaning, use, example });
+
 const festivals = {
-  tamilNewYear: b('சித்திரை முதல் நாள். தமிழ்ப் புத்தாண்டை வரவேற்கும் நாள்.', 'The first day of Chithirai marks the start of the Tamil year.'),
-  pongal: b('அறுவடைக்காகச் சூரியனுக்கு நன்றி தெரிவித்து பொங்கல் வைக்கும் நாள்.', 'A harvest celebration when families cook Pongal in gratitude to the Sun.'),
-  mattuPongal: b('வேளாண்மைக்கு உதவும் கால்நடைகளுக்கு நன்றி தெரிவிக்கும் நாள்.', 'A day to honour cattle for their part in farming.'),
-  thaiPoosam: b('தை மாதத்தில் பூச நட்சத்திரத்தை ஒட்டி நடைபெறும் முருகன் விழா.', 'A Murugan festival around the Poosam star in the month of Thai.'),
-  mahaShivaratri: b('இரவில் சிவனை வழிபடும் திருநாள். சிலர் இரவு முழுவதும் விழித்திருந்து வழிபடுவார்கள்.', 'A night dedicated to Shiva, often marked by prayers through the night.'),
-  panguniUthiram: b('பங்குனி மாதத்தில் உத்திர நட்சத்திரத்தை ஒட்டிப் பல கோவில்களில் திருக்கல்யாணம் நடைபெறும் நாள்.', 'A Panguni festival when many temples celebrate divine weddings.'),
-  aadiPerukku: b('ஆடி மாதம் 18ஆம் நாள் நீர்வளத்துக்கு நன்றி தெரிவிக்கும் விழா.', 'On the eighteenth day of Aadi, communities give thanks for water and rivers.'),
-  navarathri: b('தேவியை வழிபடும் ஒன்பது இரவுகள். சில வீடுகளில் கொலு வைப்பார்கள்.', 'Nine nights of worship of the Goddess, often celebrated with displays of dolls called Golu.'),
-  saraswatiPooja: b('கல்விக்கும் தொழிலுக்கும் நன்றி தெரிவித்து நூல்களையும் கருவிகளையும் வைத்து வழிபடும் நாள்.', 'A celebration of learning and work, often marked by placing books and tools for worship.'),
-  vijayadashami: b('நவராத்திரியைத் தொடர்ந்து புதிய கல்வி அல்லது கலையைக் கற்கத் தொடங்கும் மரபுள்ள நாள்.', 'A day after the nine nights when many families begin lessons in a subject or art.'),
-  deepavali: b('தீபங்கள் ஏற்றிக் கொண்டாடும் திருநாள். தமிழ்க் குடும்பங்களில் அதிகாலை எண்ணெய்க் குளியல் ஒரு வழக்கம்.', 'A festival of lights. Many Tamil families mark it with an early morning oil bath.'),
-  vaikuntaEkadashi: b('பெருமாள் கோவில்களில் சொர்க்கவாசல் திறப்பு நடைபெறும் சிறப்பு ஏகாதசி.', 'A special Ekadashi marked in Vishnu temples by the opening of a ceremonial gateway.'),
-  arudraDarisanam: b('மார்கழித் திருவாதிரையில் நடராஜரை வழிபடும் திருநாள்.', 'A Margazhi observance honouring Shiva as Nataraja, the cosmic dancer.'),
-  soorasamharam: b('கந்த சஷ்டியில் முருகன் சூரபத்மனை வென்ற நிகழ்வை நினைவுகூரும் விழா.', 'A Kanda Shashti celebration of the story of Murugan’s victory over Surapadman.'),
-  ramaNavami: b('இராமரின் பிறப்பைக் கொண்டாடும் நாள்.', 'A festival celebrating the birth of Rama.'),
-  chitraPournami: b('சித்திரை மாத முழுநிலவு நாள். பல ஊர்களில் சிறப்பு வழிபாடு நடைபெறும்.', 'The full moon of Chithirai, marked by special prayers in many communities.'),
-  akshayaTritiya: b('வளர்பிறை மூன்றாம் திதியில் தானம் செய்வதையும் புதிய தொடக்கங்களையும் சிலர் விரும்பும் நாள்.', 'A waxing third lunar day associated with giving and new beginnings.'),
-  vaikasiVisakam: b('வைகாசி மாத விசாக நட்சத்திரத்தில் முருகனின் பிறப்பைக் கொண்டாடும் நாள்.', 'A celebration of Murugan’s birth around the Visakam star in Vaikasi.'),
-  aadiPooram: b('ஆடியில் பூர நட்சத்திரத்தை ஒட்டி ஆண்டாளையும் அம்மனையும் வழிபடும் விழா.', 'An Aadi festival associated with Andal and worship of the Goddess.'),
-  krishnaJayanthi: b('கண்ணனின் பிறப்பைக் கொண்டாடும் நாள். வீடுகளில் சிறு பாதச் சுவடுகள் இடும் வழக்கம் உண்டு.', 'A celebration of Krishna’s birth. Some families draw small footprints at home.'),
-  maasiMagam: b('மாசி மாத மக நட்சத்திரத்தை ஒட்டிக் கோவில்களில் தீர்த்தவாரி நடைபெறும் நாள்.', 'A Maasi festival when temples may hold a ceremonial bathing procession.'),
-  aadiAmavasai: b('ஆடி மாத அமாவாசையில் முன்னோரை நினைத்து வழிபடும் நாள்.', 'The new moon in Aadi, when families may remember their ancestors.'),
-  thaiAmavasai: b('தை மாத அமாவாசையில் முன்னோரை நினைத்து வழிபடும் நாள்.', 'The new moon in Thai, often observed in memory of ancestors.'),
-  mahalayaAmavasai: b('முன்னோரை நினைவுகூரும் மகாளய காலத்தின் இறுதி அமாவாசை.', 'The new moon closing the Mahalaya period of remembrance for ancestors.'),
-  hanumanJayanthi: b('அனுமனின் பிறப்பைக் கொண்டாடும் திருநாள்.', 'A festival celebrating the birth of Hanuman.'),
-  pournami: b('முழுநிலவு நாள். சிலர் மாலை நேரத்தில் வழிபடுவார்கள்.', 'Full moon day. Some families mark it with evening prayers.'),
-  amavasai: b('நிலவு தெரியாத அமாவாசை நாள். முன்னோரை நினைவுகூரும் வழக்கம் உண்டு.', 'New moon day. Many families use it to remember ancestors.'),
-  ekadashi: b('ஒவ்வொரு பிறையிலும் பதினொன்றாம் திதி. பெருமாள் வழிபாட்டுடன் தொடர்புடையது.', 'The eleventh lunar day of either half of the month, associated with Vishnu worship.'),
-  pradosham: b('பதின்மூன்றாம் திதியில் மாலை நேரத்தில் சிவனை வழிபடும் வழக்கம்.', 'An evening observance for Shiva around the thirteenth lunar day.'),
-  sankashti: b('தேய்பிறை நான்காம் திதியில் விநாயகரை வழிபடும் நாள். சந்திர உதயம் முக்கியமாகக் கருதப்படுகிறது.', 'A Ganesha observance on the waning fourth lunar day, often associated with moonrise.'),
-  vinayakaChaturthi: b('வளர்பிறை நான்காம் திதியில் விநாயகரை வழிபடும் நாள். இது மாதந்தோறும் வரும்.', 'A monthly Ganesha observance on the fourth lunar day of the waxing Moon.'),
-  shashti: b('ஆறாம் திதி. முருகனை வழிபடும் வழக்கம் உண்டு.', 'The sixth lunar day, often observed with prayers to Murugan.'),
-  karthigai: b('கார்த்திகை நட்சத்திரம் வரும் நாளில் முருகனை வழிபடும் மாதாந்திர வழக்கம்.', 'A monthly Murugan observance when the Moon passes the Karthigai star.'),
-  karthigaiDeepam: b('கார்த்திகை மாதத்தில் வீடுகளிலும் கோவில்களிலும் அகல் விளக்கு ஏற்றும் திருவிழா.', 'An annual festival of lamps lit in homes and temples during the month of Karthigai.'),
-} satisfies Record<Exclude<SpecialId, 'karinaal'>, Bilingual>;
+  tamilNewYear: obs(
+    b('சித்திரை முதல் நாள். தமிழ்ப் புத்தாண்டை வரவேற்கும் நாள்.', 'The first day of Chithirai marks the start of the Tamil year.'),
+    b('திருவிழா நேரத்தில் அதிகாலை பிரம்ம முகூர்த்தமும் காலை நல்ல நேரமும் காட்டப்படும். உங்கள் ஊரைத் தேர்வு செய்து பாருங்கள்.', 'Open Festival times for pre-dawn Brahma Muhurtham and morning Nalla Neram in your city.'),
+    b('அதிகாலையில் கனி தரிசனம் செய்து, காலை நல்ல நேரத்தில் புத்தாண்டு வழிபாட்டைத் தொடங்கலாம்.', 'Start with an early-morning darshan, then hold the New Year prayer in the morning slot.'),
+  ),
+  pongal: obs(
+    b('அறுவடைக்காகச் சூரியனுக்கு நன்றி தெரிவித்து பொங்கல் வைக்கும் நாள்.', 'A harvest celebration when families cook Pongal in gratitude to the Sun.'),
+    b('திருவிழா நேரத்தில் ராகு காலம், எமகண்டம் நீக்கிய காலை அல்லது முற்பகல் பொங்கல் நேரத்தைப் பார்க்கலாம். குடும்பப் பஞ்சாங்க வழக்கமும் வேறுபடலாம்.', 'Check Festival times for morning or midday Pongal slots excluding Rahu Kalam and Yamagandam. Family almanac timings may differ.'),
+    b('சூரிய உதயத்திற்குப் பின் காட்டும் நல்ல நேரத்தில் பொங்கல் பானை வைக்கத் திட்டமிடலாம்.', 'Use the slot shown after sunrise to plan when to start cooking Pongal.'),
+  ),
+  mattuPongal: obs(
+    b('வேளாண்மைக்கு உதவும் கால்நடைகளுக்கு நன்றி தெரிவிக்கும் நாள்.', 'A day to honour cattle for their part in farming.'),
+    b('ராகு காலம், எமகண்டம் நீக்கிய பொதுவான நல்ல நேரங்களைத் திருவிழா நேரத்தில் பார்க்கலாம்.', 'Check Festival times for available general Nalla Neram slots outside Rahu Kalam and Yamagandam.'),
+    b('காலையில் கால்நடைகளை அலங்கரித்து, நல்ல நேரத்தில் பொங்கலும் கோபூஜையும் செய்யலாம்.', 'Decorate cattle in the morning, then hold prayers during the listed slot.'),
+  ),
+  thaiPoosam: obs(
+    b('தை மாதத்தில் பூச நட்சத்திரத்தை ஒட்டி நடைபெறும் முருகன் விழா.', 'A Murugan festival around the Poosam star in the month of Thai.'),
+    b('பூச நட்சத்திரம் முடியும் நேரத்தைப் பஞ்சாங்கத்தில் பார்க்கலாம். சூரிய உதயத்திலேயே பூசம் இருந்தால், தொடக்கத்தை அறிய முந்தைய நாளைப் பாருங்கள்.', 'Panchangam shows when Poosam ends in your city. If Poosam is already active at sunrise, open the previous day to find when it began.'),
+    b('முருகன் கோவில் தரிசனத்திற்கு இந்த நாளை விரத நாட்களிலிருந்து நாட்காட்டியில் சேர்க்கலாம்.', 'Add Thai Poosam to your calendar from Viratha Naatkal to plan a Murugan temple visit.'),
+  ),
+  mahaShivaratri: obs(
+    b('இரவில் சிவனை வழிபடும் திருநாள். சிலர் இரவு முழுவதும் விழித்திருந்து வழிபடுவார்கள்.', 'A night dedicated to Shiva, often marked by prayers through the night.'),
+    b('மாலை சூரிய மறைவு முதல் மறுநாள் உதயம் வரை நான்கு கால பூஜை நேரங்களும் நள்ளிரவு நிஷிதா காலமும் திருவிழா நேரத்தில் காட்டப்படும்.', 'Festival times lists all four night-watch (Kaala) periods from sunset to sunrise, plus the midnight Nishitha peak.'),
+    b('இரவு முழுவதும் விழித்திருக்க முடியாவிட்டால், முதல் காலப் பூஜை அல்லது நிஷிதா காலத்தில் வழிபடலாம்.', 'If you cannot stay awake all night, plan your prayer for the first Kaala or the midnight Nishitha window.'),
+  ),
+  panguniUthiram: obs(
+    b('பங்குனி மாதத்தில் உத்திர நட்சத்திரத்தை ஒட்டிப் பல கோவில்களில் திருக்கல்யாணம் நடைபெறும் நாள்.', 'A Panguni festival when many temples celebrate divine weddings.'),
+    b('அன்றைய உத்திர நட்சத்திர நேரத்தைப் பஞ்சாங்கத்தில் பார்த்துக் கோவில் தரிசனம் அல்லது குலதெய்வ வழிபாட்டைத் திட்டமிடலாம்.', 'Check the Uthiram star span in Panchangam to plan temple darshan or family deity visits.'),
+    b('பல கோவில்களில் மாலை திருக்கல்யாணம் நடக்கும்; உள்ளூர் கோவில் நேரத்தை முன்கூட்டியே உறுதிப்படுத்திக் கொள்ளுங்கள்.', 'Many temples hold evening celebrations—confirm local temple hours ahead of time.'),
+  ),
+  aadiPerukku: obs(
+    b('ஆடி மாதம் 18ஆம் நாள் நீர்வளத்துக்கு நன்றி தெரிவிக்கும் விழா.', 'On the eighteenth day of Aadi, communities give thanks for water and rivers.'),
+    b('திருவிழா நேரத்தில் ராகு காலம், எமகண்டம் நீக்கிய காலை அல்லது நண்பகல் வழிபாட்டு நேரத்தைப் பார்க்கலாம்.', 'Check Festival times for morning or midday slots excluding Rahu Kalam and Yamagandam.'),
+    b('காட்டும் நல்ல நேரத்தில் நீர்நிலை அல்லது வீட்டில் விளக்கேற்றி மஞ்சள் சரடு அணியலாம்.', 'Plan river or home prayers and tying the turmeric thread during the listed slot.'),
+  ),
+  navarathri: obs(
+    b('தேவியை வழிபடும் ஒன்பது இரவுகள். சில வீடுகளில் கொலு வைப்பார்கள்.', 'Nine nights of worship of the Goddess, often celebrated with displays of dolls called Golu.'),
+    b('கொலு அமைக்கவும் தினசரி வழிபாட்டிற்கும் கிடைக்கும் பொதுவான நல்ல நேரங்களைத் திருவிழா நேரத்தில் பார்க்கலாம்.', 'Check Festival times for available general Nalla Neram slots for setting up Golu or planning daily prayers.'),
+    b('கொலு அமைக்க முதல் நாளில் காட்டும் நேரங்களில் ஒன்றைத் தேர்ந்தெடுக்கலாம். ஒன்பது இரவுகளிலும் விளக்கேற்றி வழிபடலாம்.', 'Choose an available slot on the first day to set up Golu. Families may light lamps each evening for nine nights.'),
+  ),
+  saraswatiPooja: obs(
+    b('கல்விக்கும் தொழிலுக்கும் நன்றி தெரிவித்து நூல்களையும் கருவிகளையும் வைத்து வழிபடும் நாள்.', 'A celebration of learning and work, often marked by placing books and tools for worship.'),
+    b('புத்தகங்கள், கருவிகள், வாகனங்கள் ஆகியவற்றுக்குப் பூஜை செய்யக் கிடைக்கும் நல்ல நேரங்களைத் திருவிழா நேரத்தில் பார்க்கலாம். ராகு காலமும் எமகண்டமும் நீக்கப்படும்.', 'Check Festival times for available slots for worship with books, tools and vehicles. The slots exclude Rahu Kalam and Yamagandam.'),
+    b('வீட்டிலோ வேலையிடத்திலோ பூஜை செய்யப் பட்டியலில் உள்ள நேரங்களில் ஒன்றைத் தேர்ந்தெடுக்கலாம்.', 'Choose a listed slot for Ayudha and Saraswati Pooja at home or work.'),
+  ),
+  vijayadashami: obs(
+    b('நவராத்திரியைத் தொடர்ந்து புதிய கல்வி அல்லது கலையைக் கற்கத் தொடங்கும் மரபுள்ள நாள்.', 'A day after the nine nights when many families begin lessons in a subject or art.'),
+    b('வித்யாரம்பம் மற்றும் புதிய தொடக்கங்களுக்கு ராகு, எமகண்டம் நீக்கிய நல்ல நேரங்களைத் திருவிழா நேரத்தில் பார்க்கலாம்.', 'Check Festival times for Nalla Neram slots (free of Rahu and Yama) suited for Vidyarambham and new starts.'),
+    b('குழந்தைக்கு முதல் எழுத்து பழக்க அல்லது புதிய பாடத்தைத் தொடங்கக் காட்டும் சுப நேரத்தைப் பார்க்கலாம்.', 'Use a listed slot to begin a child’s first writing lesson or start a new course.'),
+  ),
+  deepavali: obs(
+    b('தீபங்கள் ஏற்றிக் கொண்டாடும் திருநாள். தமிழ்க் குடும்பங்களில் அதிகாலை எண்ணெய்க் குளியல் ஒரு வழக்கம்.', 'A festival of lights. Many Tamil families mark it with an early morning oil bath.'),
+    b('அதிகாலை எண்ணெய்க் குளியல் (கங்கா ஸ்நானம்) நேரமும், அமாவாசை–பிரதோஷம் சேரும் லட்சுமி பூஜை நேரமும் திருவிழா நேரத்தில் காட்டப்படும்.', 'Festival times shows the pre-dawn oil-bath window and the Amavasai–Pradosha Lakshmi Pooja window (which can fall the next evening).'),
+    b('அதிகாலை பிரம்ம முகூர்த்தத்தில் எண்ணெய்க் குளியல் முடித்து, மாலை காட்டும் நேரத்தில் லட்சுமி பூஜை செய்யலாம்.', 'Take the early oil bath in Brahma Muhurtham, then check which evening carries the Lakshmi Pooja slot.'),
+  ),
+  vaikuntaEkadashi: obs(
+    b('பெருமாள் கோவில்களில் சொர்க்கவாசல் திறப்பு நடைபெறும் சிறப்பு ஏகாதசி.', 'A special Ekadashi marked in Vishnu temples by the opening of a ceremonial gateway.'),
+    b('அன்றைய ஏகாதசி திதி முடியும் நேரத்தையும் மறுநாள் துவாதசி நேரத்தையும் பஞ்சாங்கத்தில் பார்த்து விரதம் தொடங்கவும் மறுநாள் விரதம் முடிக்கவும் (பாரணை) திட்டமிடலாம்.', 'Check Panchangam for when Ekadashi ends and Dwadashi runs the next morning to plan fasting and breaking fast.'),
+    b('சொர்க்கவாசல் திறக்கும் நேரத்தைக் கோவிலில் உறுதிப்படுத்துங்கள். கைப்பேசியில் வழக்கமான ஏகாதசி நினைவூட்டலை இயக்கலாம் அல்லது இந்த நாளை நாட்காட்டியில் சேர்க்கலாம்.', 'Confirm the gateway opening time with your temple. On mobile, you can enable the recurring Ekadashi reminder in Viratha Naatkal. You can also add this date to your calendar.'),
+  ),
+  arudraDarisanam: obs(
+    b('மார்கழித் திருவாதிரையில் நடராஜரை வழிபடும் திருநாள்.', 'A Margazhi observance honouring Shiva as Nataraja, the cosmic dancer.'),
+    b('திருவாதிரை நட்சத்திர நேரத்தைப் பஞ்சாங்கத்தில் பார்க்கலாம். பல சிவாலயங்களில் அதிகாலை அபிஷேகம் நடைபெறும்.', 'Check the Thiruvathirai star timing in Panchangam; many Shiva temples hold pre-dawn rituals.'),
+    b('வீட்டில் திருவாதிரைக் களி செய்து வழிபடக் காலை நல்ல நேரத்தைப் பார்க்கலாம்.', 'Check morning Nalla Neram if preparing Thiruvathirai Kali and prayers at home.'),
+  ),
+  soorasamharam: obs(
+    b('கந்த சஷ்டியில் முருகன் சூரபத்மனை வென்ற நிகழ்வை நினைவுகூரும் விழா.', 'A Kanda Shashti celebration of the story of Murugan’s victory over Surapadman.'),
+    b('ஆறு நாள் கந்த சஷ்டி விரதத்தின் நிறைவு நாளாக இதைக் கவனிக்கலாம்; அன்றைய சஷ்டி திதி நேரத்தைப் பஞ்சாங்கத்தில் பார்க்கலாம்.', 'Mark this as the culmination of the six-day Kanda Shashti fast and check the Shashti Tithi span in Panchangam.'),
+    b('மாலை முருகன் கோவில் சூரசம்ஹார நிகழ்விற்குச் செல்ல உள்ளூர் கோவில் நேரத்தை முன்கூட்டியே சரிபாருங்கள்.', 'Confirm evening temple schedules in advance if attending the Soorasamharam event.'),
+  ),
+  ramaNavami: obs(
+    b('இராமரின் பிறப்பைக் கொண்டாடும் நாள்.', 'A festival celebrating the birth of Rama.'),
+    b('அன்றைய நவமி திதி நேரத்தைப் பஞ்சாங்கத்தில் பார்த்துக் காலை அல்லது நண்பகல் வழிபாட்டைத் திட்டமிடலாம்.', 'Check the Navami Tithi window in Panchangam to plan morning or midday Rama prayers.'),
+    b('வீட்டில் பானகம், நீர்மோர் நைவேத்தியம் செய்து வழிபட நல்ல நேரத்தைப் பார்க்கலாம்.', 'Use a morning or midday slot for home prayers and traditional offerings like Panakam.'),
+  ),
+  chitraPournami: obs(
+    b('சித்திரை மாத முழுநிலவு நாள். பல ஊர்களில் சிறப்பு வழிபாடு நடைபெறும்.', 'The full moon of Chithirai, marked by special prayers in many communities.'),
+    b('சித்திரை மாதப் பௌர்ணமி திதி முடியும் நேரத்தைப் பஞ்சாங்கத்தில் பார்க்கலாம். பலர் மாலை வழிபாடு செய்வார்கள்.', 'Check when the Chithirai full-moon lunar day ends in Panchangam. Many families observe evening prayers.'),
+    b('மாலை கோவில் தரிசனம் அல்லது அன்னதானம் திட்டமிட இந்த நாளை நாட்காட்டியில் சேர்க்கலாம்.', 'Add this date to your calendar to plan an evening temple visit or charity.'),
+  ),
+  akshayaTritiya: obs(
+    b('வளர்பிறை மூன்றாம் திதியில் தானம் செய்வதையும் புதிய தொடக்கங்களையும் சிலர் விரும்பும் நாள்.', 'A waxing third lunar day associated with giving and new beginnings.'),
+    b('வளர்பிறை திருதியை காலையில் நீடித்தால் அந்தக் காலைப் பூஜை நேரம் காட்டப்படும். கொள்முதல் நேரத்துக்கு அதே திதியிலிருந்து ராகு காலமும் எமகண்டமும் நீக்கப்படும்.', 'When the third lunar day after the new moon is active in the morning, Festival times shows that morning overlap for Pooja. For purchases, it shows times within that lunar day outside Rahu Kalam and Yamagandam.'),
+    b('தானம் செய்யவோ புதிய பொருள் வாங்கவோ காட்டும் திருதியை நேரத்தைப் பார்த்துத் திட்டமிடலாம்.', 'Check the active Tritiya window before planning charity, a prayer or an auspicious purchase.'),
+  ),
+  vaikasiVisakam: obs(
+    b('வைகாசி மாத விசாக நட்சத்திரத்தில் முருகனின் பிறப்பைக் கொண்டாடும் நாள்.', 'A celebration of Murugan’s birth around the Visakam star in Vaikasi.'),
+    b('விசாக நட்சத்திர நேரத்தைப் பஞ்சாங்கத்தில் பார்த்து முருகன் வழிபாடு அல்லது பதிகம் பாராயணம் செய்யலாம்.', 'Check the Visakam star window in Panchangam to plan Murugan prayers or hymn recitation.'),
+    b('காலை நல்ல நேரத்தில் விளக்கேற்றி வழிபட விரத நாட்களிலிருந்து நாட்காட்டியில் சேர்க்கலாம்.', 'Add it to your calendar from Viratha Naatkal and light a lamp during morning Nalla Neram.'),
+  ),
+  aadiPooram: obs(
+    b('ஆடியில் பூர நட்சத்திரத்தை ஒட்டி ஆண்டாளையும் அம்மனையும் வழிபடும் விழா.', 'An Aadi festival associated with Andal and worship of the Goddess.'),
+    b('பூர நட்சத்திர நேரத்தைப் பஞ்சாங்கத்தில் பார்த்து ஆண்டாள் அல்லது அம்மன் கோவில் வழிபாட்டைத் திட்டமிடலாம்.', 'Check the Pooram star span in Panchangam to plan Andal or Amman temple visits.'),
+    b('வளையல் காப்பு மற்றும் அம்மன் தரிசனத்திற்கு உள்ளூர் கோவில் நேரத்தை முன்கூட்டியே சரிபாருங்கள்.', 'Confirm local temple hours if planning to attend bangle-garland offerings and darshan.'),
+  ),
+  krishnaJayanthi: obs(
+    b('கண்ணனின் பிறப்பைக் கொண்டாடும் நாள். வீடுகளில் சிறு பாதச் சுவடுகள் இடும் வழக்கம் உண்டு.', 'A celebration of Krishna’s birth. Some families draw small footprints at home.'),
+    b('தேய்பிறை அஷ்டமி நள்ளிரவு நிஷிதா காலத்துடன் சேர்ந்தால், அந்தப் பூஜை நேரம் காட்டப்படும். இல்ல வழிபாட்டுக்குப் பொதுவான நல்ல நேரமும் கிடைக்கலாம்.', 'Festival times shows a Nishitha Pooja slot when the eighth lunar day of the waning Moon overlaps the middle of the night. You may also see an optional household prayer slot.'),
+    b('நிஷிதா நேரம் கிடைக்காவிட்டால், காட்டப்படும் அஷ்டமி திதி நேரத்தைப் பாருங்கள். இல்ல வழிபாட்டில் குழந்தைகளுடன் சிறு பாதங்களை வரையலாம்.', 'If the midnight slot is unavailable, check for the listed Ashtami lunar window. For home worship, you could draw small footprints with children.'),
+  ),
+  maasiMagam: obs(
+    b('மாசி மாத மக நட்சத்திரத்தை ஒட்டிக் கோவில்களில் தீர்த்தவாரி நடைபெறும் நாள்.', 'A Maasi festival when temples may hold a ceremonial bathing procession.'),
+    b('பௌர்ணமியை ஒட்டி வரும் மக நட்சத்திர நேரத்தைப் பஞ்சாங்கத்தில் பார்த்துத் தீர்த்தவாரி அல்லது குலதெய்வ வழிபாட்டைத் திட்டமிடலாம்.', 'Check the Magam star window around the full moon in Panchangam to plan holy-bath or temple visits.'),
+    b('கடற்கரை அல்லது ஆற்றங்கரைத் தீர்த்தவாரிக்குச் செல்ல உள்ளூர் கோவில் அட்டவணையைப் பாருங்கள்.', 'Check your local temple’s schedule if visiting a coastal or river Theerthavari festival.'),
+  ),
+  aadiAmavasai: obs(
+    b('ஆடி மாத அமாவாசையில் முன்னோரை நினைத்து வழிபடும் நாள்.', 'The new moon in Aadi, when families may remember their ancestors.'),
+    b('ஆடி அமாவாசை காலையில் நீடித்தால், ராகு காலமும் எமகண்டமும் நீக்கிய தர்ப்பண நேரங்கள் காட்டப்படும். காலை நேரம் கிடைக்காவிட்டால், கிடைக்கும் பகல் திதி நேரம் மட்டும் காட்டப்படலாம்.', 'When Aadi Amavasai is active in the morning, Festival times can show Tharpanam slots outside Rahu Kalam and Yamagandam. If no morning slot is available, it may show only the daytime lunar window.'),
+    b('காலை தர்ப்பண நேரம் இருந்தால் அதைப் பாருங்கள். பகல் திதி நேரம் மட்டும் இருந்தால், தர்ப்பண நேரத்தைக் குடும்ப வழக்கப்படி உறுதிப்படுத்துங்கள்.', 'Use a listed morning Tharpanam slot if available. If the app shows only a daytime lunar window, confirm your ritual time with your family or priest.'),
+  ),
+  thaiAmavasai: obs(
+    b('தை மாத அமாவாசையில் முன்னோரை நினைத்து வழிபடும் நாள்.', 'The new moon in Thai, often observed in memory of ancestors.'),
+    b('தை அமாவாசை காலையில் நீடித்தால், ராகு காலமும் எமகண்டமும் நீக்கிய தர்ப்பண நேரங்கள் காட்டப்படும். காலை நேரம் கிடைக்காவிட்டால், கிடைக்கும் பகல் திதி நேரம் மட்டும் காட்டப்படலாம்.', 'When Thai Amavasai is active in the morning, Festival times can show Tharpanam slots outside Rahu Kalam and Yamagandam. If no morning slot is available, it may show only the daytime lunar window.'),
+    b('காலை தர்ப்பண நேரம் இருந்தால் அதைப் பாருங்கள். பகல் திதி நேரம் மட்டும் இருந்தால், தர்ப்பண நேரத்தைக் குடும்ப வழக்கப்படி உறுதிப்படுத்துங்கள்.', 'Use a listed morning Tharpanam slot if available. If the app shows only a daytime lunar window, confirm your ritual time with your family or priest.'),
+  ),
+  mahalayaAmavasai: obs(
+    b('முன்னோரை நினைவுகூரும் மகாளய காலத்தின் இறுதி அமாவாசை.', 'The new moon closing the Mahalaya period of remembrance for ancestors.'),
+    b('அமாவாசை திதியுடன் பொருந்தும்போது காலை தர்ப்பணம், நண்பகல் குதுப், பிற்பகல் அபராஹ்ன சிராத்த நேரங்கள் தனித்தனியாகக் காட்டப்படும்.', 'Festival times lists morning Tharpanam, midday Kutup and afternoon Aparahna Shraddha slots when they overlap the Amavasai lunar day.'),
+    b('உங்கள் ஊருக்குக் காட்டப்படும் தர்ப்பண அல்லது சிராத்த நேரத்தைப் பாருங்கள். பகல் திதி நேரம் மட்டும் இருந்தால், சடங்கு நேரத்தை உறுதிப்படுத்துங்கள்.', 'Use the labeled Tharpanam or Shraddha slot for your city if available. If only a daytime lunar window is shown, confirm your ritual time with your family or priest.'),
+  ),
+  hanumanJayanthi: obs(
+    b('அனுமனின் பிறப்பைக் கொண்டாடும் திருநாள்.', 'A festival celebrating the birth of Hanuman.'),
+    b('அமாவாசையை ஒட்டி வரும் மூல நட்சத்திர நேரத்தைப் பஞ்சாங்கத்தில் பார்த்து ஆஞ்சநேயர் வழிபாட்டைத் திட்டமிடலாம்.', 'Check the Moolam star window around the new moon in Panchangam to plan Hanuman prayers.'),
+    b('காலை நல்ல நேரத்தில் வெற்றிலை அல்லது துளசி மாலை சாற்றி வழிபடத் திட்டமிடலாம்.', 'Plan a morning temple visit or home prayer during Nalla Neram.'),
+  ),
+  pournami: obs(
+    b('முழுநிலவு நாள். சிலர் மாலை நேரத்தில் வழிபடுவார்கள்.', 'Full moon day. Some families mark it with evening prayers.'),
+    b('பௌர்ணமி திதி முடியும் நேரத்தைப் பஞ்சாங்கத்தில் பார்க்கலாம். சூரிய உதயத்திலேயே பௌர்ணமி இருந்தால், தொடக்கத்தை அறிய முந்தைய நாளைப் பாருங்கள்.', 'Panchangam shows when Pournami ends in your city. If Pournami is already active at sunrise, open the previous day to find when it began.'),
+    b('கைப்பேசியில் விரத நாட்களில் பௌர்ணமி நினைவூட்டலை இயக்கினால் அன்றைய காலையில் அறிவிப்பு வரும்.', 'On mobile, enable the Pournami reminder in Viratha Naatkal for a notification on the morning of the observance.'),
+  ),
+  amavasai: obs(
+    b('நிலவு தெரியாத அமாவாசை நாள். முன்னோரை நினைவுகூரும் வழக்கம் உண்டு.', 'New moon day. Many families use it to remember ancestors.'),
+    b('அமாவாசை எப்போது நடைமுறையில் உள்ளது என்பதைப் பஞ்சாங்கத்தில் பாருங்கள். காலையில் அமாவாசை இருந்தால் ராகு, எமகண்டம் இல்லாத நேரத்தில் தர்ப்பணம் செய்யலாம்; பிற்பகலில் தொடங்கினால் குடும்ப வழக்கப்படி நேரத்தை உறுதிப்படுத்துங்கள்.', 'Check Panchangam to see when Amavasai is active. When it runs in the morning, pick a slot outside Rahu Kalam and Yamagandam for Tharpanam; if it begins later in the day, confirm the timing with your family custom.'),
+    b('கைப்பேசியில் விரத நாட்களில் அமாவாசை நினைவூட்டலை இயக்கினால் அன்றைய காலையில் அறிவிப்பு வரும்.', 'On mobile, enable the Amavasai reminder in Viratha Naatkal for a notification on the morning of the observance.'),
+  ),
+  ekadashi: obs(
+    b('ஒவ்வொரு பிறையிலும் பதினொன்றாம் திதி. பெருமாள் வழிபாட்டுடன் தொடர்புடையது.', 'The eleventh lunar day of either half of the month, associated with Vishnu worship.'),
+    b('ஏகாதசி திதி நேரத்தையும் மறுநாள் துவாதசி நேரத்தையும் பஞ்சாங்கத்தில் பார்த்து விரதம் தொடங்கவும் மறுநாள் முடிக்கவும் (பாரணை) திட்டமிடலாம்.', 'Check Ekadashi’s end time and the next day’s Dwadashi window in Panchangam to plan fasting and breaking fast.'),
+    b('முழு உபவாசம் முடியாதவர்கள் எளிய உணவுடன் பெருமாள் நாமம் அல்லது பதிகம் படித்து வழிபடலாம்.', 'If full fasting is difficult, many families keep a light meal and read devotional hymns instead.'),
+  ),
+  pradosham: obs(
+    b('பதின்மூன்றாம் திதியில் மாலை நேரத்தில் சிவனை வழிபடும் வழக்கம்.', 'An evening observance for Shiva around the thirteenth lunar day.'),
+    b('வழிபாட்டு நேரம் உள்ளூர் சூரிய மறைவில் தொடங்கி 2 மணி 24 நிமிடங்கள் நீடிக்கும். அபிஷேக நேரத்தைக் கோவிலில் உறுதிப்படுத்துங்கள்.', 'The worship window starts at local sunset and lasts 2 hours 24 minutes. Confirm the abhishekam time with your temple.'),
+    b('விரத நாட்களில் பிரதோஷ நினைவூட்டலை இயக்கி, மாலை சூரிய மறைவுக்கு முன் விளக்கேற்றி வழிபடலாம்.', 'On mobile, enable the Pradosham reminder in Viratha Naatkal and plan temple or home prayers around sunset.'),
+  ),
+  sankashti: obs(
+    b('தேய்பிறை நான்காம் திதியில் விநாயகரை வழிபடும் நாள். சந்திர உதயம் முக்கியமாகக் கருதப்படுகிறது.', 'A Ganesha observance on the waning fourth lunar day, often associated with moonrise.'),
+    b('காட்டப்படும் நேரம் சூரிய மறைவுக்கு 2 முதல் 4 மணி நேரம் கழித்துள்ள வழிபாட்டு இடைவெளி. விரதத்தை முடிக்க உங்கள் ஊரின் சந்திர உதய நேரத்தைத் தனியாகச் சரிபாருங்கள்.', 'The suggested worship period runs from two to four hours after sunset. Check your city’s actual moonrise separately before breaking your fast.'),
+    b('சந்திர உதயத்திற்குப் பின் விநாயகருக்கு விளக்கேற்றி வழிபட்டு விரதத்தை நிறைவு செய்யலாம்.', 'Light a lamp to Ganesha after moonrise and conclude the day’s observance.'),
+  ),
+  vinayakaChaturthi: obs(
+    b('வளர்பிறை நான்காம் திதியில் விநாயகரை வழிபடும் நாள். இது மாதந்தோறும் வரும்.', 'A monthly Ganesha observance on the fourth lunar day of the waxing Moon.'),
+    b('மாதாந்திர சதுர்த்தி திதி முடியும் நேரத்தைப் பஞ்சாங்கத்தில் பார்க்கலாம். ஆண்டு ஆவணி விழாவில் சதுர்த்தி நண்பகலில் நீடித்தால் மத்யாஹ்ன பூஜை நேரம் காட்டப்படும். இல்லாவிட்டால் கிடைக்கும் பகல் நேரத்தைப் பாருங்கள்.', 'Check Panchangam for when the monthly Chaturthi ends. For the annual Aavani festival, Festival times shows a Madhyahna Pooja slot if Chaturthi overlaps midday. Otherwise, check for a daytime slot.'),
+    b('காலை நல்ல நேரம் அல்லது நண்பகல் சதுர்த்தி நேரத்தில் விநாயகருக்குப் பூஜை செய்து வழிபடலாம்.', 'Plan a Ganesha prayer during morning Nalla Neram or the midday Chaturthi window.'),
+  ),
+  shashti: obs(
+    b('ஆறாம் திதி. முருகனை வழிபடும் வழக்கம் உண்டு.', 'The sixth lunar day, often observed with prayers to Murugan.'),
+    b('சஷ்டி திதி நேரத்தைப் பஞ்சாங்கத்தில் பார்த்து முருகன் விரதம் அல்லது வழிபாட்டைத் திட்டமிடலாம்.', 'Check the Shashti Tithi span in Panchangam to plan Murugan prayers or fasting.'),
+    b('கைப்பேசியில் விரத நாட்களில் சஷ்டி நினைவூட்டலை இயக்கலாம். மாலையில் விளக்கேற்றி வழிபடலாம்.', 'On mobile, enable the Shashti reminder in Viratha Naatkal and plan your evening prayer.'),
+  ),
+  karthigai: obs(
+    b('கார்த்திகை நட்சத்திரம் வரும் நாளில் முருகனை வழிபடும் மாதாந்திர வழக்கம்.', 'A monthly Murugan observance when the Moon passes the Karthigai star.'),
+    b('கார்த்திகை நட்சத்திரம் முடியும் நேரத்தைப் பஞ்சாங்கத்தில் பார்க்கலாம். சூரிய உதயத்திலேயே கார்த்திகை இருந்தால், தொடக்கத்தை அறிய முந்தைய நாளைப் பாருங்கள்.', 'Panchangam shows when Karthigai ends. If the star is already active at sunrise, open the previous day to find when it began.'),
+    b('மாதாந்திர கார்த்திகை நினைவூட்டலை இயக்கி, மாலை விளக்கேற்றி முருகன் பதிகம் படிக்கலாம்.', 'On mobile, enable the recurring Karthigai reminder in Viratha Naatkal and recite a Murugan Padhigam at dusk.'),
+  ),
+  karthigaiDeepam: obs(
+    b('கார்த்திகை மாதத்தில் வீடுகளிலும் கோவில்களிலும் அகல் விளக்கு ஏற்றும் திருவிழா.', 'An annual festival of lamps lit in homes and temples during the month of Karthigai.'),
+    b('உங்கள் ஊர் சூரிய மறைவை ஒட்டி வீட்டில் அகல் விளக்கு ஏற்றும் நேரம் திருவிழா நேரத்தில் காட்டப்படும். திருவண்ணாமலை மகாதீபத்திற்குக் கோவில் அறிவிப்பைப் பாருங்கள்.', 'Festival times shows the home lamp-lighting window after local sunset. Follow temple announcements for Tiruvannamalai Maha Deepam.'),
+    b('சூரியன் மறையும் நேரத்தை முன்கூட்டியே பார்த்து அகல் விளக்குகளைத் தயார் செய்து வைக்கலாம்.', 'Check sunset time ahead of dusk so oil lamps are ready to light right as evening begins.'),
+  ),
+} satisfies Record<Exclude<SpecialId, 'karinaal'>, { meaning: Bilingual; use: Bilingual; example: Bilingual }>;
 
-const observances = Object.fromEntries(Object.entries(festivals).map(([id, meaning]) => {
-  const use = id === 'pradosham'
-    ? b('செயலியில் காட்டுவது சூரிய மறைவுக்குப் பின் 2 மணி 24 நிமிடங்கள். கோவில் நேரம் மாறலாம்.', 'The app shows 2 hours 24 minutes after sunset. A temple’s schedule may differ.')
-    : id === 'sankashti'
-      ? b('இங்கு சந்திர உதய நேரம் தோராயமானது. உங்கள் ஊருக்கான நேரத்தைச் சரிபாருங்கள்.', 'Moonrise here is approximate. Confirm your local time if needed.')
-      : b('உங்கள் ஊருக்கான தேதியைப் பாருங்கள். குடும்ப வழக்கமும் கோவில் நேரமும் மாறலாம்.', 'Use the date for your city. Family customs and temple schedules can vary.');
-  return [id, entry('festivals', SPECIAL_DAYS[id], meaning, use,
-    b('குடும்பத்துடன் திட்டமிட விரத நாட்களில் இந்த நாளைத் தேர்ந்து நாட்காட்டியில் சேர்க்கலாம்.', 'To plan with family, find this date in Viratham days and add it to your calendar.'), id)];
-})) as Record<keyof typeof festivals, Guide>;
+const observances = Object.fromEntries(
+  Object.entries(festivals).map(([id, { meaning, use, example }]) => [
+    id,
+    entry('festivals', SPECIAL_DAYS[id as keyof typeof festivals], meaning, use, example, id),
+  ]),
+) as Record<keyof typeof festivals, Guide>;
 
-export const GUIDES = { ...timing, ...calendar, ...tools, ...matches, ...observances };
+const ritualTerms = {
+  nishitha: entry('festivals', b('நிஷிதா காலம்', 'Nishitha'),
+    b('சூரிய மறைவுக்கும் மறுநாள் உதயத்துக்கும் இடைப்பட்ட இரவின் நடுப்பகுதி.', 'The period around the middle of the night, measured from sunset to the next sunrise.'),
+    b('இது உங்கள் ஊரின் சூரிய மறைவு மற்றும் உதயத்தைப் பொறுத்து மாறும்.', 'Its timing depends on local sunset and sunrise.'),
+    b('சிவராத்திரி நேரங்களில் நிஷிதா பூஜையைப் பார்க்கலாம்.', 'Look for the Nishitha Pooja in the Maha Shivaratri timings.'), 'nishita nisitha nishitha kaala நிஷீதம் நிசிதா'),
+  tharpanam: entry('festivals', b('தர்ப்பணம்', 'Tharpanam'),
+    b('முன்னோரை நினைவுகூர்ந்து நீர் போன்றவற்றைப் படைக்கும் மரபுச் சடங்கு.', 'A traditional offering, often of water, made in remembrance of ancestors.'),
+    b('சடங்கு முறையும் நேரமும் குடும்ப வழக்கப்படி மாறலாம்.', 'The practice and timing can vary by family.'),
+    b('ஆடி அமாவாசையில் காலை தர்ப்பண நேரம் கிடைக்கிறதா என்று பார்க்கலாம்.', 'Check whether Aadi Amavasai has a morning Tharpanam slot.'), 'tarpanam tharpan tarpan தர்ப்பண தர்ப்பனம்'),
+  kutup: entry('festivals', b('குதுப் காலம்', 'Kutup'),
+    b('சில முன்னோர் சடங்குகளுக்குப் பயன்படுத்தும் நண்பகல் நேரப்பகுதி.', 'A traditional period around midday used for some ancestral rites.'),
+    b('மகாளய அமாவாசையுடன் பொருந்தினால் அந்த நேரம் காட்டப்படும்.', 'Look for the Kutup slot when this period overlaps Mahalaya Amavasai.'),
+    b('மகாளய நேரங்களில் குதுப் சிராத்த காலத்தைத் தேடுங்கள்.', 'Look for the Kutup Shraddha window in the Mahalaya timings.'), 'kutupa kutupam குதுப குதுபம்'),
+  aparahna: entry('festivals', b('அபராஹ்னம்', 'Aparahna'),
+    b('சில சடங்குகளில் பயன்படுத்தும் மரபுவழிப் பிற்பகல் நேரம்.', 'A traditional afternoon period used for certain rituals.'),
+    b('இதன் நேரம் உள்ளூர் சூரிய உதயம் மற்றும் மறைவைப் பொறுத்தது.', 'Its clock time depends on local sunrise and sunset.'),
+    b('அமாவாசையுடன் பொருந்தும் அபராஹ்ன சிராத்த நேரத்தை மகாளய நேரங்களில் பார்க்கலாம்.', 'Look for an Aparahna Shraddha slot in the Mahalaya timings.'), 'aparahnam aparahṇa அபரானம்'),
+  vidyarambham: entry('festivals', b('வித்யாரம்பம்', 'Vidyarambham'),
+    b('குழந்தைக்குக் கல்வி கற்கும் தொடக்கத்தைக் குறிக்கும் மரபு.', 'A traditional ceremony marking a child’s introduction to learning.'),
+    b('பல குடும்பங்கள் விஜயதசமியன்று இதைச் செய்வார்கள்.', 'Many families observe it on Vijayadashami.'),
+    b('பெரியவரின் உதவியுடன் குழந்தை முதல் எழுத்தை எழுதலாம்.', 'A child might write a first letter with an elder’s help.'), 'vidyarambam vidhyarambham vijayadasami கல்வித் தொடக்கம் வித்தியாரம்பம்'),
+  madhyahna: entry('festivals', b('மத்யாஹ்னம்', 'Madhyahna'),
+    b('சூரிய உதயத்திலிருந்து மறைவு வரையிலான பகலின் நடு ஐந்தில் ஒரு பகுதி.', 'The middle fifth of the time from sunrise to sunset.'),
+    b('ஆண்டு விநாயகர் சதுர்த்திக்கு இந்த நேரமும் சதுர்த்தி திதியும் சேரும் நேரத்தைச் செயலி பார்க்கிறது.', 'For the annual Vinayagar festival, the app checks where this period overlaps Chaturthi.'),
+    b('பகல் 12 மணி நேரமாக இருந்தால் இந்தப் பகுதி 2 மணி 24 நிமிடங்கள் நீடிக்கும்.', 'On a day with 12 hours of daylight, this period lasts 2 hours 24 minutes.'), 'madhyahnam madhyanha மத்யானம் மத்தியானம்'),
+  shuklaTritiya: entry('festivals', b('வளர்பிறை திருதியை', 'Shukla Tritiya'),
+    b('அமாவாசைக்குப் பின் வரும் மூன்றாம் திதி.', 'The third lunar day after the new moon.'),
+    b('இந்தத் திதி நடைமுறையில் இருக்கும் நேரத்திற்குள் அட்சய திருதியை பூஜை மற்றும் கொள்முதல் நேரங்கள் அமையும்.', 'Akshaya Tritiya Pooja and purchase slots fall within this lunar day.'),
+    b('அட்சய திருதியை நாளில் திதி எப்போது முடிகிறது என்று பஞ்சாங்கத்தில் பாருங்கள்.', 'Check Panchangam to see when Tritiya ends on Akshaya Tritiya.'), 'sukla tritiya trithiya சுக்ல திருதியை வளர்பிறை திரிதியை'),
+  theerthavari: entry('festivals', b('தீர்த்தவாரி', 'Theerthavari'),
+    b('கோவில் விழாவில் புனித நீர்நிலையுடன் தொடர்புடைய நீராட்டு சடங்கு.', 'A temple festival ceremony involving a ritual bath at a sacred body of water.'),
+    b('நீராட்டு நடைபெறும் இடத்தையும் நேரத்தையும் கோவிலில் உறுதிப்படுத்துங்கள்.', 'Check the temple’s announcement for the location and time.'),
+    b('மாசி மகத்தில் சில கோவில்கள் கடற்கரையிலோ ஆற்றங்கரையிலோ தீர்த்தவாரி நடத்தும்.', 'At Maasi Magam, some temples hold Theerthavari by the sea or a river.'), 'tirthavari teerthavari தீர்த்த வாரி'),
+  golu: entry('festivals', b('கொலு', 'Golu'),
+    b('நவராத்திரியில் பொம்மைகளைப் படிகளில் அடுக்கி வைக்கும் வழக்கம்.', 'A Navarathri display of dolls, often arranged on steps.'),
+    b('குடும்பங்கள் வீட்டில் கொலு அமைத்து விருந்தினர்களை அழைக்கலாம்.', 'Families may set up Golu at home and invite visitors.'),
+    b('கொலு அமைக்க நவராத்திரியின் முதல் நாளில் கிடைக்கும் நல்ல நேரத்தைப் பாருங்கள்.', 'Check the opening day of Navarathri for a time to set up your display.'), 'kolu goloo bommai கொலுப்படி கோலு பொம்மை'),
+};
+
+export const GUIDES = { ...timing, ...calendar, ...tools, ...matches, ...observances, ...ritualTerms };
 export type Topic = keyof typeof GUIDES;
 export const relatedTopics: Partial<Record<Topic, Topic[]>> = {
   start: ['good', 'date', 'avoid'],
@@ -293,6 +467,19 @@ export const relatedTopics: Partial<Record<Topic, Topic[]>> = {
   lagna: ['units'],
   date: ['score', 'moon', 'karinaal', 'tara', 'chandra', 'wedding'],
   special: ['pournami', 'amavasai', 'ekadashi', 'pradosham', 'sankashti', 'vinayakaChaturthi', 'shashti', 'karthigai'],
+  tamilNewYear: ['brahma'],
+  deepavali: ['brahma', 'pradosham'],
+  akshayaTritiya: ['shuklaTritiya'],
+  mahaShivaratri: ['nishitha'],
+  krishnaJayanthi: ['nishitha'],
+  amavasai: ['tharpanam'],
+  aadiAmavasai: ['tharpanam'],
+  thaiAmavasai: ['tharpanam'],
+  mahalayaAmavasai: ['tharpanam', 'kutup', 'aparahna'],
+  navarathri: ['golu'],
+  vijayadashami: ['vidyarambham'],
+  vinayakaChaturthi: ['madhyahna'],
+  maasiMagam: ['theerthavari'],
   compatibility: Object.keys(matches) as PoruthamId[],
   wedding: ['tara', 'chandra', 'chandrashtama', 'lagna', 'karinaal'],
 };

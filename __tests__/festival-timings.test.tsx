@@ -7,7 +7,7 @@ import { intersectIntervals } from '../src/core/astro/intervals';
 import { daySummary, tithiIndexAt } from '../src/core/astro/panchang';
 import { DEFAULT_PLACE_ID, placeById } from '../src/core/astro/places';
 import { specialDays } from '../src/core/astro/specialDays';
-import { addDays, formatClock } from '../src/core/astro/time';
+import { addDays, formatClock, localInstant } from '../src/core/astro/time';
 import profileReducer from '../src/core/store/profileSlice';
 import settingsReducer from '../src/core/store/settingsSlice';
 import {
@@ -217,4 +217,55 @@ describe('Festival Auspicious Ritual Timings — Thirukanitha rules', () => {
     expect(screen.getByText('வரவிருக்கும் திருவிழா உகந்த நேரங்கள்')).toBeTruthy();
     expect(screen.getAllByText('பொங்கல் வைக்க பொதுவான நல்ல நேரம்').length).toBeGreaterThanOrEqual(1);
   }, 30_000);
+
+  it('keeps Chennai Navarathri Gowri suggestions within the labeled part of the day', () => {
+    const date = { y: 2027, m: 10, d: 3 };
+    const day = nallaNeramDay(date, CHENNAI);
+    const card = festivalTimingsForDay(day).find(c => c.id === 'navarathri')!;
+    const noon = +localInstant(date, 720, CHENNAI);
+    expect(card.slots).toHaveLength(2);
+    for (const { label, window } of card.slots) {
+      expect(label.en).toMatch(/^Morning /);
+      expect(window.end).toBeLessThanOrEqual(noon);
+      expect(intersectIntervals([window], [day.rahu, day.yama])).toEqual([]);
+    }
+  });
+
+  it('opens a dated Thai Amavasai festival card and labels the daytime-only case', async () => {
+    const date = { y: 2029, m: 2, d: 12 };
+    await render(
+      <Provider store={makeStore()}>
+        <NallaNeramScreen route={{ params: { date, festival: 'thaiAmavasai' } }} />
+      </Provider>,
+    );
+    expect(screen.getAllByText('பகல் அமாவாசை திதி நேரம்').length).toBeGreaterThan(1);
+    expect(screen.queryByText('தர்ப்பணம் செய்ய உகந்த நேரம் (அமாவாசை)')).toBeNull();
+    expect(screen.getByText('வரும் தேதிகள்')).toBeTruthy();
+  });
+
+  it('preserves pre-solar-noon midday slots in western-edge timezones and titles afternoon-only Akshaya Tritiya honestly', () => {
+    const kl = placeById('kualalumpur');
+    const klDay = nallaNeramDay({ y: 2032, m: 1, d: 15 }, kl, 'sun');
+    const pongal = festivalTimingsForDay(klDay).find((c) => c.id === 'pongal')!;
+    expect(pongal).toBeTruthy();
+    expect(pongal.slots).toHaveLength(1);
+    expect(pongal.slots[0].label.en).toBe('Midday General Nalla Neram');
+    expect(intersectIntervals([pongal.slots[0].window], [klDay.rahu, klDay.yama])).toEqual([]);
+
+    const london = placeById('london');
+    const lonDay = nallaNeramDay({ y: 2034, m: 4, d: 20 }, london, 'sun');
+    const akshaya = festivalTimingsForDay(lonDay).find((c) => c.id === 'akshayaTritiya')!;
+    expect(akshaya).toBeTruthy();
+    expect(akshaya.heading.en).toBe('Gold Purchase Timings (in Tritiya)');
+    expect(akshaya.slots.every((s) => s.label.en.toLowerCase().includes('purchase'))).toBe(true);
+  });
+
+  it('labels Sankashti as a suggested worship period on NallaNeramScreen DayTimes as well', async () => {
+    await render(
+      <Provider store={makeStore()}>
+        <NallaNeramScreen route={{ params: { date: { y: 2026, m: 12, d: 26 } } }} />
+      </Provider>,
+    );
+    expect(screen.getByText(/வழிபாட்டுக்கான பரிந்துரை ·/)).toBeTruthy();
+  });
 });

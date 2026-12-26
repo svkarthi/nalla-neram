@@ -5,6 +5,8 @@ import { type ComponentRef, useContext, useRef, useState } from 'react';
 import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { RITUAL_FESTIVAL_IDS } from '../../features/nalla-neram/festivalTimings';
+import type { CivilDate } from '../astro/time';
 import { GUIDES, relatedTopics, type Topic } from '../data/guides';
 import { useLang } from '../hooks/useLang';
 import type { RootStackParamList } from '../navigation/types';
@@ -14,10 +16,10 @@ import { hapticTap } from '../utils/haptics';
 import BottomSheet from './BottomSheet';
 import { AppText, Button } from './ui';
 
-type Props = { topic: Topic; title?: string; color?: string; showTitle?: boolean };
+type Props = { topic: Topic; title?: string; color?: string; showTitle?: boolean; date?: CivilDate };
 
 /** Mount only the open note, even on calendars with many observances. */
-export default function InfoNote({ topic, title, color, showTitle }: Props) {
+export default function InfoNote({ topic, title, color, showTitle, date }: Props) {
   const { t } = useTranslation();
   const { tr } = useLang();
   const { colors, touchMin } = useTheme();
@@ -42,12 +44,12 @@ export default function InfoNote({ topic, title, color, showTitle }: Props) {
         <MaterialCommunityIcons name="information-outline" size={19} color={color ?? colors.muted} />
         {showTitle && <AppText bold size={14} color={colors.primaryDark} style={styles.shrink}>{label}</AppText>}
       </Pressable>
-      {open && <GuideSheet topic={topic} onClose={() => setOpen(false)} />}
+      {open && <GuideSheet topic={topic} date={date} onClose={() => setOpen(false)} />}
     </>
   );
 }
 
-export function GuideSheet({ topic, onClose }: { topic: Topic; onClose: () => void }) {
+export function GuideSheet({ topic, onClose, date }: { topic: Topic; onClose: () => void; date?: CivilDate }) {
   const { t } = useTranslation();
   const { tr } = useLang();
   const { colors, touchMin } = useTheme();
@@ -55,6 +57,7 @@ export function GuideSheet({ topic, onClose }: { topic: Topic; onClose: () => vo
   const [child, setChild] = useState<Topic>();
   const current = child ?? topic;
   const guide = GUIDES[current];
+  const festival = RITUAL_FESTIVAL_IDS.find(id => id === current);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const card = useRef<ComponentRef<typeof View>>(null);
@@ -107,8 +110,15 @@ export function GuideSheet({ topic, onClose }: { topic: Topic; onClose: () => vo
             <AppText selectable size={14}>{tr(guide.example)}</AppText>
           </View>
         </View>
+        {navigation && festival && (
+          <Button variant="outline" title={t('nallaNeram:festival.button')} icon="oil-lamp" onPress={() => {
+            onClose();
+            navigation.navigate('NallaNeram', { date: festival === topic ? date : undefined, festival, requestId: Date.now() });
+          }} />
+        )}
         {!child && relatedTopics[topic]?.map(id => (
-          <Pressable key={id} accessibilityRole="button" disabled={busy} onPress={() => changeTopic(id)}
+          <Pressable key={id} accessibilityRole="button" accessibilityLabel={tr(GUIDES[id].title)}
+            disabled={busy} onPress={() => changeTopic(id)}
             style={[styles.link, { minHeight: touchMin, borderBottomColor: colors.border }]}>
             <AppText size={14} bold color={colors.primaryDark} style={styles.shrink}>{tr(GUIDES[id].title)}</AppText>
             <MaterialCommunityIcons name="chevron-right" size={20} color={colors.muted} />
