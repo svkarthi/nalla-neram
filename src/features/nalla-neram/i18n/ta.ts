@@ -1,6 +1,6 @@
 const ta = {
   title: 'நல்ல நேரம்',
-  detailTitle: 'இன்றைய பஞ்சாங்கம்',
+  detailTitle: 'பஞ்சாங்கம்',
   shareImage: 'படமாகப் பகிர்',
   download: 'படத்தைப் பதிவிறக்கு',
   shareText: 'உரையாகப் பகிர்',

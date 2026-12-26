@@ -11,6 +11,7 @@ import { AppText, Card, SectionHeader } from './ui';
 
 type Props = {
   title: string;
+  accessibilityLabel?: string;
   icon?: React.ComponentProps<typeof MaterialCommunityIcons>['name'];
   iconNode?: ReactNode;
   color?: string;
@@ -35,6 +36,7 @@ type Props = {
  */
 export default function ExpandableSection({
   title,
+  accessibilityLabel,
   icon,
   iconNode,
   color,
@@ -75,6 +77,7 @@ export default function ExpandableSection({
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ expanded: open }}
+          accessibilityLabel={accessibilityLabel}
           onPress={toggle}
           style={({ pressed }) => [styles.flex, pressed && { opacity: 0.8 }]}
         >

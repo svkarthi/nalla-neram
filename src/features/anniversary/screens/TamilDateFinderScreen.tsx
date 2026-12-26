@@ -153,8 +153,8 @@ export default function TamilDateFinderScreen() {
         value={mode}
         onChange={setMode}
         options={[
-          { value: 'star', label: t('tabs.star') },
-          { value: 'thithi', label: t('tabs.thithi') },
+          { value: 'star', label: t('tabs.starShort'), accessibilityLabel: t('tabs.star') },
+          { value: 'thithi', label: t('thithi'), accessibilityLabel: t('tabs.thithi') },
           { value: 'convert', label: t('tabs.convert') },
         ]}
       />

@@ -120,7 +120,8 @@ export function GuideSheet({ topic, onClose }: { topic: Topic; onClose: () => vo
             navigation.navigate('Rulebook', { section: guide.section });
           }} />
         )}
-        <Button variant="outline" title={t(web ? 'terms.download' : 'terms.share')} icon={web ? 'download' : 'share-variant-outline'}
+        <Button variant="outline" title={t(web ? 'common.download' : 'common.share')}
+          accessibilityLabel={t(web ? 'terms.download' : 'terms.share')} icon={web ? 'download' : 'share-variant-outline'}
           disabled={busy} onPress={() => void share()} />
         {failed && <AppText accessibilityRole="alert" color={colors.bad} size={13}>{t('terms.failed')}</AppText>}
       </ScrollView>

@@ -197,7 +197,7 @@ export default function NallaNeramScreen({ route }: Props = {}) {
         <PlacePicker />
         <View style={styles.topActions}>
           <PillButton icon="oil-lamp" label={t('festival.button')} onPress={() => { hapticTap(); setFestivalsOpen(true); }} />
-          <PillButton icon="calendar-search" label={t('date.pickDate')} onPress={openJump} />
+          <PillButton icon="calendar-search" label={t('common.date')} accessibilityLabel={t('date.pickDate')} onPress={openJump} />
           <PillButton
             icon="share-variant-outline"
             label={t('common.share', { ns: 'translation' })}
@@ -211,7 +211,8 @@ export default function NallaNeramScreen({ route }: Props = {}) {
         onPrev={() => setPicked(addDays(date, -1))}
         onNext={() => setPicked(addDays(date, 1))}
         onReset={isToday ? undefined : () => setPicked(null)}
-        resetLabel={t('date.goToday')}
+        resetLabel={t('datetime.today')}
+        resetAccessibilityLabel={t('date.goToday')}
       />
 
       <Card variant="hero" style={styles.heroCenter}>

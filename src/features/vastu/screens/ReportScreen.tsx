@@ -311,7 +311,8 @@ export default function ReportScreen() {
         <EmptyState
           icon="floor-plan"
           message={t('report.noData')}
-          actionLabel={t('report.goToPlan')}
+          actionLabel={t('tabs.plan')}
+          actionAccessibilityLabel={t('report.goToPlan')}
           onAction={() => navigation.navigate('Plan')}
         />
         {propertyModals}

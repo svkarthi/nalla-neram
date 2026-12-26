@@ -92,6 +92,7 @@ export function IconBadge({
 }
 
 type SectionHeaderProps = {
+  accessibilityLabel?: string;
   icon?: IconName;
   iconNode?: ReactNode;
   title: string;
@@ -102,6 +103,7 @@ type SectionHeaderProps = {
 
 /** Crisp section heading with a tinted vector icon badge and optional right action. */
 export function SectionHeader({
+  accessibilityLabel,
   icon,
   iconNode,
   title,
@@ -115,7 +117,7 @@ export function SectionHeader({
       <View style={[styles.sectionIcon, { backgroundColor: bg ?? colors.primaryBg }]}>
         {iconNode ?? (icon ? <MaterialCommunityIcons name={icon} size={17} color={color ?? colors.primaryDark} /> : null)}
       </View>
-      <AppText bold size={16} color={colors.primaryDark} style={styles.flex}>
+      <AppText bold size={16} color={colors.primaryDark} style={styles.flex} accessibilityLabel={accessibilityLabel}>
         {title}
       </AppText>
       {right}
@@ -310,12 +312,13 @@ type EmptyStateProps = {
   icon: IconName;
   message: string;
   actionLabel?: string;
+  actionAccessibilityLabel?: string;
   onAction?: () => void;
   style?: StyleProp<ViewStyle>;
 };
 
 /** Shared empty-state card with optional reset action. */
-export function EmptyState({ icon, message, actionLabel, onAction, style }: EmptyStateProps) {
+export function EmptyState({ icon, message, actionLabel, actionAccessibilityLabel, onAction, style }: EmptyStateProps) {
   const { colors } = useTheme();
   return (
     <Card style={[styles.emptyState, style]}>
@@ -324,7 +327,7 @@ export function EmptyState({ icon, message, actionLabel, onAction, style }: Empt
         {message}
       </AppText>
       {actionLabel && onAction ? (
-        <Button title={actionLabel} variant="outline" onPress={onAction} style={styles.emptyAction} />
+        <Button title={actionLabel} accessibilityLabel={actionAccessibilityLabel} variant="outline" onPress={onAction} style={styles.emptyAction} />
       ) : null}
     </Card>
   );
@@ -392,10 +395,11 @@ type StepperProps = {
   nextDisabled?: boolean;
   onReset?: () => void;
   resetLabel?: string;
+  resetAccessibilityLabel?: string;
 };
 
 /** ‹ label › control for stepping through days or months. */
-export function Stepper({ label, onPrev, onNext, prevDisabled = false, nextDisabled = false, onReset, resetLabel }: StepperProps) {
+export function Stepper({ label, onPrev, onNext, prevDisabled = false, nextDisabled = false, onReset, resetLabel, resetAccessibilityLabel }: StepperProps) {
   const { t } = useTranslation();
   const { colors, shadows, touchMin } = useTheme();
   return (
@@ -427,6 +431,7 @@ export function Stepper({ label, onPrev, onNext, prevDisabled = false, nextDisab
       </Pressable>
       <Pressable
         accessibilityRole={onReset ? 'button' : undefined}
+        accessibilityLabel={onReset && resetAccessibilityLabel ? `${label} · ${resetAccessibilityLabel}` : undefined}
         disabled={!onReset}
         onPress={() => {
           if (onReset) {

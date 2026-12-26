@@ -2,7 +2,7 @@ import type ta from './ta';
 
 const en: typeof ta = {
   title: 'Nalla Neram',
-  detailTitle: "Today's Panchangam",
+  detailTitle: 'Panchangam',
   shareImage: 'Share image',
   download: 'Download image',
   shareText: 'Share text',

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { Alert, Linking, Share } from 'react-native';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
@@ -130,7 +130,7 @@ describe('new feature screens', () => {
       await fireEvent.press(screen.getByText('இரண்டு நேரங்களிலும்'));
       expect(store.getState().settings.vastuReminders).toMatchObject([{ basis: 'sunrise', lead: 'both' }]);
       expect(await screen.findByText('நினைவூட்டல் சேமிக்கப்பட்டது.')).toBeTruthy();
-      await fireEvent.press(screen.getByText(/சேமித்த நினைவூட்டல்கள் \(1\)/));
+      await fireEvent.press(screen.getByLabelText(/சேமித்த நினைவூட்டல்கள் \(1\)/));
       await fireEvent.press(screen.getByRole('button', { name: /^இரண்டு நேரங்களிலும் ·/ }));
       await fireEvent.press(screen.getByText('நினைவூட்டலை நீக்கு'));
       expect(store.getState().settings.vastuReminders).toEqual([]);
@@ -206,15 +206,17 @@ describe('new feature screens', () => {
         <PoruthamScreen />
       </Provider>,
     );
-    expect(screen.queryByText(/10 பொருத்த விவரம்/)).toBeNull();
+    expect(screen.queryByText('விவரம்')).toBeNull();
     await fireEvent.press(screen.getByText('மணமகள்'));
     await fireEvent.press(screen.getByText('ரோகிணி'));
     await fireEvent.press(screen.getByText('மணமகன்'));
     await fireEvent.press(screen.getByText('உத்திராடம்'));
-    expect(screen.getByText('பொருத்தம் பார்க்க')).toBeDisabled();
+    expect(screen.getByLabelText('பொருத்தம் பார்க்க')).toBeDisabled();
     await fireEvent.press(screen.getByText('மகரம்'));
-    await fireEvent.press(screen.getByText('பொருத்தம் பார்க்க'));
+    await fireEvent.press(screen.getByLabelText('பொருத்தம் பார்க்க'));
     expect(screen.getByText(/ரஜ்ஜுப் பொருத்தம்/)).toBeTruthy();
+    expect(within(screen.getByLabelText('ஒப்பீட்டைச் சேமி')).getByText('சேமி')).toBeTruthy();
+    expect(screen.getByText('முகூர்த்தம் தேடு')).toBeTruthy();
     expect(screen.getByText(/\/10/)).toBeTruthy();
 
     const share = jest.spyOn(Share, 'share').mockRejectedValueOnce(new Error('Share is unavailable'));
@@ -240,7 +242,7 @@ describe('new feature screens', () => {
     store.dispatch(setBirthNakshatra(3));
     store.dispatch(setBirthRashi(1));
     await render(<Provider store={store}><PoruthamScreen /></Provider>);
-    expect(screen.getByText('பொருத்தம் பார்க்க')).toBeDisabled();
+    expect(screen.getByLabelText('பொருத்தம் பார்க்க')).toBeDisabled();
     expect(screen.getAllByText('என் சுயவிவரத்தைப் பயன்படுத்து')).toHaveLength(2);
 
     await fireEvent.press(screen.getByLabelText('மணமகள்: என் சுயவிவரத்தைப் பயன்படுத்து'));
@@ -249,19 +251,21 @@ describe('new feature screens', () => {
     await fireEvent.press(screen.getByText('மணமகன்'));
     await fireEvent.press(screen.getByText('உத்திராடம்'));
     await fireEvent.press(screen.getByText('மகரம்'));
-    await fireEvent.press(screen.getByText('பொருத்தம் பார்க்க'));
-    expect(screen.getByText('10 பொருத்த விவரம்')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('பொருத்தம் பார்க்க'));
+    expect(screen.getByText('விவரம்')).toBeTruthy();
 
-    await fireEvent.press(screen.getByLabelText('மணமகள் ↔ மணமகன் மாற்று'));
+    const swap = screen.getByLabelText('மணமகள் ↔ மணமகன் மாற்று');
+    expect(within(swap).getByText('மாற்று')).toBeTruthy();
+    await fireEvent.press(swap);
     expect(screen.getByLabelText('மணமகள்: உத்திராடம் · மகரம்')).toBeTruthy();
     expect(screen.getByLabelText('மணமகன்: ரோகிணி · ரிஷபம்')).toBeTruthy();
-    expect(screen.getByText('10 பொருத்த விவரம்')).toBeTruthy();
+    expect(screen.getByText('விவரம்')).toBeTruthy();
 
     await fireEvent.press(screen.getByLabelText('நீக்கு'));
     expect(screen.getByLabelText('மணமகள்: நட்சத்திரத்தைத் தேர்வு செய்க')).toBeTruthy();
     expect(screen.getByLabelText('மணமகன்: நட்சத்திரத்தைத் தேர்வு செய்க')).toBeTruthy();
-    expect(screen.getByText('பொருத்தம் பார்க்க')).toBeDisabled();
-    expect(screen.queryByText('10 பொருத்த விவரம்')).toBeNull();
+    expect(screen.getByLabelText('பொருத்தம் பார்க்க')).toBeDisabled();
+    expect(screen.queryByText('விவரம்')).toBeNull();
   });
 
   it('explains lookup empty states and labels the direction of matching stars', async () => {
@@ -281,7 +285,7 @@ describe('new feature screens', () => {
   it('sanitizes dates, shows per-field errors, and explains why searching is disabled', async () => {
     await render(<Provider store={makeStore()}><PoruthamScreen /></Provider>);
     await fireEvent.press(screen.getByText('முகூர்த்தம்'));
-    expect(screen.getByText('முகூர்த்தம் தேடு')).toBeDisabled();
+    expect(screen.getByLabelText('முகூர்த்தம் தேடு')).toBeDisabled();
     expect(screen.getByText('இருவரின் நட்சத்திரம், ராசியைத் தேர்வு செய்யவும்.')).toBeTruthy();
 
     await fireEvent.press(screen.getByText('நாள் விவரம்'));
@@ -289,16 +293,16 @@ describe('new feature screens', () => {
     await fireEvent.changeText(date, '31/02/2027abc99');
     expect(screen.getByLabelText('திருமண தேதி')).toHaveDisplayValue('31/02/2027');
     expect(screen.getByText('சரியான தேதியை (DD/MM/YYYY) உள்ளிடவும்.')).toBeTruthy();
-    expect(screen.getByText('முகூர்த்தம் தேடு')).toBeDisabled();
+    expect(screen.getByLabelText('முகூர்த்தம் தேடு')).toBeDisabled();
 
     await fireEvent.changeText(date, '');
     expect(screen.getByText('திருமணத் தேதியை உள்ளிடவும்.')).toBeTruthy();
-    expect(screen.getByText('முகூர்த்தம் தேடு')).toBeDisabled();
+    expect(screen.getByLabelText('முகூர்த்தம் தேடு')).toBeDisabled();
 
     await fireEvent.changeText(date, '15062030');
     expect(screen.getByLabelText('திருமண தேதி')).toHaveDisplayValue('15/06/2030');
     expect(screen.queryByText('சரியான தேதியை (DD/MM/YYYY) உள்ளிடவும்.')).toBeNull();
-    expect(screen.getByText('முகூர்த்தம் தேடு')).toBeEnabled();
+    expect(screen.getByLabelText('முகூர்த்தம் தேடு')).toBeEnabled();
   });
 
   it('shares a Muhurtham window and falls back to a copy sheet when sharing fails', async () => {
@@ -307,7 +311,7 @@ describe('new feature screens', () => {
       await render(<Provider store={makeStore()}><PoruthamScreen route={{
         key: 'porutham', name: 'Porutham', params: { weddingDate: { y: 2027, m: 2, d: 25 }, venueId: 'madurai' },
       }} /></Provider>);
-      await fireEvent.press(screen.getByText('முகூர்த்தம் தேடு'));
+      await fireEvent.press(screen.getByLabelText('முகூர்த்தம் தேடு'));
       const buttons = await screen.findAllByLabelText(/இந்த முகூர்த்த நேரத்தைப் பகிர்/);
       await fireEvent.press(buttons[0]);
       expect(await screen.findByText('முகூர்த்த விவரங்களை நகலெடுக்கவும்')).toBeTruthy();
@@ -322,7 +326,7 @@ describe('new feature screens', () => {
     await fireEvent.press(screen.getByText('முகூர்த்தம்'));
     await fireEvent.press(screen.getByText('விரிவானது'));
     await fireEvent.press(screen.getByText('ஒரு நாள்'));
-    const search = 'முகூர்த்தம் தேடு';
+    const search = 'தேடு';
     expect(screen.getByText(search)).toBeDisabled();
     const timeButton = (role: 'bride' | 'groom') =>
       screen.getByLabelText(i18n.t(role, { ns: 'porutham' }) + ' · பிறந்த நேரம்');
@@ -367,7 +371,7 @@ describe('new feature screens', () => {
     const { rerender } = await render(visit(1, 'madurai'));
     expect(screen.getByDisplayValue('01/02/2027')).toBeTruthy();
     expect(screen.getByText(/திருமண ஊர்.*மதுரை/)).toBeTruthy();
-    await fireEvent.press(screen.getByText('முகூர்த்தம் தேடு'));
+    await fireEvent.press(screen.getByLabelText('முகூர்த்தம் தேடு'));
     expect(await screen.findByText(/1 பிப்ரவரி 2027/)).toBeTruthy();
     expect(screen.queryByText('இருவருக்கும் ஏற்றது')).toBeNull();
 
@@ -404,11 +408,11 @@ describe('new feature screens', () => {
     await fireEvent.press(screen.getByText('பரணி'));
     await fireEvent.press(screen.getByText('நட்சத்திரம்'));
     await fireEvent.press(screen.getAllByText(/\/10$/)[0]);
-    await fireEvent.press(screen.getByText('முகூர்த்தம் தேடு'));
+    await fireEvent.press(screen.getByLabelText('முகூர்த்தம் தேடு'));
     expect(screen.getByText(/பரணி · மேஷம்/)).toBeTruthy();
     expect(screen.getByText(/திருமண ஊர்.*மதுரை/)).toBeTruthy();
     expect(screen.getByDisplayValue('25/02/2027')).toBeTruthy();
-    await fireEvent.press(screen.getByText('முகூர்த்தம் தேடு'));
+    await fireEvent.press(screen.getByLabelText('முகூர்த்தம் தேடு'));
     await fireEvent.press(await screen.findByText(/தவிர்க்கும் நேரங்கள்/));
     expect((await screen.findAllByText('தாராபலம் / சந்திரபலம்')).length).toBeGreaterThan(0);
   });
@@ -467,9 +471,11 @@ describe('new feature screens', () => {
     );
     expect(screen.queryByText(/உங்கள் பிறப்பு விவரம்/)).toBeNull();
     expect(screen.queryByText(/என் சுயவிவரத்தில் சேமி/)).toBeNull();
+    expect(screen.getAllByText('தேர்ந்தெடு')).toHaveLength(2);
+    expect(screen.queryByText('மாற்று')).toBeNull();
 
     await fireEvent.press(screen.getByLabelText('பிறந்த தேதியைத் தேர்வு செய்க'));
-    expect(screen.getAllByText('பிறந்த தேதியைத் தேர்வு செய்க')).toHaveLength(2);
+    expect(screen.getByText('பிறந்த தேதியைத் தேர்வு செய்க')).toBeTruthy();
     expect(screen.getByText('1990s')).toBeTruthy();
   });
 
@@ -495,10 +501,14 @@ describe('new feature screens', () => {
     await fireEvent.press(screen.getByText('சரி'));
 
     expect(screen.getByText('09:37 AM')).toBeTruthy();
+    expect(screen.getByText('தேர்ந்தெடு')).toBeTruthy();
+    expect(screen.getByText('மாற்று')).toBeTruthy();
     expect(screen.queryByText(/உங்கள் பிறப்பு விவரம்/)).toBeNull();
     await fireEvent.press(screen.getByLabelText('பிறந்த தேதியைத் தேர்வு செய்க'));
     await fireEvent.press(screen.getByText('சரி'));
     expect(screen.getByText(/உங்கள் பிறப்பு விவரம்/)).toBeTruthy();
+    expect(screen.queryByText('தேர்ந்தெடு')).toBeNull();
+    expect(screen.getAllByText('மாற்று')).toHaveLength(2);
     expect(screen.getByText(/சேமிக்க…/)).toBeTruthy();
     const naming = screen.getByRole('button', { name: /பெயரின் முதல் எழுத்து/ });
     expect(naming.props.accessibilityState.expanded).toBe(false);

@@ -6,6 +6,7 @@ const en: Translation = {
   title: 'Tamil Date & Star Finder',
   subtitle: 'Find Tamil star birthdays, annual Thithi dates, or convert any date.',
   tabs: {
+    starShort: 'Star',
     star: 'Star Day',
     thithi: 'Thithi Day',
     convert: 'Converter',

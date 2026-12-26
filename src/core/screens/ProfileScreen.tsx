@@ -186,7 +186,7 @@ export default function ProfileScreen() {
       ) : null}
 
       <Card style={styles.gap}>
-        <SectionHeader icon="account-group-outline" title={t('profile.familyTitle')} />
+        <SectionHeader icon="account-group-outline" title={t('profile.manageFamily')} accessibilityLabel={t('profile.familyTitle')} />
         <AppText size={12} color={colors.muted}>
           {t('profile.familyHint')}
         </AppText>
@@ -297,7 +297,8 @@ export default function ProfileScreen() {
         })}
 
         <Button
-          title={t('profile.addMember')}
+          title={t('common.add')}
+          accessibilityLabel={t('profile.addMember')}
           icon="account-plus-outline"
           variant={draft?.mode === 'add' ? 'outline' : 'primary'}
           onPress={openAddDraft}

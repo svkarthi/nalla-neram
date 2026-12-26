@@ -500,7 +500,7 @@ function Search({ query, hint, initialDay, onShare, onJumpDate }: {
   }, [request]);
   if (request) return <Button variant="outline" title={tr(l.cancel) + ' · ' + progress + '/' + request.count} onPress={() => setRequest(null)} />;
   if (!days.length || !query) return <>
-    <Button disabled={!query} title={tr(l.search)} onPress={() => { setError(false); setProgress(0); setRequest(query); }} />
+    <Button disabled={!query} title={tr(l.searchButton)} accessibilityLabel={tr(l.search)} onPress={() => { setError(false); setProgress(0); setRequest(query); }} />
     {!query && hint && <AppText size={12} color={colors.muted} center>{hint}</AppText>}
     {error && <AppText color={colors.bad}>{tr(l.failed)}</AppText>}
   </>;
@@ -510,7 +510,14 @@ function Search({ query, hint, initialDay, onShare, onJumpDate }: {
     {query.couple && !hasClearMoonPosition(query.couple) &&
       <AppText size={13} color={colors.muted}>{tr(l.persistent)}</AppText>}
     {days.length > 1 && <Segmented value={filter} onChange={value => { setLimit(10); setFilter(value); }}
-      options={(['good', 'caution', 'all'] as const).map(value => ({ value, label: tr(l[value]) + ' (' + select(value).length + ')' }))} />}
+      options={(['good', 'caution', 'all'] as const).map(value => {
+        const count = ' (' + select(value).length + ')';
+        return {
+          value,
+          label: tr(l[value]) + count,
+          accessibilityLabel: value === 'all' ? tr(l.allDates) + count : undefined,
+        };
+      })} />}
     {!list.length && <AppText>{tr(l.empty)}</AppText>}
     {list.slice(0, limit).map(day => (
       <DayResult
@@ -529,7 +536,7 @@ function Search({ query, hint, initialDay, onShare, onJumpDate }: {
         onOpenCaution={earliestCaution ? () => openCandidate(earliestCaution) : undefined}
       />
     ))}
-    {limit < list.length && <Button title={tr(l.more)} variant="outline" onPress={() => setLimit(limit + 10)} />}
+    {limit < list.length && <Button title={tr(l.more)} accessibilityLabel={tr(l.moreDates)} variant="outline" onPress={() => setLimit(limit + 10)} />}
   </>;
 }
 

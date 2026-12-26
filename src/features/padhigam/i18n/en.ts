@@ -5,7 +5,7 @@ type Translation = typeof ta;
 const en: Translation = {
   title: 'Tamil Vedhath Thirattu',
   todayBanner: {
-    readNow: 'Recite now ›',
+    readNow: 'Read ›',
     nallaNeramTitle: 'Today’s Padhigam',
   },
   search: {
@@ -16,9 +16,10 @@ const en: Translation = {
     all: 'All',
     favorites: 'Bookmarks',
     byRelief: 'By Relief / Blessing',
-    byTradition: 'By Deity',
+    byTradition: 'Deity',
     allTraditions: 'All Deities',
     bySaint: 'By Saint (Naalvar)',
+    everyone: 'All',
     allSaints: 'All Saints',
     button: 'Filters',
     done: 'Done',

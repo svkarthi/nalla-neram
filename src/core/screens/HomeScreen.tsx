@@ -161,11 +161,12 @@ export default function HomeScreen() {
             <Pressable
               accessibilityRole="button"
               hitSlop={5}
+              accessibilityLabel={t('home.viewDay')}
               style={[styles.ctaPill, { backgroundColor: colors.heroSurface }]}
               onPress={() => navigation.navigate('NallaNeram')}
             >
               <AppText size={12} bold color={colors.heroAccent}>
-                {t('home.viewDay')}
+                {t('home.details')}
               </AppText>
             </Pressable>
           </View>
@@ -313,7 +314,8 @@ export default function HomeScreen() {
         />
         <PillButton
           icon="view-grid-outline"
-          label={t('home.allTools')}
+          label={t('search.tools')}
+          accessibilityLabel={t('home.allTools')}
           onPress={() => navigation.navigate('AllTools')}
         />
       </View>

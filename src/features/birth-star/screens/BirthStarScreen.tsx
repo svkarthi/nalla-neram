@@ -142,11 +142,13 @@ export default function BirthStarScreen() {
               {t('birthDate')}
             </AppText>
             <AppText bold size={18} color={colors.primaryDark}>
-              {hasDate ? `${clampedDay} ${tr(GREGORIAN_MONTHS[month - 1])} ${year}` : t('pickDate')}
+              {hasDate ? `${clampedDay} ${tr(GREGORIAN_MONTHS[month - 1])} ${year}` : t('select')}
             </AppText>
-            <AppText size={11} color={colors.primary}>
-              {t('tapToChange')}
-            </AppText>
+            {hasDate && (
+              <AppText size={11} color={colors.primary}>
+                {t('tapToChange')}
+              </AppText>
+            )}
           </View>
           <MaterialCommunityIcons name="chevron-right" size={24} color={colors.primary} />
         </Card>
@@ -155,6 +157,7 @@ export default function BirthStarScreen() {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('birthTime')}
+        accessibilityHint={t('pickTime')}
         onPress={openTimeSheet}
         style={({ pressed }) => pressed && styles.pressed}
       >
@@ -165,11 +168,13 @@ export default function BirthStarScreen() {
               {t('birthTime')}
             </AppText>
             <AppText bold size={18} color={colors.primaryDark}>
-              {hasTime ? formatBirthTime(birthTime) : t('pickTime')}
+              {hasTime ? formatBirthTime(birthTime) : t('select')}
             </AppText>
-            <AppText size={11} color={colors.primary}>
-              {t('tapToChange')}
-            </AppText>
+            {hasTime && (
+              <AppText size={11} color={colors.primary}>
+                {t('tapToChange')}
+              </AppText>
+            )}
           </View>
           <MaterialCommunityIcons name="chevron-right" size={24} color={colors.primary} />
         </Card>

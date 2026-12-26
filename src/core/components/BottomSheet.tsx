@@ -13,6 +13,7 @@ import { AppText, useBottomInset } from './ui';
 type Props = {
   visible: boolean;
   title?: string;
+  titleAccessibilityLabel?: string;
   onClose: () => void;
   maxHeight?: `${number}%`;
   /** For static content only. Lists and custom scroll views manage their own scrolling. */
@@ -24,7 +25,7 @@ type Props = {
  * Animated bottom sheet with swipe-down gesture dismissal on the handle/header,
  * Escape-key dismissal on web, theme awareness, and automatic bottom safe-area padding.
  */
-export default function BottomSheet({ visible, title, onClose, maxHeight = '75%', scrollable = false, children }: Props) {
+export default function BottomSheet({ visible, title, titleAccessibilityLabel, onClose, maxHeight = '75%', scrollable = false, children }: Props) {
   const { colors } = useTheme();
   const { top, left, right } = useAndroidInsets();
   const { height } = useWindowDimensions();
@@ -85,7 +86,7 @@ export default function BottomSheet({ visible, title, onClose, maxHeight = '75%'
             <View style={styles.dragArea}>
               <View style={[styles.handle, { backgroundColor: colors.border }]} />
               {title ? (
-                <AppText bold size={17} color={colors.primaryDark}>
+                <AppText bold size={17} color={colors.primaryDark} accessibilityLabel={titleAccessibilityLabel}>
                   {title}
                 </AppText>
               ) : null}

@@ -125,7 +125,12 @@ export default function RoomDetailScreen({ route, navigation: stack }: Props) {
       </Card>
 
       {voice ? (
-        <Button title={speaking ? t('guide.stop') : t('guide.readAloud')} variant="outline" onPress={read} />
+        <Button
+          title={speaking ? t('guide.stop') : t('guide.listen')}
+          accessibilityLabel={speaking ? t('guide.stop') : t('guide.readAloud')}
+          variant="outline"
+          onPress={read}
+        />
       ) : null}
     </ScrollView>
   );

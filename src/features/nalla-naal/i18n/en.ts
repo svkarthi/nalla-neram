@@ -10,6 +10,7 @@ const en: typeof ta = {
   noMore: 'No more matching dates this month.',
   nextMonth: 'Next month',
   booked: 'Reminder on',
+  occasion: 'Occasion',
   purpose: 'What is the day for?',
   filterAll: 'All',
   filterGood: 'Good',
@@ -69,6 +70,7 @@ const en: typeof ta = {
     cleared: 'Reminders turned off.',
     denied: 'Notification permission is required for reminders.',
   },
+  symbols: 'Symbols',
   calendarLegend: 'Calendar symbols',
   note: 'A guide based on common traditional rules only; traditions and regional customs differ. For important events such as marriage or house-warming, confirm with an experienced astrologer or priest.',
 };

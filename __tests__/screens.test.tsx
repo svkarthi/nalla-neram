@@ -1,5 +1,5 @@
 import { NavigationContainer } from '@react-navigation/native';
-import { render, screen, fireEvent } from '@testing-library/react-native';
+import { render, screen, fireEvent, within } from '@testing-library/react-native';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 
@@ -58,6 +58,24 @@ describe('feature screens render', () => {
     expect(screen.getAllByText(/Gowri Nalla Neram/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Muhurtha Neram/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Rahu Kalam/).length).toBeGreaterThan(0);
+  });
+
+  it.each([
+    ['en', 'Date', 'Pick date', 'Today', 'Go to today'],
+    ['ta', 'தேதி', 'தேதி தேர்வு', 'இன்று', 'இன்றைக்குச் செல்'],
+  ] as const)('keeps short date buttons descriptive for screen readers in %s', async (lang, date, pick, today, reset) => {
+    const store = makeStore();
+    store.dispatch(setLanguage(lang));
+    await i18n.changeLanguage(lang);
+    await render(<Provider store={store}><NallaNeramScreen /></Provider>);
+    expect(within(screen.getByLabelText(pick)).getByText(date)).toBeTruthy();
+    const resetName = new RegExp(reset + '$');
+    expect(screen.queryByLabelText(resetName)).toBeNull();
+    await fireEvent.press(screen.getByLabelText(i18n.t('common.next')));
+    const button = screen.getByLabelText(resetName);
+    expect(within(button).getByText(today)).toBeTruthy();
+    await fireEvent.press(button);
+    expect(screen.queryByLabelText(resetName)).toBeNull();
   });
 
   it("lists days for the month in Nalla Naal and expands one", async () => {
@@ -128,7 +146,10 @@ describe('feature screens render', () => {
         </NavigationContainer>
       </Provider>,
     );
-    expect(screen.getByText(/முழு விவரம் பார்க்க/)).toBeTruthy();
+    expect(screen.getByText('விவரம் ›')).toBeTruthy();
+    expect(screen.getByLabelText('முழு விவரம் பார்க்க')).toBeTruthy();
+    expect(screen.getByText('கருவிகள்')).toBeTruthy();
+    expect(screen.getByLabelText('அனைத்துக் கருவிகள்')).toBeTruthy();
     expect(screen.getAllByText(/நல்ல நேரம்/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/ராகு காலம்/).length).toBeGreaterThan(0);
   });

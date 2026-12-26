@@ -42,7 +42,8 @@ export default function CalendarEventSheet({ visible, event, timeSummary, dateSu
     <BottomSheet
         scrollable
       visible={visible}
-      title={t('common.calendarTitle')}
+      title={t('common.preview')}
+      titleAccessibilityLabel={t('common.calendarTitle')}
       onClose={() => {
         setStatus(null);
         onClose();
@@ -110,7 +111,8 @@ export default function CalendarEventSheet({ visible, event, timeSummary, dateSu
         </View>
         <View style={styles.flex}>
           <Button
-            title={Platform.OS === 'web' ? t('common.calendarExportIcs') : t('common.addToCalendar')}
+            title={Platform.OS === 'web' ? t('common.download') : t('common.addToCalendar')}
+            accessibilityLabel={Platform.OS === 'web' ? t('common.calendarExportIcs') : undefined}
             icon="calendar-plus"
             disabled={busy}
             onPress={() => void handleExport()}

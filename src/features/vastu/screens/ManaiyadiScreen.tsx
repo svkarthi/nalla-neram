@@ -423,7 +423,8 @@ export default function ManaiyadiScreen({
             </AppText>
           ) : null}
           <ExpandableSection
-            title={t('traditional.guidelinesTitle')}
+            title={t('traditional.guidelines')}
+            accessibilityLabel={t('traditional.guidelinesTitle')}
             icon="book-open-variant"
             defaultOpen={false}
             color={colors.primaryDark}
@@ -475,8 +476,8 @@ export default function ManaiyadiScreen({
                     <AppText size={12} color={colors.muted}>
                       {tr(y.use)}
                     </AppText>
-                    <AppText size={11} bold color={colors.primary}>
-                      {t('traditional.tapToCheck')}
+                    <AppText size={11} bold color={colors.primary} accessibilityLabel={t('traditional.tapToCheck')}>
+                      {t('traditional.checkSize')}
                     </AppText>
                   </Card>
                 </Pressable>

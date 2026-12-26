@@ -86,7 +86,7 @@ export default function PlotGuideScreen() {
         value={tab}
         onChange={setTab}
         options={[
-          { value: 'shapes', label: t('plot.shapesTab') },
+          { value: 'shapes', label: t('plot.shape'), accessibilityLabel: t('plot.shapesTab') },
           { value: 'veedhi', label: t('plot.veedhiTab') },
         ]}
       />

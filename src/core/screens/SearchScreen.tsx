@@ -142,20 +142,47 @@ export default function SearchScreen() {
         ) : null}
       </View>
 
-      {terms.length > 0 && (
+      {!q ? (
+        <Card>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              hapticTap();
+              navigation.navigate('Glossary', { query: '' });
+            }}
+            style={({ pressed }) => [styles.glossaryRow, pressed && { opacity: 0.7 }]}
+          >
+            <IconBadge icon="book-alphabet" size={36} />
+            <AppText bold size={14} style={styles.flex} color={colors.primaryDark}>
+              {t('terms.title')}
+            </AppText>
+            <MaterialCommunityIcons name="chevron-right" size={18} color={colors.muted} />
+          </Pressable>
+        </Card>
+      ) : terms.length > 0 ? (
         <Card style={styles.gap}>
           <SectionHeader icon="book-alphabet" title={t('terms.title')} />
-          {terms.slice(0, 4).map(id => <TermRow key={id} topic={id} onSelect={setTopic} />)}
+          {terms.slice(0, 4).map((id) => (
+            <TermRow key={id} topic={id} onSelect={setTopic} />
+          ))}
+          {terms.length > 4 ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                hapticTap();
+                navigation.navigate('Glossary', { query: q });
+              }}
+              style={({ pressed }) => [styles.glossaryRow, pressed && { opacity: 0.7 }]}
+            >
+              <IconBadge icon="book-alphabet" size={36} />
+              <AppText bold size={14} style={styles.flex} color={colors.primaryDark}>
+                {t('terms.title')} ({terms.length})
+              </AppText>
+              <MaterialCommunityIcons name="chevron-right" size={18} color={colors.muted} />
+            </Pressable>
+          ) : null}
         </Card>
-      )}
-      {(!q || terms.length > 4) && (
-        <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Glossary', { query: q })}
-          style={[styles.hitRow, { borderTopColor: colors.border }]}>
-          <IconBadge icon="book-alphabet" size={36} />
-          <AppText bold size={14} style={styles.flex} color={colors.primaryDark}>{t('terms.title')}{q ? ' (' + terms.length + ')' : ''}</AppText>
-          <MaterialCommunityIcons name="chevron-right" size={18} color={colors.muted} />
-        </Pressable>
-      )}
+      ) : null}
       {topic && <GuideSheet topic={topic} onClose={() => setTopic(undefined)} />}
       {noResults ? (
         <Card>
@@ -324,6 +351,13 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderTopWidth: 1,
     minHeight: 48,
+  },
+  glossaryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 4,
+    minHeight: 44,
   },
   flex: { flex: 1 },
 });

@@ -272,7 +272,8 @@ export default function PadhigamLibraryScreen() {
         </AppText>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
           <PillButton
-            label={t('filter.allTraditions')}
+            label={t('filter.all')}
+            accessibilityLabel={t('filter.allTraditions')}
             icon="view-grid-outline"
             active={deity === 'all'}
             onPress={() => selectDeity('all')}
@@ -297,7 +298,8 @@ export default function PadhigamLibraryScreen() {
           </AppText>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
             <PillButton
-              label={t('filter.allSaints')}
+              label={t('filter.everyone')}
+              accessibilityLabel={t('filter.allSaints')}
               active={saint === 'all'}
               compact
               onPress={() => {

@@ -178,7 +178,7 @@ export default function RootNavigator() {
         <Stack.Screen name="Rulebook" component={RulebookScreen} options={{ headerShown: false }} />
         <Stack.Screen name="Glossary" component={GlossaryScreen} options={{ title: t('terms.title') }} />
         <Stack.Screen name="Search" component={SearchScreen} options={{ title: t('search.title'), animation: 'fade_from_bottom' }} />
-        <Stack.Screen name="AllTools" component={AllToolsScreen} options={{ title: t('allTools.title') }} />
+        <Stack.Screen name="AllTools" component={AllToolsScreen} options={{ title: t('search.tools') }} />
         <Stack.Screen name="Vastu" component={VastuNavigator} options={{ headerShown: false }} />
         <Stack.Screen
           name="NallaNeram"

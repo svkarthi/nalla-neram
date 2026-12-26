@@ -168,7 +168,7 @@ export default function HomeChecklistScreen({ route }: Props = {}) {
             {statusText}
           </AppText>
           <View style={styles.summaryActions}>
-            <PillButton icon="share-variant-outline" label={t('checklist.share')} onPress={() => void shareSummary()} />
+            <PillButton icon="share-variant-outline" label={t('common.share')} accessibilityLabel={t('checklist.share')} onPress={() => void shareSummary()} />
             {reviewedCount > 0 ? (
               <PillButton icon="refresh" label={t('checklist.reset')} onPress={resetChecks} />
             ) : null}

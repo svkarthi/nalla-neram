@@ -1,7 +1,7 @@
 const ta = {
   title: 'தமிழ் வேதத் திரட்டு',
   todayBanner: {
-    readNow: 'பாராயணம் செய் ›',
+    readNow: 'படி ›',
     nallaNeramTitle: 'இன்றைய பதிகம்',
   },
   search: {
@@ -12,10 +12,11 @@ const ta = {
     all: 'அனைத்தும்',
     favorites: 'பிடித்தவை',
     byRelief: 'பலன் / தேவை வாரியாக',
-    byTradition: 'தெய்வம் வாரியாக',
+    byTradition: 'தெய்வம்',
     allTraditions: 'அனைத்து தெய்வங்கள்',
     bySaint: 'அருளியவர் (நால்வர்)',
-    allSaints: 'அனைவர்',
+    everyone: 'அனைவர்',
+    allSaints: 'அனைத்து அருளியவர்களும்',
     button: 'வடிகட்டி',
     done: 'முடிந்தது',
   },

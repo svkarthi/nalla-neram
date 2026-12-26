@@ -157,7 +157,8 @@ export function VastuDaysScreen() {
     <AppText size={13} color={colors.muted}>{t(basis === 'sunrise' ? 'traditional.timingSource' : 'traditional.fixedSource')}</AppText>
     {notice ? <AppText size={13} color={colors.good} accessibilityLiveRegion="polite">{notice}</AppText> : null}
     {Platform.OS === 'web' ? <AppText size={13}>{t('settings.webAlerts', { ns: 'translation' })}</AppText>
-      : saved.length > 0 && <Button variant="outline" title={t('traditional.saved') + ' (' + saved.length + ')'}
+      : saved.length > 0 && <Button variant="outline" title={t('traditional.reminders') + ' (' + saved.length + ')'}
+        accessibilityLabel={t('traditional.saved') + ' (' + saved.length + ')'}
         onPress={() => { setNotice(null); setListing(true); }} />}
     {shown.map((day) => {
       const { date, tamil, pooja, waking, end } = day;
@@ -241,7 +242,8 @@ export function VastuDaysScreen() {
       timeSummary={calendarDraft?.timeSummary ?? ''}
       onClose={() => setCalendarDraft(null)}
     />
-    <BottomSheet visible={!!selected || listing} title={t(selected ? 'traditional.remind' : 'traditional.saved')}
+    <BottomSheet visible={!!selected || listing} title={t(selected ? 'traditional.remind' : 'traditional.reminders')}
+      titleAccessibilityLabel={listing && !selected ? t('traditional.saved') : undefined}
       onClose={() => { if (!busy) close(); }}>
       <ScrollView contentContainerStyle={styles.stack}>
         {selected ? <>

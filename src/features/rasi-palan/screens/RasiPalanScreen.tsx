@@ -116,7 +116,8 @@ export default function RasiPalanScreen() {
         onPrev={() => setPicked(addDays(date, -1))}
         onNext={() => setPicked(addDays(date, 1))}
         onReset={isToday ? undefined : () => setPicked(null)}
-        resetLabel={t('goToday')}
+        resetLabel={tc('datetime.today')}
+        resetAccessibilityLabel={t('goToday')}
       />
 
       <Card variant="hero" style={styles.heroCard}>

@@ -620,7 +620,7 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
       {!viratham && !holidayMode && !weddingView && (
         <FamilySwitcher onManage={() => navigation?.navigate('Profile')} />
       )}
-      <BottomSheet visible={purposeOpen} title={t('purpose')} onClose={() => setPurposeOpen(false)}>
+      <BottomSheet visible={purposeOpen} title={t('occasion')} titleAccessibilityLabel={t('purpose')} onClose={() => setPurposeOpen(false)}>
           <ScrollView showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
             {PURPOSES.map((p) => {
               const active = p.id === (weddingView ? 'marriage' : purposeId);
@@ -834,7 +834,8 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
               })}
             </View>
             <ExpandableSection
-              title={t('calendarLegend')}
+              title={t('symbols')}
+              accessibilityLabel={t('calendarLegend')}
               icon="shape-outline"
               defaultOpen={false}
               color={colors.muted}
@@ -933,7 +934,8 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
             ) : null}
             <View style={styles.flex}>
               <Button
-                title={t('reminders.save')}
+                title={t('common.save')}
+                accessibilityLabel={t('reminders.save')}
                 icon="bell-check-outline"
                 disabled={savingReminders}
                 onPress={() => void saveReminders(draftReminders)}

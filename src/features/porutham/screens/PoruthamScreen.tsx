@@ -336,7 +336,7 @@ export default function PoruthamScreen({ route }: { route?: RouteProp<RootStackP
       style={({ pressed }) => [styles.swapRow, { borderColor: colors.border, backgroundColor: colors.card }, pressed && { opacity: 0.7 }]}
     >
       <MaterialCommunityIcons name="swap-vertical" size={18} color={colors.primary} />
-      <AppText size={12} bold color={colors.primary}>{t('swap')}</AppText>
+      <AppText size={12} bold color={colors.primary}>{t('swapShort')}</AppText>
     </Pressable>
     {groomPicker}
   </>;
@@ -389,7 +389,7 @@ export default function PoruthamScreen({ route }: { route?: RouteProp<RootStackP
       {pickers}
       {clearAction}
       {!result ? (
-        <Button title={t('check')} disabled={missingInput} onPress={() => setChecked(true)} />
+        <Button title={tc('common.check')} accessibilityLabel={t('check')} disabled={missingInput} onPress={() => setChecked(true)} />
       ) : (
         <>
           <Card style={[styles.center, { borderColor: verdictColor, borderWidth: 1.5, backgroundColor: verdictColor + '0D' }]}>
@@ -407,7 +407,8 @@ export default function PoruthamScreen({ route }: { route?: RouteProp<RootStackP
             </AppText>
             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
               <Button
-                title={t('saveComparison')}
+                title={tc('common.save')}
+                accessibilityLabel={t('saveComparison')}
                 icon="content-save-outline"
                 variant="outline"
                 onPress={() => {

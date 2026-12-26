@@ -91,7 +91,7 @@ export default function CompassScreen() {
             <Button title={t('tabs.guide')} icon="book-open-outline" variant="outline" onPress={() => navigation.navigate('Guide')} style={styles.flex} />
             <Button title={t('tabs.plan')} icon="floor-plan" variant="outline" onPress={() => navigation.navigate('Plan')} style={styles.flex} />
           </View>
-          <Button title={t('compass.retry')} icon="refresh" variant="outline" onPress={retry} />
+          <Button title={t('compass.retryShort')} accessibilityLabel={t('compass.retry')} icon="refresh" variant="outline" onPress={retry} />
         </Card>
       ) : (
         <>
@@ -131,9 +131,10 @@ export default function CompassScreen() {
                 {t('compass.calibrate')}
               </AppText>
               <View style={styles.row}>
-                <Button title={t('compass.retry')} icon="refresh" variant="outline" onPress={retry} style={styles.flex} />
+                <Button title={t('compass.retryShort')} accessibilityLabel={t('compass.retry')} icon="refresh" variant="outline" onPress={retry} style={styles.flex} />
                 <Button
-                  title={t('compass.openSettings')}
+                  title={t('settings.title')}
+                  accessibilityLabel={t('compass.openSettings')}
                   icon="cog-outline"
                   variant="outline"
                   onPress={() => { void Linking.openSettings().catch(() => {}); }}
@@ -211,7 +212,8 @@ export default function CompassScreen() {
 
       {history.length > 0 ? (
         <ExpandableSection
-          title={t('compass.history')}
+          title={t('compass.historyShort')}
+          accessibilityLabel={t('compass.history')}
           icon="history"
           color={colors.muted}
           bg={colors.surface}

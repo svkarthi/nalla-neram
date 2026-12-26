@@ -118,7 +118,7 @@ describe('Tamil Date & Star/Thithi Anniversary Finder', () => {
     await render(<Provider store={store}><TamilDateFinderScreen /></Provider>);
     await fireEvent.press(screen.getByText('ஆடி'));
     expect(screen.queryByText(/எடுத்துக்காட்டுத் தேர்வுகள்/)).toBeNull();
-    await fireEvent.press(screen.getByText('திதி நாள்'));
+    await fireEvent.press(screen.getByLabelText('திதி நாள்'));
     expect(screen.getByText(/எடுத்துக்காட்டுத் தேர்வுகள்.*ஏகாதசி/)).toBeTruthy();
     await fireEvent.press(screen.getByText('சப்தமி'));
     expect(screen.queryByText(/எடுத்துக்காட்டுத் தேர்வுகள்/)).toBeNull();
@@ -131,11 +131,11 @@ describe('Tamil Date & Star/Thithi Anniversary Finder', () => {
         <TamilDateFinderScreen />
       </Provider>,
     );
-    expect(screen.getByText('நட்சத்திர நாள்')).toBeTruthy();
-    expect(screen.getByText('திதி நாள்')).toBeTruthy();
+    expect(screen.getByLabelText('நட்சத்திர நாள்')).toHaveTextContent('நட்சத்திரம்');
+    expect(screen.getByLabelText('திதி நாள்')).toHaveTextContent('திதி');
     expect(screen.getByText('தேதி மாற்றி')).toBeTruthy();
 
-    await fireEvent.press(screen.getByText('திதி நாள்'));
+    await fireEvent.press(screen.getByLabelText('திதி நாள்'));
     expect(screen.getByText('வளர்பிறை')).toBeTruthy();
     expect(screen.getByText('தேய்பிறை')).toBeTruthy();
 
