@@ -197,49 +197,49 @@ export default function RasiPalanScreen() {
                   color={colors.muted}
                 />
               </View>
+            </Pressable>
 
-              {isOpen ? (
-                <Animated.View entering={FadeInDown.duration(200)} style={styles.expandedBody}>
-                  <AppText size={14} color={colors.text}>
-                    {tr(entry.summary)}
+            {isOpen ? (
+              <Animated.View entering={FadeInDown.duration(200)} style={styles.expandedBody}>
+                <AppText size={14} color={colors.text}>
+                  {tr(entry.summary)}
+                </AppText>
+
+                <View style={[styles.adviceBox, { backgroundColor: colors.surface }]}>
+                  <MaterialCommunityIcons name="lightbulb-outline" size={15} color={colors.primary} />
+                  <AppText size={12} color={colors.primaryDark} style={styles.flex}>
+                    {tr(entry.advice)}
                   </AppText>
+                </View>
 
-                  <View style={[styles.adviceBox, { backgroundColor: colors.surface }]}>
-                    <MaterialCommunityIcons name="lightbulb-outline" size={15} color={colors.primary} />
-                    <AppText size={12} color={colors.primaryDark} style={styles.flex}>
-                      {tr(entry.advice)}
+                <View style={styles.luckyRow}>
+                  <View style={[styles.luckyPill, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                    <AppText size={11} color={colors.muted}>
+                      {t('luckyColor')}:{' '}
+                      <AppText size={11} bold color={colors.primaryDark}>
+                        {tr(entry.luckyColor)}
+                      </AppText>
                     </AppText>
                   </View>
-
-                  <View style={styles.luckyRow}>
-                    <View style={[styles.luckyPill, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                      <AppText size={11} color={colors.muted}>
-                        {t('luckyColor')}:{' '}
-                        <AppText size={11} bold color={colors.primaryDark}>
-                          {tr(entry.luckyColor)}
-                        </AppText>
+                  <View style={[styles.luckyPill, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                    <AppText size={11} color={colors.muted}>
+                      {t('luckyNumber')}:{' '}
+                      <AppText size={11} bold color={colors.primaryDark}>
+                        {entry.luckyNumber}
                       </AppText>
-                    </View>
-                    <View style={[styles.luckyPill, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                      <AppText size={11} color={colors.muted}>
-                        {t('luckyNumber')}:{' '}
-                        <AppText size={11} bold color={colors.primaryDark}>
-                          {entry.luckyNumber}
-                        </AppText>
-                      </AppText>
-                    </View>
-                    <View style={[styles.luckyPill, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                      <AppText size={11} color={colors.muted}>
-                        {t('luckyDirection')}:{' '}
-                        <AppText size={11} bold color={colors.primaryDark}>
-                          {tr(entry.luckyDirection)}
-                        </AppText>
-                      </AppText>
-                    </View>
+                    </AppText>
                   </View>
-                </Animated.View>
-              ) : null}
-            </Pressable>
+                  <View style={[styles.luckyPill, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                    <AppText size={11} color={colors.muted}>
+                      {t('luckyDirection')}:{' '}
+                      <AppText size={11} bold color={colors.primaryDark}>
+                        {tr(entry.luckyDirection)}
+                      </AppText>
+                    </AppText>
+                  </View>
+                </View>
+              </Animated.View>
+            ) : null}
 
             {isOpen ? (
               <View style={[styles.footerRow, { borderTopColor: colors.border }]}>

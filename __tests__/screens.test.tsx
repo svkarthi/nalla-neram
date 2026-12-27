@@ -93,6 +93,14 @@ describe('feature screens render', () => {
     expect(screen.getAllByText(/விவரம் பார்க்க தொடவும்/).length).toBeGreaterThan(20);
     expect(screen.getByText(/இந்த நாளின் நல்ல நேரம்/)).toBeTruthy();
     expect(screen.getAllByText(/ராகு காலம்/).length).toBeGreaterThan(0);
+    // Touching/scrolling inside the expanded body must NOT accidentally collapse the card!
+    await fireEvent.press(screen.getByText(/இந்த நாளின் நல்ல நேரம்/));
+    expect(screen.getByText(/இந்த நாளின் நல்ல நேரம்/)).toBeTruthy();
+    // Tapping the card's header button cleanly collapses it.
+    const expandedHeaders = screen.getAllByRole('button').filter((b) => b.props.accessibilityState?.expanded === true);
+    expect(expandedHeaders.length).toBeGreaterThan(0);
+    await fireEvent.press(expandedHeaders[0]);
+    expect(screen.queryByText(/இந்த நாளின் நல்ல நேரம்/)).toBeNull();
   });
 
   it('shows personal Chandrashtamam alert when birthRashi matches today', async () => {

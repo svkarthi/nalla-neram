@@ -31,9 +31,8 @@ import type { CalendarEventInput } from '@core/utils/calendarEvent';
 import { hapticSuccess, hapticTap } from '@core/utils/haptics';
 import { formatProfileSummary } from '@core/utils/profile';
 import { REMINDABLE_SPECIALS, allowReminders } from '@core/utils/reminders';
-import { useContext, useEffect, useMemo, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Alert, Platform, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
-import Animated, { FadeInDown, LinearTransition } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 
 import { labels as weddingLabels, reasons as weddingReasons } from '../../porutham/weddingLabels';
@@ -214,6 +213,25 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
   const viratham = filter === 'viratham';
   const holidayMode = filter === 'holidays';
   const [expanded, setExpanded] = useState<number | null>(null);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const cardYRef = useRef<Record<number, number>>({});
+
+  const toggleDayCard = (dayNum: number, forceOpen: boolean) => {
+    if (forceOpen) return;
+    hapticTap();
+    setExpanded((prev) => (prev === dayNum ? null : dayNum));
+  };
+
+  useEffect(() => {
+    if (expanded === null || viewMode !== 'list') return;
+    const timer = setTimeout(() => {
+      const y = cardYRef.current[expanded];
+      if (y !== undefined) {
+        scrollRef.current?.scrollTo({ y: Math.max(0, y - 12), animated: true });
+      }
+    }, 60);
+    return () => clearTimeout(timer);
+  }, [expanded, viewMode]);
 
   const month = cursor ?? { y: todayLocal.y, m: todayLocal.m };
   const shiftMonth = (delta: number) => {
@@ -385,65 +403,73 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
     const isToday = v.date.y === todayLocal.y && v.date.m === todayLocal.m && v.date.d === todayLocal.d;
     const dayHolidays = holidaysOn(v.date, v.specials.map((s) => s.id));
     return (
-      <Animated.View key={v.date.d} layout={LinearTransition.springify().damping(18)}>
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => {
-          hapticTap();
-          setExpanded(expanded === v.date.d && !forceOpen ? null : v.date.d);
+      <View
+        key={v.date.d}
+        onLayout={(e) => {
+          if (!forceOpen) cardYRef.current[v.date.d] = e.nativeEvent.layout.y;
         }}
-        style={({ pressed }) => pressed && !open && { opacity: 0.88 }}
       >
         <Card style={[styles.gap, isToday && { borderColor: colors.primary, borderWidth: 2 }]}>
-          <View style={styles.row}>
-            <View style={[styles.dateBox, { backgroundColor: color + '14' }]}>
-              <AppText bold size={21} color={colors.primaryDark} center>
-                {v.date.d}
-              </AppText>
-              <AppText size={10} bold color={colors.muted} center>
-                {tr(WEEKDAYS[v.weekday])}
-              </AppText>
-            </View>
-            <View style={styles.flex}>
-              <View style={styles.dateTitleRow}>
-                <AppText size={14} bold color={colors.primaryDark}>
-                  {t('tamilShort', { month: tr(TAMIL_MONTHS[v.tamil.month]), day: v.tamil.day })}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: open }}
+            disabled={forceOpen}
+            onPress={() => toggleDayCard(v.date.d, forceOpen)}
+            style={({ pressed }) => [styles.gap, pressed && !forceOpen && { opacity: 0.86 }]}
+          >
+            <View style={styles.row}>
+              <View style={[styles.dateBox, { backgroundColor: color + '14' }]}>
+                <AppText bold size={21} color={colors.primaryDark} center>
+                  {v.date.d}
                 </AppText>
-                {(() => {
-                  const paksha = pakshaOf(v.tithi);
-                  const waxing = paksha === 'shukla';
-                  const fg = waxing ? (isDark ? '#FDE68A' : '#B45309') : (isDark ? '#CBD5E1' : '#475569');
-                  const bg = waxing ? (isDark ? '#3A2B12' : '#FEF3C7') : (isDark ? '#2A2530' : '#F1F5F9');
-                  return (
-                    <View style={[styles.pakshaPill, { backgroundColor: bg }]}>
-                      <MaterialCommunityIcons
-                        name={waxing ? 'moon-waxing-crescent' : 'moon-waning-crescent'}
-                        size={11}
-                        color={fg}
-                      />
-                      <AppText size={10} bold color={fg}>
-                        {tr(PAKSHA[paksha])}
-                      </AppText>
-                    </View>
-                  );
-                })()}
+                <AppText size={10} bold color={colors.muted} center>
+                  {tr(WEEKDAYS[v.weekday])}
+                </AppText>
               </View>
-              <AppText size={12} color={colors.muted}>
-                <AppText
-                  size={12}
-                  color={tithiSeverity(v.tithi) === 'avoid' ? colors.bad : tithiSeverity(v.tithi) === 'caution' ? colors.ok : colors.muted}
-                  bold={tithiSeverity(v.tithi) !== null}
-                >
-                  {tr(tithiName(v.tithi))}
+              <View style={styles.flex}>
+                <View style={styles.dateTitleRow}>
+                  <AppText size={14} bold color={colors.primaryDark}>
+                    {t('tamilShort', { month: tr(TAMIL_MONTHS[v.tamil.month]), day: v.tamil.day })}
+                  </AppText>
+                  {(() => {
+                    const paksha = pakshaOf(v.tithi);
+                    const waxing = paksha === 'shukla';
+                    const fg = waxing ? (isDark ? '#FDE68A' : '#B45309') : (isDark ? '#CBD5E1' : '#475569');
+                    const bg = waxing ? (isDark ? '#3A2B12' : '#FEF3C7') : (isDark ? '#2A2530' : '#F1F5F9');
+                    return (
+                      <View style={[styles.pakshaPill, { backgroundColor: bg }]}>
+                        <MaterialCommunityIcons
+                          name={waxing ? 'moon-waxing-crescent' : 'moon-waning-crescent'}
+                          size={11}
+                          color={fg}
+                        />
+                        <AppText size={10} bold color={fg}>
+                          {tr(PAKSHA[paksha])}
+                        </AppText>
+                      </View>
+                    );
+                  })()}
+                </View>
+                <AppText size={12} color={colors.muted}>
+                  <AppText
+                    size={12}
+                    color={tithiSeverity(v.tithi) === 'avoid' ? colors.bad : tithiSeverity(v.tithi) === 'caution' ? colors.ok : colors.muted}
+                    bold={tithiSeverity(v.tithi) !== null}
+                  >
+                    {tr(tithiName(v.tithi))}
+                  </AppText>
+                  {' · '}
+                  {tr(NAKSHATRAS[v.nakshatra])}
                 </AppText>
-                {' · '}
-                {tr(NAKSHATRAS[v.nakshatra])}
-              </AppText>
+              </View>
+              {open && !forceOpen ? (
+                <MaterialCommunityIcons name="chevron-up" size={20} color={colors.muted} />
+              ) : null}
             </View>
-          </View>
-          <View style={styles.badge}>
-            <Chip label={weddingView ? weddingLabel(v) : open ? `${t(`grade.${v.grade}`)} · ${v.score}/100` : t(`grade.${v.grade}`)} color={color} style={styles.noMargin} />
-          </View>
+            <View style={styles.badge}>
+              <Chip label={weddingView ? weddingLabel(v) : open ? `${t(`grade.${v.grade}`)} · ${v.score}/100` : t(`grade.${v.grade}`)} color={color} style={styles.noMargin} />
+            </View>
+          </Pressable>
           {v.specials.length > 0 || dayHolidays.length > 0 ? (
             <View style={styles.wrap}>
               {dayHolidays.map((h) => {
@@ -526,7 +552,7 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
             </View>
           ) : null}
           {open ? (
-            <Animated.View entering={FadeInDown.duration(220)} style={styles.gap}>
+            <View style={styles.gap}>
               {!weddingView && <>
                 <View style={styles.wrap}>
                   {v.reasons.length === 0 ? (
@@ -552,28 +578,47 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
                   onPress={() => navigation.navigate('Porutham', { weddingDate: v.date, venueId: place.id })} />
               )}
               <DayDetail verdict={v} place={place} purposeName={purposeName} />
-            </Animated.View>
+              {!forceOpen ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => toggleDayCard(v.date.d, forceOpen)}
+                  style={({ pressed }) => [styles.tapRow, { borderTopColor: colors.border }, pressed && { opacity: 0.72 }]}
+                >
+                  <AppText size={11} color={colors.muted} style={styles.tapHintText}>
+                    {t('common.hide', { ns: 'translation' })}
+                  </AppText>
+                  <MaterialCommunityIcons name="chevron-up" size={16} color={colors.muted} />
+                </Pressable>
+              ) : null}
+            </View>
           ) : (
-            <View style={[styles.tapRow, { borderTopColor: colors.border }]}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => toggleDayCard(v.date.d, forceOpen)}
+              style={({ pressed }) => [styles.tapRow, { borderTopColor: colors.border }, pressed && { opacity: 0.72 }]}
+            >
               <AppText size={11} color={colors.muted} style={styles.tapHintText}>
                 {t('details.tapHint')}
               </AppText>
               <MaterialCommunityIcons name="chevron-down" size={16} color={colors.muted} />
-            </View>
+            </Pressable>
           )}
         </Card>
-      </Pressable>
-      </Animated.View>
+      </View>
     );
   };
 
   return (
-    <ScrollView contentContainerStyle={[styles.container, { backgroundColor: colors.bg, paddingBottom: bottomInset }]}>
+    <ScrollView
+      ref={scrollRef}
+      style={styles.flex}
+      contentContainerStyle={[styles.container, { backgroundColor: colors.bg, paddingBottom: bottomInset }]}
+    >
       <View style={styles.controlsGroup}>
       <View style={styles.topBar}>
         <PlacePicker />
         <View style={styles.topActions}>
-          {Platform.OS !== 'web' ? (
+          {Platform.OS !== 'web' && (viratham || holidayMode) ? (
             <PillButton
               compact
               icon={activeReminderSet.size > 0 ? 'bell-ring-outline' : 'bell-plus-outline'}
@@ -591,6 +636,7 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
               accessibilityRole="button"
               accessibilityLabel={t('viewList')}
               accessibilityState={{ selected: viewMode === 'list' }}
+              hitSlop={4}
               onPress={() => dispatch(setPlannerView('list'))}
               style={[styles.viewBtn, viewMode === 'list' && { backgroundColor: colors.primary }]}
             >
@@ -604,6 +650,7 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
               accessibilityRole="button"
               accessibilityLabel={t('viewCalendar')}
               accessibilityState={{ selected: viewMode === 'calendar' }}
+              hitSlop={4}
               onPress={() => dispatch(setPlannerView('calendar'))}
               style={[styles.viewBtn, viewMode === 'calendar' && { backgroundColor: colors.primary }]}
             >
@@ -618,17 +665,32 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
       </View>
 
       {!viratham && !holidayMode && (
-        <View style={styles.wrap}>
-          <PillButton compact icon="calendar-search" label={purposeName} accessibilityLabel={`${t('purpose')} ${purposeName}`}
-            style={{ maxWidth: '100%' }} onPress={() => setPurposeOpen(true)} />
-          {!weddingView && <PillButton compact icon="star-four-points-outline" label={profileSummary || t('profile.show')}
-            style={{ maxWidth: '100%' }} onPress={() => navigation?.navigate('Profile')} />}
-          {viewMode === 'list' && currentMonth && todayLocal.d > 1 && (
-            <PillButton compact icon="history" active={showPast} label={t('earlier')}
-              onPress={() => setShowPast(!showPast)} />
-          )}
+        <>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.utilityRow}>
+            <PillButton compact icon="calendar-search" label={purposeName} accessibilityLabel={`${t('purpose')} ${purposeName}`}
+              onPress={() => setPurposeOpen(true)} />
+            {!weddingView && <PillButton compact icon="star-four-points-outline" label={profileSummary || t('profile.show')}
+              onPress={() => navigation?.navigate('Profile')} />}
+            {Platform.OS !== 'web' ? (
+              <PillButton
+                compact
+                icon={activeReminderSet.size > 0 ? 'bell-ring-outline' : 'bell-plus-outline'}
+                active={activeReminderSet.size > 0}
+                label={
+                  activeReminderSet.size > 0
+                    ? `${t('reminders.button')} (${activeReminderSet.size})`
+                    : t('reminders.button')
+                }
+                onPress={() => openReminderSheet()}
+              />
+            ) : null}
+            {viewMode === 'list' && currentMonth && todayLocal.d > 1 && (
+              <PillButton compact icon="history" active={showPast} label={t('earlier')}
+                onPress={() => setShowPast(!showPast)} />
+            )}
+          </ScrollView>
           {weddingView && <AppText size={13} color={colors.muted}>{tr(weddingLabels.publicNote)}</AppText>}
-        </View>
+        </>
       )}
       {!viratham && !holidayMode && !weddingView && (
         <FamilySwitcher onManage={() => navigation?.navigate('Profile')} />
@@ -1049,9 +1111,15 @@ const styles = StyleSheet.create({
   viewBtn: {
     alignItems: 'center',
     justifyContent: 'center',
-    width: 44,
-    height: 44,
+    width: 38,
+    height: 38,
     borderRadius: 999,
+  },
+  utilityRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingRight: spacing.xs,
   },
   viewBtnActive: { backgroundColor: defaultColors.primary },
   chips: { gap: spacing.sm, paddingVertical: 2 },

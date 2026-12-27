@@ -130,7 +130,14 @@ export default function VastuNavigator() {
     >
       <Stack.Screen name="VastuTabs" component={Tabs} options={{ headerShown: false }} />
       <Stack.Screen name="Manaiyadi" component={ManaiyadiScreen} options={{ title: t('traditional.manaiyadi') }} />
-      <Stack.Screen name="VastuDays" component={VastuDaysScreen} options={{ title: t('traditional.vastuDays') }} />
+      <Stack.Screen
+        name="VastuDays"
+        component={VastuDaysScreen}
+        options={{
+          title: t('traditional.vastuDays'),
+          headerTitleStyle: { fontFamily: fonts.bold, fontSize: 15, color: colors.heroText },
+        }}
+      />
       <Stack.Screen name="EntranceFinder" component={EntranceFinderScreen} options={{ title: t('entrance.title') }} />
       <Stack.Screen
         name="PlotGuide"

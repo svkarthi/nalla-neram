@@ -260,7 +260,7 @@ export default function BirthStarScreen() {
       </Card>}
 
       {result && tradition && <>
-        <ExpandableSection title={t('tradition.details')} defaultOpen={false}>
+        <ExpandableSection title={t('tradition.details')} icon="star-four-points-outline" defaultOpen={false}>
           <Card style={styles.gap}>
             {(['colour', 'gemstone', 'lord', 'ganam', 'deity', 'tree', 'animal', 'flower'] as const).map(key => (
               <View key={key} style={styles.row}>

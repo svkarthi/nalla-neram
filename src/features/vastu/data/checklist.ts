@@ -71,7 +71,7 @@ const COMMON_CHECKS: ChecklistItem[] = [
   },
   {
     id: 'pooja',
-    icon: 'lamps-outline',
+    icon: 'oil-lamp',
     title: pair('பூஜை அறை / சாமி மாடம்', 'Pooja room / shrine'),
     check: pair('வடகிழக்கு (ஈசான்யம்), வடக்கு அல்லது கிழக்குப் பகுதியில் உள்ளதா?', 'Is it in the Northeast (Ishanya), North, or East?'),
     tip: pair('கழிவறைச் சுவரை ஒட்டியோ படிக்கட்டுக்குக் கீழேயோ இல்லாமல் அமைதியான இடத்தில் இருக்க வேண்டும்.', 'Keep it away from toilet walls and never directly underneath a staircase.'),

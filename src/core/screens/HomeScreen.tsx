@@ -335,7 +335,7 @@ export default function HomeScreen() {
                 <View style={styles.tileHead}>
                   {f.customIcon === 'lamp' ? (
                     <View style={[styles.customIconBox, { backgroundColor: tileTintBg(f) }]}>
-                      <ObservanceIcon id="karthigaiDeepam" size={30} />
+                      <ObservanceIcon id="karthigaiDeepam" size={30} onDark={isDark} />
                     </View>
                   ) : f.customIcon === 'rasiChakra' ? (
                     <View style={[styles.customIconBox, { backgroundColor: tileTintBg(f) }]}>
