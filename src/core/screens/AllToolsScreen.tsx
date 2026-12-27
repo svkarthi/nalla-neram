@@ -136,7 +136,11 @@ export default function AllToolsScreen() {
                     color={isPinned ? colors.primary : colors.muted}
                   />
                 </Pressable>
-              ) : null}
+              ) : (
+                <View pointerEvents="none" style={styles.iconBtn}>
+                  <MaterialCommunityIcons name="chevron-right" size={20} color={colors.muted} />
+                </View>
+              )}
             </View>
           );
         })}

@@ -14,7 +14,7 @@ import { usePlace } from '@core/hooks/usePlace';
 import { colors as defaultColors, spacing } from '@core/theme';
 import { useTheme } from '@core/themeContext';
 import { hapticTap } from '@core/utils/haptics';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -51,6 +51,7 @@ export default function BirthStarScreen() {
   const [draftMonth, setDraftMonth] = useState(1);
   const [draftDay, setDraftDay] = useState(15);
   const [draftDecade, setDraftDecade] = useState(1990);
+  const decadeScrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
   const [timeSheetOpen, setTimeSheetOpen] = useState(false);
 
@@ -67,11 +68,18 @@ export default function BirthStarScreen() {
 
   const openDateSheet = () => {
     hapticTap();
+    const targetDecade = Math.min(2020, Math.floor(year / 10) * 10);
     setDraftYear(year);
     setDraftMonth(month);
     setDraftDay(clampedDay);
-    setDraftDecade(Math.min(2020, Math.floor(year / 10) * 10));
+    setDraftDecade(targetDecade);
     setDateSheetOpen(true);
+    const idx = DECADES.indexOf(targetDecade);
+    if (idx > 0) {
+      setTimeout(() => {
+        decadeScrollRef.current?.scrollTo({ x: Math.max(0, idx * 66 - 72), animated: false });
+      }, 40);
+    }
   };
 
   const applyDraftDate = (y = draftYear, m = draftMonth, d = draftDay) => {
@@ -194,7 +202,7 @@ export default function BirthStarScreen() {
             {t('nakshatra')}
           </AppText>
           <AppText bold color={colors.heroText} style={styles.flex}>
-            {tr(NAKSHATRAS[result.nakshatra])} ({t('pada', { value: result.pada })})
+            {tr(NAKSHATRAS[result.nakshatra])} ({t('pada', { value: result.pada }).replace(' ', '\u00A0')})
           </AppText>
         </View>
         <Pressable style={[styles.row, { minHeight: 44 }]} accessibilityRole="button"
@@ -272,11 +280,11 @@ export default function BirthStarScreen() {
       </AppText>
 
       <BottomSheet visible={dateSheetOpen} title={t('pickDate')} onClose={() => setDateSheetOpen(false)} maxHeight="88%">
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.sheetBody}>
+        <ScrollView style={styles.sheetScroll} showsVerticalScrollIndicator={false} contentContainerStyle={styles.sheetBody}>
           <AppText size={12} bold color={colors.muted}>
             {t('decade')}
           </AppText>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.decadeRow}>
+          <ScrollView ref={decadeScrollRef} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.decadeRow}>
             {DECADES.map((dec) => {
               const active = draftDecade === dec;
               return (
@@ -409,6 +417,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   flex: { flex: 1 },
   label: { width: 120 },
+  sheetScroll: { flexShrink: 1 },
   sheetBody: { gap: spacing.sm, paddingBottom: spacing.xs },
   decadeRow: { gap: 6, paddingVertical: 2 },
   decadePill: {

@@ -285,6 +285,6 @@ const styles = StyleSheet.create({
   declinationValue: { minWidth: 70 },
   historyList: { gap: spacing.sm },
   historyItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm },
-  list: { flexGrow: 0 },
+  list: { flexGrow: 0, flexShrink: 1 },
   option: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm, paddingHorizontal: spacing.sm },
 });

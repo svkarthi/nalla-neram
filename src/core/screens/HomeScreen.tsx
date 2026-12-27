@@ -36,7 +36,8 @@ export default function HomeScreen() {
   const { t } = useTranslation();
   const { t: tn } = useTranslation('nallaNeram');
   const { tr } = useLang();
-  const { colors, seniorMode } = useTheme();
+  const { colors, seniorMode, isDark } = useTheme();
+  const tileTintBg = (f: FeatureTile) => (isDark ? f.tint + '24' : f.tintBg);
   const dispatch = useAppDispatch();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const place = usePlace();
@@ -333,24 +334,24 @@ export default function HomeScreen() {
               <Card style={styles.tile}>
                 <View style={styles.tileHead}>
                   {f.customIcon === 'lamp' ? (
-                    <View style={[styles.customIconBox, { backgroundColor: f.tintBg }]}>
+                    <View style={[styles.customIconBox, { backgroundColor: tileTintBg(f) }]}>
                       <ObservanceIcon id="karthigaiDeepam" size={30} />
                     </View>
                   ) : f.customIcon === 'rasiChakra' ? (
-                    <View style={[styles.customIconBox, { backgroundColor: f.tintBg }]}>
+                    <View style={[styles.customIconBox, { backgroundColor: tileTintBg(f) }]}>
                       <RasiChakraIcon size={24} color={f.tint} />
                     </View>
                   ) : (
-                    <IconBadge icon={f.icon} color={f.tint} bg={f.tintBg} size={42} />
+                    <IconBadge icon={f.icon} color={f.tint} bg={tileTintBg(f)} size={42} />
                   )}
-                  <MaterialCommunityIcons name="chevron-right" size={18} color={colors.border} />
+                  <MaterialCommunityIcons name="chevron-right" size={18} color={colors.muted} />
                 </View>
                 <AppText bold size={15} color={colors.primaryDark}>
                   {tr(f.title)}
                 </AppText>
                 {preview ? (
                   <View style={[styles.tileBadge, { backgroundColor: colors.surface }]}>
-                    <AppText size={12} bold color={colors.primaryDark} numberOfLines={1} ellipsizeMode="tail">
+                    <AppText size={11} bold color={colors.primaryDark} numberOfLines={seniorMode ? 2 : 1} ellipsizeMode="tail">
                       {preview}
                     </AppText>
                   </View>
@@ -368,7 +369,7 @@ export default function HomeScreen() {
           style={({ pressed }) => pressed && styles.pressed}
         >
           <Card style={styles.bannerCard}>
-            <IconBadge icon={bannerTile.icon} color={bannerTile.tint} bg={bannerTile.tintBg} size={48} />
+            <IconBadge icon={bannerTile.icon} color={bannerTile.tint} bg={tileTintBg(bannerTile)} size={48} />
             <View style={styles.flex}>
               <AppText bold size={16} color={colors.primaryDark}>
                 {tr(bannerTile.title)}
@@ -426,15 +427,15 @@ export default function HomeScreen() {
               >
                 <Card style={styles.toolTile}>
                   {f.customIcon === 'muhurtham' ? (
-                    <View style={[styles.toolIconBox, { backgroundColor: f.tintBg }]}>
+                    <View style={[styles.toolIconBox, { backgroundColor: tileTintBg(f) }]}>
                       <MangalyamIcon size={28} />
                     </View>
                   ) : f.customIcon === 'vastu' ? (
-                    <View style={[styles.toolIconBox, { backgroundColor: f.tintBg }]}>
+                    <View style={[styles.toolIconBox, { backgroundColor: tileTintBg(f) }]}>
                       <VastuIcon size={26} color={f.tint} />
                     </View>
                   ) : (
-                    <IconBadge icon={f.icon} color={f.tint} bg={f.tintBg} size={38} />
+                    <IconBadge icon={f.icon} color={f.tint} bg={tileTintBg(f)} size={38} />
                   )}
                   <AppText bold size={12} color={colors.primaryDark} center>
                     {tr(f.title)}
@@ -512,7 +513,7 @@ const styles = StyleSheet.create({
   tileBadge: {
     alignSelf: 'flex-start',
     maxWidth: '100%',
-    paddingHorizontal: 8,
+    paddingHorizontal: 6,
     paddingVertical: 3,
     borderRadius: 8,
     marginTop: 2,

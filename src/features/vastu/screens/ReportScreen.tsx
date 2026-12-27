@@ -103,6 +103,13 @@ export default function ReportScreen() {
     return lines.join('\n');
   };
 
+  const displayPropertyName = (p?: { id: string; name: string }) =>
+    !p
+      ? t('report.propertiesTitle')
+      : p.id === 'prop_default' && p.name === 'Home'
+        ? t('report.defaultPropertyName')
+        : p.name;
+
   const exportPdf = async () => {
     if (Platform.OS === 'web') {
       setShareText(buildSummaryText());
@@ -114,7 +121,7 @@ export default function ReportScreen() {
         analysis,
         lang,
         new Date().toLocaleDateString(lang === 'ta' ? 'ta-IN' : 'en-IN'),
-        activeProperty?.name,
+        activeProperty ? displayPropertyName(activeProperty) : undefined,
       );
       const { uri } = await Print.printToFileAsync({ html });
       if (await Sharing.isAvailableAsync()) {
@@ -134,7 +141,7 @@ export default function ReportScreen() {
     <View style={styles.propRow}>
       <PillButton
         icon="home-switch-outline"
-        label={activeProperty?.name ?? t('report.propertiesTitle')}
+        label={displayPropertyName(activeProperty)}
         onPress={() => {
           hapticTap();
           setPropsOpen(true);
@@ -173,7 +180,7 @@ export default function ReportScreen() {
                   style={styles.flex}
                 >
                   <AppText bold size={14} color={colors.primaryDark}>
-                    {p.name}
+                    {displayPropertyName(p)}
                   </AppText>
                   <AppText size={11} color={colors.muted}>
                     {pAnalysis.assessedCount === 0

@@ -121,7 +121,15 @@ export function CollapsibleHeader({ title, topInset, translateY, left, right }: 
           <Text
             accessibilityRole="header"
             numberOfLines={1}
-            style={[styles.title, { color: colors.heroText, fontSize: title.length > 22 ? 15.5 : 18 }]}
+            adjustsFontSizeToFit
+            minimumFontScale={0.82}
+            style={[
+              styles.title,
+              {
+                color: colors.heroText,
+                fontSize: title.length > 27 ? 13.5 : title.length > 20 ? 15 : 18,
+              },
+            ]}
           >
             {title}
           </Text>

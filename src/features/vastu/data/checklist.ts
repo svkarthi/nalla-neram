@@ -56,7 +56,7 @@ const COMMON_CHECKS: ChecklistItem[] = [
   {
     id: 'kitchen',
     icon: 'stove',
-    title: pair('சமையலறை (Kitchen)', 'Kitchen'),
+    title: pair('சமையலறை', 'Kitchen'),
     check: pair('தென்கிழக்கு (அக்னி) அல்லது வடமேற்கு (வாயு) பகுதியில் உள்ளதா?', 'Is it in the Southeast (Agni) or Northwest (Vayu) corner?'),
     tip: pair('சமைக்கும்போது கிழக்கு நோக்கி நிற்க வசதியாக இருப்பது சிறப்பு; வடகிழக்கு/தென்மேற்கு தவிர்க்கவும்.', 'Facing East while cooking is ideal; avoid NE or SW kitchens.'),
     roomId: 'kitchen',

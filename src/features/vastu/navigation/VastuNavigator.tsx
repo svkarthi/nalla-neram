@@ -132,8 +132,22 @@ export default function VastuNavigator() {
       <Stack.Screen name="Manaiyadi" component={ManaiyadiScreen} options={{ title: t('traditional.manaiyadi') }} />
       <Stack.Screen name="VastuDays" component={VastuDaysScreen} options={{ title: t('traditional.vastuDays') }} />
       <Stack.Screen name="EntranceFinder" component={EntranceFinderScreen} options={{ title: t('entrance.title') }} />
-      <Stack.Screen name="PlotGuide" component={PlotGuideScreen} options={{ title: t('plot.title') }} />
-      <Stack.Screen name="HomeChecklist" component={HomeChecklistScreen} options={{ title: t('checklist.title') }} />
+      <Stack.Screen
+        name="PlotGuide"
+        component={PlotGuideScreen}
+        options={{
+          title: t('plot.title'),
+          headerTitleStyle: { fontFamily: fonts.bold, fontSize: 15, color: colors.heroText },
+        }}
+      />
+      <Stack.Screen
+        name="HomeChecklist"
+        component={HomeChecklistScreen}
+        options={{
+          title: t('guide.checklistShort'),
+          headerTitleStyle: { fontFamily: fonts.bold, fontSize: 15, color: colors.heroText },
+        }}
+      />
       <Stack.Screen name="RoomDetail" component={RoomDetailScreen} />
     </Stack.Navigator>
   );

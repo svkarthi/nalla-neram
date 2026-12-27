@@ -93,7 +93,7 @@ export default function BottomSheet({ visible, title, titleAccessibilityLabel, o
             </View>
           </GestureDetector>
           {scrollable ? (
-            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+            <ScrollView style={styles.scrollFlex} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
               {children}
             </ScrollView>
           ) : children}
@@ -115,7 +115,9 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
+    overflow: 'hidden',
   },
+  scrollFlex: { flexShrink: 1 },
   content: { gap: spacing.sm },
   dragArea: { paddingTop: 4, paddingBottom: 4, gap: spacing.sm },
   handle: {

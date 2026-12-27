@@ -231,7 +231,7 @@ export default function PadhigamReaderScreen({ route, navigation }: Props) {
             {tr(padhigam.reliefTitle)}
           </AppText>
           <AppText size={13} bold color={colors.heroAccent}>
-            {tr(padhigam.title)} · {tr(padhigam.source)}
+            {tr(padhigam.title)} · {tr(padhigam.source).replace(/ (\d+)/g, '\u00A0$1')}
           </AppText>
           <AppText size={12} color={colors.heroMuted}>
             {tr(padhigam.author)}
@@ -302,7 +302,7 @@ export default function PadhigamReaderScreen({ route, navigation }: Props) {
                   </View>
                   {verse.label ? (
                     <AppText size={12} bold color={theme.accent} style={styles.flex} numberOfLines={2}>
-                      {tr(verse.label)}
+                      {tr(verse.label).replace(/ (\d+)/g, '\u00A0$1').replace(/(\d+)-\s*(\d+)/g, '$1\u2011$2')}
                     </AppText>
                   ) : (
                     <View style={styles.flex} />

@@ -27,7 +27,7 @@ export default function BirthTimeSheet({ initialMinutes, onClose, onConfirm }: P
 
   return (
     <BottomSheet visible title={t('birthTime')} onClose={onClose} maxHeight="85%">
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.body}>
+      <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false} contentContainerStyle={styles.body}>
         <Segmented
           value={period}
           onChange={setPeriod}
@@ -92,6 +92,7 @@ function TimeOptions({ label, values, value, onChange }: {
 }
 
 const styles = StyleSheet.create({
+  scroll: { flexShrink: 1 },
   body: { gap: spacing.sm, paddingBottom: spacing.xs },
   actions: { flexDirection: 'row', gap: spacing.sm },
   flex: { flex: 1 },

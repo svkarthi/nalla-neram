@@ -173,7 +173,7 @@ export default function RasiPalanScreen() {
                   size={40}
                 />
                 <View style={styles.flex}>
-                  <View style={styles.titleRow}>
+                  <View style={[styles.titleRow, { flexWrap: 'wrap' }]}>
                     <AppText bold size={16} color={colors.primaryDark}>
                       {tr(RASHIS[entry.rashi])}
                     </AppText>
@@ -185,12 +185,12 @@ export default function RasiPalanScreen() {
                         </AppText>
                       </View>
                     ) : null}
+                    <Chip label={t(`tone.${entry.tone}`)} color={toneColor} style={styles.noMargin} />
                   </View>
-                  <AppText size={12} bold color={toneColor} numberOfLines={1}>
+                  <AppText size={12} bold color={toneColor}>
                     {tr(entry.headline)}
                   </AppText>
                 </View>
-                <Chip label={t(`tone.${entry.tone}`)} color={toneColor} style={styles.noMargin} />
                 <MaterialCommunityIcons
                   name={isOpen ? 'chevron-up' : 'chevron-down'}
                   size={18}

@@ -352,13 +352,15 @@ export function Segmented<T extends string>({ options, value, onChange }: Segmen
   const { colors, touchMin, seniorMode } = useTheme();
   const { width, fontScale } = useContentDimensions();
   const effectiveScale = fontScale * (seniorMode ? 1.18 : 1);
-  const compact = options.length >= 3 && width / effectiveScale < (options.length >= 4 ? 435 : 360);
+  const gridTwoByTwo = options.length >= 4 && width / effectiveScale < 435;
+  const stackVertical = options.length === 3 && width / effectiveScale < 250;
+  const tightRow = options.length === 3 && !stackVertical && width / effectiveScale < 365;
   return (
     <View
       style={[
         styles.segmented,
         { backgroundColor: colors.surface, borderColor: colors.border },
-        compact && { flexWrap: 'wrap' },
+        (gridTwoByTwo || stackVertical) && { flexWrap: 'wrap' },
       ]}
     >
       {options.map((o) => {
@@ -376,14 +378,16 @@ export function Segmented<T extends string>({ options, value, onChange }: Segmen
             style={({ pressed }) => [
               styles.segment,
               { minHeight: touchMin },
-              compact && { flexBasis: '46%', flexGrow: 1, flexShrink: 0 },
+              tightRow && { paddingHorizontal: 4 },
+              gridTwoByTwo && { flexBasis: '46%', flexGrow: 1, flexShrink: 0 },
+              stackVertical && { flexBasis: '100%', flexGrow: 1, flexShrink: 0 },
               active && { backgroundColor: colors.primary },
               pressed && !active && { opacity: 0.7 },
             ]}
           >
             <AppText
               bold={active}
-              size={13}
+              size={tightRow ? 12 : 13}
               color={active ? colors.onPrimary : colors.primaryDark}
               center
             >

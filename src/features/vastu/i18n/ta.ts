@@ -258,7 +258,7 @@ const ta = {
     exportFailed: 'PDF உருவாக்க முடியவில்லை.',
     copyTitle: 'வாஸ்து அறிக்கை உரை',
     copyHint: 'PDF பகிர்வு இந்த உலாவியில் கிடைக்கவில்லை. கீழே உள்ள சுருக்கத்தை நகலெடுத்துப் பகிரலாம்.',
-    placedIn: '{{zone}} இல் உள்ளது',
+    placedIn: '{{zone}} திசையில் உள்ளது',
     grade: {
       excellent: 'மிகச் சிறந்தது',
       good: 'நன்று',
@@ -280,6 +280,7 @@ const ta = {
     coverageMissingKeys: 'மீதமுள்ள முக்கிய அறைகள்: {{rooms}}',
     coverageSingleNote: 'இது ஒரே ஒரு அறையின் தனிப்பட்ட முடிவு மட்டுமே; முழு வீட்டின் மதிப்பீடு அல்ல.',
     propertiesTitle: 'சேமித்த சொத்துக்கள்',
+    defaultPropertyName: 'வீடு',
     newProperty: 'புதிய சொத்து',
     renameProperty: 'பெயர் மாற்றுக',
     duplicateProperty: 'நகலெடுக்க',

@@ -1,4 +1,5 @@
 import InfoNote from '@core/components/InfoNote';
+import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { toLocal } from '@core/astro/time';
 import BottomSheet from '@core/components/BottomSheet';
@@ -221,34 +222,35 @@ export default function PadhigamLibraryScreen() {
       </Pressable>
 
       <InfoNote topic="hymn" showTitle />
-      {/* Bilingual Search Bar */}
-      <View style={[styles.searchBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
-        <MaterialCommunityIcons name="magnify" size={20} color={colors.muted} />
-        <TextInput
-          value={query}
-          onChangeText={setQuery}
-          placeholder={t('search.placeholder')}
-          placeholderTextColor={colors.muted}
-          style={[styles.searchInput, { color: colors.text }]}
-          returnKeyType="search"
-          accessibilityLabel={t('search.placeholder')}
-        />
-        {query.length > 0 ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('search.clear')}
-            onPress={() => setQuery('')}
-            hitSlop={10}
-          >
-            <MaterialCommunityIcons name="close-circle" size={18} color={colors.muted} />
-          </Pressable>
-        ) : null}
-      </View>
-
-      <View style={styles.filterActionRow}>
+      {/* Bilingual Search Bar + Inline Filter Pill */}
+      <View style={styles.searchRow}>
+        <View style={[styles.searchBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <MaterialCommunityIcons name="magnify" size={20} color={colors.muted} />
+          <TextInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder={t('search.placeholder')}
+            placeholderTextColor={colors.muted}
+            style={[styles.searchInput, { color: colors.text }]}
+            returnKeyType="search"
+            accessibilityLabel={t('search.placeholder')}
+          />
+          {query.length > 0 ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('search.clear')}
+              onPress={() => setQuery('')}
+              hitSlop={10}
+            >
+              <MaterialCommunityIcons name="close-circle" size={18} color={colors.muted} />
+            </Pressable>
+          ) : null}
+        </View>
         <PillButton
+          compact
           icon="filter-variant"
-          label={
+          label={t('filter.button')}
+          accessibilityLabel={
             category === 'all'
               ? t('filter.button')
               : `${t('filter.button')} · ${
@@ -264,30 +266,53 @@ export default function PadhigamLibraryScreen() {
           }}
         />
       </View>
+      {category !== 'all' ? (
+        <View style={styles.filterActionRow}>
+          <PillButton
+            compact
+            icon="close"
+            active
+            label={category === 'favorites' ? t('filter.favorites') : tr(CATEGORY_BY_ID[category].label)}
+            onPress={() => {
+              hapticTap();
+              setCategory('all');
+            }}
+          />
+        </View>
+      ) : null}
 
       {/* Deity Filter */}
       <View style={styles.filterBlock}>
         <AppText size={12} bold color={colors.muted}>
           {t('filter.byTradition')}
         </AppText>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
-          <PillButton
-            label={t('filter.all')}
-            accessibilityLabel={t('filter.allTraditions')}
-            icon="view-grid-outline"
-            active={deity === 'all'}
-            onPress={() => selectDeity('all')}
-          />
-          {deities.map((dItem) => (
+        <View style={styles.scrollWrap}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
             <PillButton
-              key={dItem.id}
-              label={tr(dItem.shortLabel)}
-              iconNode={<ObservanceIcon id={dItem.observanceId} size={15} onDark={deity === dItem.id} />}
-              active={deity === dItem.id}
-              onPress={() => selectDeity(dItem.id)}
+              label={t('filter.all')}
+              accessibilityLabel={t('filter.allTraditions')}
+              icon="view-grid-outline"
+              active={deity === 'all'}
+              onPress={() => selectDeity('all')}
             />
-          ))}
-        </ScrollView>
+            {deities.map((dItem) => (
+              <PillButton
+                key={dItem.id}
+                label={tr(dItem.shortLabel)}
+                iconNode={<ObservanceIcon id={dItem.observanceId} size={15} onDark={deity === dItem.id} />}
+                active={deity === dItem.id}
+                onPress={() => selectDeity(dItem.id)}
+              />
+            ))}
+          </ScrollView>
+          <LinearGradient
+            pointerEvents="none"
+            colors={[colors.bg + '00', colors.bg]}
+            start={{ x: 0, y: 0.5 }}
+            end={{ x: 1, y: 0.5 }}
+            style={styles.chipFade}
+          />
+        </View>
       </View>
 
       {/* Naalvar Saint Sub-Filter (shown when browsing Lord Shiva) */}
@@ -435,7 +460,13 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 999,
   },
+  searchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs + 2,
+  },
   searchBox: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
@@ -451,9 +482,11 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   filterBlock: { gap: 6 },
-  filterActionRow: { flexDirection: 'row' },
+  filterActionRow: { flexDirection: 'row', flexWrap: 'wrap' },
+  scrollWrap: { position: 'relative' },
+  chipFade: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 22 },
   sheetChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chipRow: { gap: 8, paddingRight: spacing.sm },
+  chipRow: { gap: 8, paddingRight: spacing.lg },
   sectionsGap: { gap: spacing.lg },
   listGap: { gap: spacing.sm + 2 },
   itemCard: { gap: spacing.sm },

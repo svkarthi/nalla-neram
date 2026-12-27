@@ -223,8 +223,8 @@ export function VastuDaysScreen() {
             </Pressable>
           </View>
         </View>
-        <AppText bold color={colors.primaryDark}>{t('traditional.pooja')} · {formatClockRange({ start: pooja, end }, place)}</AppText>
-        <AppText size={13} color={colors.muted}>{t('traditional.waking')} · {formatClockRange({ start: waking, end }, place)}</AppText>
+        <AppText bold color={colors.primaryDark}>{t('traditional.pooja')} · {formatClockRange({ start: pooja, end }, place).replace(/ (AM|PM)/g, '\u00A0$1')}</AppText>
+        <AppText size={13} color={colors.muted}>{t('traditional.waking')} · {formatClockRange({ start: waking, end }, place).replace(/ (AM|PM)/g, '\u00A0$1')}</AppText>
         <ReminderButton event={event} saved={saved} now={now} select={(next) => { setNotice(null); select(next); }} />
       </Card>;
     })}

@@ -282,6 +282,7 @@ const en: typeof ta = {
     coverageMissingKeys: 'Key rooms remaining: {{rooms}}',
     coverageSingleNote: 'This reflects only this single room — not a whole-property rating.',
     propertiesTitle: 'Saved properties',
+    defaultPropertyName: 'Home',
     newProperty: 'New property',
     renameProperty: 'Rename',
     duplicateProperty: 'Duplicate',

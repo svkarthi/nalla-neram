@@ -307,7 +307,7 @@ const styles = StyleSheet.create({
   legendDot: { width: 10, height: 10, borderRadius: 5 },
   rotation: { gap: spacing.sm },
   rotateRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  list: { flexGrow: 0 },
+  list: { flexGrow: 0, flexShrink: 1 },
   option: {
     flexDirection: 'row',
     alignItems: 'center',
