@@ -1,6 +1,14 @@
 import type ta from './ta';
 
 const en: typeof ta = {
+  atSunrise: 'Chandrashtamam at sunrise · {{sign}}',
+  ended: 'Ended {{date}} · {{time}}',
+  endTime: 'Ends {{date}} · {{time}}',
+  explainTransit: 'About Chandrashtamam for {{sign}}. {{end}}',
+  calculated: 'Birth Star result',
+  traditionalPrayer: 'Traditional prayer for Chandrashtamam',
+  readKolaru: 'Read Kolaru Thirupadhigam',
+  nextGood: 'Next good day · {{date}}',
   title: 'Rasi Palan',
   subtitle: 'Moon-transit daily horoscope',
   subtitleToday: "Today's Moon-transit daily horoscope",

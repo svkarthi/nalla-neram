@@ -4,6 +4,8 @@ import type { NavigatorScreenParams } from '@react-navigation/native';
 
 import type { PadhigamStackParamList } from '../../features/padhigam/navigation/types';
 
+export type ReadingProfile = { birthRashi: number; birthNakshatra: number | null };
+
 export type RootStackParamList = {
   Home: undefined;
   Settings: undefined;
@@ -14,10 +16,10 @@ export type RootStackParamList = {
   AllTools: undefined;
   Vastu: { screen?: string } | undefined;
   NallaNeram: { date?: CivilDate; requestId?: number; festival?: SpecialId } | undefined;
-  NallaNaal: { initialFilter?: 'all' | 'muhurtham' | 'viratham' | 'holidays' } | undefined;
-  RasiPalan: undefined;
+  NallaNaal: { reading?: ReadingProfile; date?: CivilDate; initialFilter?: 'all' | 'good' | 'muhurtham' | 'viratham' | 'holidays' } | undefined;
+  RasiPalan: { reading: ReadingProfile } | undefined;
   Porutham: { weddingDate: CivilDate; venueId: string } | undefined;
   BirthStar: undefined;
-  TamilDateFinder: undefined;
+  TamilDateFinder: { star: number; tamilMonth: number } | undefined;
   Padhigam: NavigatorScreenParams<PadhigamStackParamList> | undefined;
 };

@@ -10,6 +10,14 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   removeItem: jest.fn(async () => undefined),
 }));
 
+import { NAKSHATRAS, RASHIS } from '../src/core/astro/names';
+import { daySummary, moonRashiAt } from '../src/core/astro/panchang';
+import { julianDay } from '../src/core/astro/time';
+import { rasiPalanForDay } from '../src/features/rasi-palan/logic';
+import RasiPalanScreen from '../src/features/rasi-palan/screens/RasiPalanScreen';
+import NallaNaalScreen from '../src/features/nalla-naal/screens/NallaNaalScreen';
+import { judgeDay, nextGoodDay } from '../src/features/nalla-naal/logic';
+import { PURPOSE_BY_ID } from '../src/features/nalla-naal/data/purposes';
 import { placeById } from '../src/core/astro/places';
 import { weddingDay } from '../src/features/porutham/muhurtham';
 import { migratePersistedState } from '../src/core/store/migrations';
@@ -305,5 +313,37 @@ describe('v1.15.0 UX Release Plan verification', () => {
       </Provider>,
     );
     expect(screen.getByText(/15 ஜனவரி 2027|15 Jan 2027|15 January 2027/)).toBeTruthy();
+  });
+});
+
+describe('Birth Star shortcuts', () => {
+  const reading = { birthRashi: 2, birthNakshatra: 5 };
+
+  it('uses the calculated result in both destinations without changing the active family member', async () => {
+    const store = makeStore();
+    store.dispatch(addFamilyMember({ id: 'other', name: 'Amma', birthNakshatra: 0, birthRashi: 0 }));
+    store.dispatch(selectFamilyMember('other'));
+    const saved = store.getState().profile;
+    const { rerender } = await render(
+      <Provider store={store}><RasiPalanScreen route={{ params: { reading } }} /></Provider>,
+    );
+    expect(screen.queryByText('Amma')).toBeNull();
+    expect(screen.getByText('கணித்த இராசி')).toBeTruthy();
+    await rerender(
+      <Provider store={store}><NallaNaalScreen route={{ params: { reading, initialFilter: 'good' } }} /></Provider>,
+    );
+    expect(screen.getByText(`${NAKSHATRAS[5].ta} · ${RASHIS[2].ta}`)).toBeTruthy();
+    expect(store.getState().profile).toEqual(saved);
+  });
+
+  it('finds the next matching calendar day across a month and checks the lunar sign transition', () => {
+    const place = placeById('chennai');
+    const date = { y: 2026, m: 12, d: 31 };
+    const next = nextGoodDay(date, place, reading)!;
+    expect(next.y).toBe(2027);
+    expect(judgeDay(daySummary(next, place), PURPOSE_BY_ID.general, reading).score).toBeGreaterThanOrEqual(60);
+    const { moonRashi, chandrashtamaEnd } = rasiPalanForDay(date, place);
+    expect(moonRashiAt(julianDay(new Date(+chandrashtamaEnd - 1000)))).toBe(moonRashi);
+    expect(moonRashiAt(julianDay(new Date(+chandrashtamaEnd + 1000)))).toBe((moonRashi + 1) % 12);
   });
 });

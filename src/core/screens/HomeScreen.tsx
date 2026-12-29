@@ -11,6 +11,7 @@ import { GREGORIAN_MONTHS, NAKSHATRAS, PLANETS, RASHIS, SPECIAL_DAYS, TAMIL_MONT
 import { upcoming } from '../../features/nalla-neram/upcoming';
 import { formatClock, formatClockRange, sameDate, toLocal, type CivilDate } from '../astro/time';
 import { FEATURES, type FeatureTile } from '../../features/registry';
+import { MiniDaylightBar } from '../../features/nalla-neram/components/DaylightTimeline';
 import { activeGoodHora, isKarinaalDay, nallaNeramDay, statusAt } from '../../features/nalla-neram/logic';
 import { todayPadhigamRecommendation } from '../../features/padhigam/data';
 import MangalyamIcon from '../components/MangalyamIcon';
@@ -104,6 +105,19 @@ export default function HomeScreen() {
           ? t('home.nextTomorrow', { time: formatClock(next.start, place) })
           : t('home.nextTime', { duration })
       : t('home.noMoreToday');
+
+  const afterAvoid = statusAvoid && next
+    ? t(next.isTomorrow ? 'home.nextTomorrow' : 'home.nextAt', { time: formatClock(next.start, place) })
+    : '';
+  const horaLine = goodHora ? t('home.horaiActive', {
+    planet: tr(PLANETS[goodHora.planet]), time: formatClock(goodHora.end, place),
+  }) : '';
+  const timelineLabel = [
+    primaryLine, afterAvoid, horaLine, karinaal && t('home.karinaalNote'),
+    tn('timeline.title'), formatClockRange({ start: day.panchang.sunrise, end: day.panchang.sunset }, place),
+    ...windows.filter(w => !w.isTomorrow).map(w => tn('timeline.good') + ' ' + formatClockRange(w, place)),
+    ...[day.rahu, day.yama, day.kuligai].map(w => tn('timeline.avoid') + ' ' + formatClockRange(w, place)),
+  ].filter(Boolean).join('. ');
 
   const shortDate = (value: CivilDate) =>
     sameDate(value, today) ? t('datetime.today') : `${value.d} ${tr(GREGORIAN_MONTHS[value.m - 1])}`;
@@ -218,25 +232,36 @@ export default function HomeScreen() {
           </View>
         </Pressable>
 
-        {/* F3: Clear, honest timing status (never overrides avoid/Karinaal with a generic green claim) */}
-        <View style={styles.statusBlock}>
-          <AppText size={13} bold color={statusAvoid ? '#FFD8D8' : colors.heroAccent}>
-            {primaryLine}
-          </AppText>
-          {goodHora ? (
-            <AppText size={11} color={colors.heroMuted}>
-              {t('home.horaiActive', {
-                planet: tr(PLANETS[goodHora.planet]),
-                time: formatClock(goodHora.end, place),
-              })}
+        {/* F3: Clear, honest timing status dot + slim sunrise-to-sunset bar */}
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => navigation.navigate('NallaNeram')}
+          accessibilityLabel={timelineLabel}
+          accessibilityHint={t('home.openTimings')}
+          style={styles.statusBlock}
+        >
+          {!statusAvoid && <View style={styles.statusLineRow}>
+            <View
+              style={[
+                styles.statusDot,
+                {
+                  backgroundColor: primaryStatus?.kind === 'good' ? '#4ADE80' : colors.heroAccent,
+                },
+              ]}
+            />
+            <AppText size={13} bold color={colors.heroAccent} style={{ flexShrink: 1 }}>
+              {primaryLine}
             </AppText>
-          ) : null}
+          </View>}
+          {afterAvoid ? <AppText size={13} bold color={colors.heroText}>{afterAvoid}</AppText> : null}
+          {horaLine ? <AppText size={12} color={colors.heroMuted}>{horaLine}</AppText> : null}
           {karinaal ? (
             <AppText size={11} bold color="#FFD8D8">
               {t('home.karinaalNote')}
             </AppText>
           ) : null}
-        </View>
+          <MiniDaylightBar day={day} place={place} nowMs={nowMs} />
+        </Pressable>
 
         {day.specials.length > 0 || todayHolidays.length > 0 ? (
           <View style={styles.wrap}>
@@ -487,7 +512,13 @@ const styles = StyleSheet.create({
   heroRow: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', justifyContent: 'space-between', gap: 4 },
   heroCol: { flex: 1, gap: 2 },
   heroDivider: { width: 1 },
-  statusBlock: { gap: 2 },
+  statusBlock: { gap: 4 },
+  statusLineRow: {
+    flexDirection: 'row', alignItems: 'center', gap: 7, alignSelf: 'flex-start',
+    maxWidth: '100%', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 16,
+    backgroundColor: 'rgba(0,0,0,0.18)',
+  },
+  statusDot: { width: 8, height: 8, borderRadius: 4, flexShrink: 0 },
   heroChip: {
     maxWidth: '100%',
     flexDirection: 'row',

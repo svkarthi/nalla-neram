@@ -145,6 +145,115 @@ export default function DaylightTimeline({ day, place, nowMs }: Props) {
   );
 }
 
+/**
+ * Slim sunrise-to-sunset bar designed for dark/colored hero cards (e.g. HomeScreen).
+ * Shows good windows (bright green), avoid windows (coral-red), and a live "now" dot.
+ */
+export function MiniDaylightBar({ day, place, nowMs }: Props) {
+  const { t } = useTranslation('nallaNeram');
+  const { colors } = useTheme();
+  const start = day.panchang.sunrise.getTime();
+  const end = day.panchang.sunset.getTime();
+  const total = end - start;
+  if (total <= 0) return null;
+
+  const goodSegments = [
+    ...(day.calendarNallaNeram.morning ? [day.calendarNallaNeram.morning] : []),
+    ...(day.calendarNallaNeram.evening ? [day.calendarNallaNeram.evening] : []),
+  ]
+    .map((w, idx) => {
+      const c = clipToSpan(w, start, end);
+      return c ? { ...c, key: `mg-${idx}-${w.start}` } : null;
+    })
+    .filter((s): s is { leftPct: number; widthPct: number; key: string } => s !== null);
+
+  const avoidSegments = [
+    { key: 'rahu', interval: day.rahu },
+    { key: 'yama', interval: day.yama },
+    { key: 'kuligai', interval: day.kuligai },
+  ]
+    .map(({ key, interval }) => {
+      const c = clipToSpan(interval, start, end);
+      return c ? { ...c, key: `ma-${key}` } : null;
+    })
+    .filter((s): s is { leftPct: number; widthPct: number; key: string } => s !== null);
+
+  const nowPct =
+    nowMs !== null && nowMs >= start && nowMs <= end ? ((nowMs - start) / total) * 100 : null;
+
+  return (
+    <View style={miniStyles.wrap} accessible={false}>
+      <View style={miniStyles.legend}>
+        <AppText size={11} color={colors.heroText}><AppText size={11} color="#4ADE80">● </AppText>{t('timeline.good')}</AppText>
+        <AppText size={11} color={colors.heroText}><AppText size={11} color="#F87171">● </AppText>{t('timeline.shortAvoid')}</AppText>
+        {nowPct !== null && <AppText size={11} color={colors.heroText}><AppText size={11} color={colors.heroAccent}>● </AppText>{t('timeline.now')}</AppText>}
+      </View>
+      <View style={miniStyles.track}>
+        {goodSegments.map((seg) => (
+          <View
+            key={seg.key}
+            style={[miniStyles.seg, { left: `${seg.leftPct}%`, width: `${seg.widthPct}%`, backgroundColor: '#4ADE80' }]}
+          />
+        ))}
+        {avoidSegments.map((seg) => (
+          <View
+            key={seg.key}
+            style={[miniStyles.seg, { left: `${seg.leftPct}%`, width: `${seg.widthPct}%`, backgroundColor: '#F87171' }]}
+          />
+        ))}
+        {nowPct !== null ? (
+          <View
+            style={[
+              miniStyles.nowDot,
+              { left: `${nowPct}%`, borderColor: colors.heroBg, backgroundColor: colors.heroAccent },
+            ]}
+          />
+        ) : null}
+      </View>
+      <View style={miniStyles.times}>
+        <AppText size={10} color={colors.heroMuted}>
+          ↑ {formatClock(day.panchang.sunrise, place)}
+        </AppText>
+        <AppText size={10} color={colors.heroMuted}>
+          ↓ {formatClock(day.panchang.sunset, place)}
+        </AppText>
+      </View>
+    </View>
+  );
+}
+
+const miniStyles = StyleSheet.create({
+  wrap: { gap: 6, marginTop: 2 },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 2 },
+  track: {
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: 'rgba(255, 255, 255, 0.16)',
+    position: 'relative',
+    overflow: 'visible',
+  },
+  seg: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    borderRadius: 3,
+  },
+  nowDot: {
+    position: 'absolute',
+    top: -3,
+    marginLeft: -6,
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    borderWidth: 2,
+  },
+  times: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+  },
+});
+
 const styles = StyleSheet.create({
   card: { gap: spacing.xs + 2, paddingVertical: 12 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },

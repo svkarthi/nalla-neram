@@ -1,3 +1,4 @@
+import { subtractIntervals } from '@core/astro/intervals';
 import { daySummary } from '@core/astro/panchang';
 import { specialDays, type SpecialId } from '@core/astro/specialDays';
 import { addDays, sameDate, toLocal, type CivilDate } from '@core/astro/time';
@@ -16,13 +17,16 @@ export type UpcomingWindow = {
 export function upcoming(day: NallaNeramDay, profile: Profile) {
   const { date, place } = day.panchang;
   const tomorrow = daySummary(addDays(date, 1), place);
-  const next = dailyTimings(tomorrow, day.basis).calendarNallaNeram;
-  const windows: UpcomingWindow[] = [
-    day.calendarNallaNeram.morning ? { ...day.calendarNallaNeram.morning, isTomorrow: false, label: 'morning' as const } : null,
-    day.calendarNallaNeram.evening ? { ...day.calendarNallaNeram.evening, isTomorrow: false, label: 'evening' as const } : null,
-    next.morning ? { ...next.morning, isTomorrow: true, label: 'morning' as const } : null,
-    next.evening ? { ...next.evening, isTomorrow: true, label: 'evening' as const } : null,
-  ].flatMap((w) => (w ? [w] : []));
+  const next = dailyTimings(tomorrow, day.basis);
+  const windows: UpcomingWindow[] = [];
+  for (const timings of [day, next]) {
+    for (const label of ['morning', 'evening'] as const) {
+      const slot = timings.calendarNallaNeram[label];
+      if (!slot) continue;
+      const available = subtractIntervals([slot], [timings.rahu, timings.yama, timings.kuligai]);
+      for (const window of available) windows.push({ ...window, isTomorrow: timings === next, label });
+    }
+  }
 
   let observance: { id: SpecialId; date: CivilDate } | undefined;
   let good: CivilDate | undefined;

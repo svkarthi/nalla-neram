@@ -69,6 +69,7 @@ const ta = {
     ritu: '{{ayana}} · {{ritu}} ({{season}}) · சக {{saka}}',
   },
   timeline: {
+    shortAvoid: 'கவனம்',
     title: 'பகல் நேரக் காட்சி (உதயம் – அஸ்தமனம்)',
     good: 'நல்ல நேரம்',
     avoid: 'சுபகாரியங்களைத் தவிர்க்க',

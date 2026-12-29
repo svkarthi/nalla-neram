@@ -14,6 +14,7 @@ import {
   WEEKDAYS,
   tithiName,
 } from '@core/astro/names';
+import type { RootStackParamList } from '@core/navigation/types';
 import type { Paksha } from '@core/astro/panchang';
 import { daysBetween, daysInMonth, formatClock, sameDate, toLocal, type CivilDate } from '@core/astro/time';
 import InfoNote from '@core/components/InfoNote';
@@ -32,7 +33,13 @@ import { useTranslation } from 'react-i18next';
 
 type Mode = 'star' | 'thithi' | 'convert';
 
-export default function TamilDateFinderScreen() {
+type Birthday = RootStackParamList['TamilDateFinder'];
+
+export default function TamilDateFinderScreen({ route }: { route?: { params?: Birthday } } = {}) {
+  return <DateFinder key={JSON.stringify(route?.params)} birthday={route?.params} />;
+}
+
+function DateFinder({ birthday }: { birthday?: Birthday }) {
   const { t } = useTranslation('anniversary');
   const { tr, lang } = useLang();
   const { colors, touchMin } = useTheme();
@@ -50,14 +57,22 @@ export default function TamilDateFinderScreen() {
 
   const today = useMemo(() => toLocal(now, place).date, [now, place]);
   const [mode, setMode] = useState<Mode>('star');
-  const [year, setYear] = useState(today.y);
-  const [tamilMonth, setTamilMonth] = useState(4); // Aavani default
-  const [nakshatra, setNakshatra] = useState(savedStar ?? 3); // Rohini or saved birth star
+  const nextBirthday = useMemo(() => {
+    if (!birthday) return;
+    for (let year = today.y; year <= today.y + 2; year++) {
+      const matches = findStarAnniversaries(year, birthday.tamilMonth, birthday.star, place);
+      const next = matches.find(match => daysBetween(today, match.date) >= 0);
+      if (next) return next.date;
+    }
+  }, [birthday, today, place]);
+  const [year, setYear] = useState(nextBirthday?.y ?? today.y);
+  const [tamilMonth, setTamilMonth] = useState(birthday?.tamilMonth ?? 4);
+  const [nakshatra, setNakshatra] = useState(birthday?.star ?? savedStar ?? 3); // Rohini or saved birth star
   const [paksha, setPaksha] = useState<Paksha>('shukla');
   const [tithiNum, setTithiNum] = useState(11); // Ekadashi default
   const [convertDate, setConvertDate] = useState<CivilDate>(today);
-  const [monthChosen, setMonthChosen] = useState(false);
-  const [starChosen, setStarChosen] = useState(savedStar != null);
+  const [monthChosen, setMonthChosen] = useState(Boolean(birthday));
+  const [starChosen, setStarChosen] = useState(Boolean(birthday) || savedStar != null);
   const [thithiChosen, setThithiChosen] = useState(false);
 
   const examples = [
@@ -143,6 +158,12 @@ export default function TamilDateFinderScreen() {
       <AppText size={13} color={colors.muted}>
         {t('subtitle')}
       </AppText>
+      {mode === 'star' && nextBirthday && year === nextBirthday.y && birthday?.star === nakshatra && birthday.tamilMonth === tamilMonth && (
+        <Card style={styles.gap}>
+          <AppText bold color={colors.primaryDark}>{t('nextBirthday', { star: tr(NAKSHATRAS[nakshatra]) })}</AppText>
+          <AppText bold size={18}>{nextBirthday.d} {tr(GREGORIAN_MONTHS[nextBirthday.m - 1])} {nextBirthday.y}</AppText>
+        </Card>
+      )}
       {mode !== 'convert' && examples ? (
         <AppText size={12} color={colors.muted}>
           {t('exampleInputs', { examples })}

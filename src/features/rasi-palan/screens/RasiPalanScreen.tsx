@@ -1,15 +1,15 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { GREGORIAN_MONTHS, NAKSHATRAS, RASHIS, WEEKDAYS } from '@core/astro/names';
-import { addDays, sameDate, toLocal, type CivilDate } from '@core/astro/time';
+import { addDays, formatClock, sameDate, toLocal, type CivilDate } from '@core/astro/time';
 import { NavigationContext } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import FamilySwitcher from '@core/components/FamilySwitcher';
-import InfoNote from '@core/components/InfoNote';
+import InfoNote, { GuideSheet } from '@core/components/InfoNote';
 import PlacePicker from '@core/components/PlacePicker';
 import SaveForSheet from '@core/components/SaveForSheet';
 import ShareTextSheet from '@core/components/ShareTextSheet';
-import type { RootStackParamList } from '@core/navigation/types';
-import { AppText, Card, Chip, IconBadge, Stepper, useBottomInset } from '@core/components/ui';
+import type { ReadingProfile, RootStackParamList } from '@core/navigation/types';
+import { AppText, Card, Chip, IconBadge, PillButton, Stepper, useBottomInset } from '@core/components/ui';
 import { useLang } from '@core/hooks/useLang';
 import { useNow } from '@core/hooks/useNow';
 import { usePlace } from '@core/hooks/usePlace';
@@ -22,21 +22,29 @@ import { Platform, Pressable, ScrollView, Share, StyleSheet, View } from 'react-
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 
+import { nextGoodDay } from '../../nalla-naal/logic';
 import { rasiPalanForDay, type PalanTone, type RasiPalanEntry } from '../logic';
 
-export default function RasiPalanScreen() {
+export default function RasiPalanScreen({ route }: { route?: { params?: RootStackParamList['RasiPalan'] } } = {}) {
+  const reading = route?.params?.reading;
+  return <RasiReading key={JSON.stringify(reading)} reading={reading} />;
+}
+
+function RasiReading({ reading }: { reading?: ReadingProfile }) {
   const { t } = useTranslation('rasiPalan');
   const { t: tc } = useTranslation();
   const { tr } = useLang();
-  const { colors } = useTheme();
+  const { colors, touchMin } = useTheme();
   const place = usePlace();
   const now = useNow(60_000);
   const bottomInset = useBottomInset();
   const navigation = useContext(NavigationContext) as NativeStackNavigationProp<RootStackParamList> | undefined;
-  const birthRashi = useAppSelector((s) => s.profile.birthRashi);
+  const profile = useAppSelector((s) => s.profile);
+  const { birthRashi, birthNakshatra } = reading ?? profile;
+  const [explain, setExplain] = useState(false);
   const members = useAppSelector((s) => s.profile.members) ?? [];
   const activeMemberId = useAppSelector((s) => s.profile.activeMemberId) ?? null;
-  const activeMember = activeMemberId ? members.find((m) => m.id === activeMemberId) : undefined;
+  const activeMember = !reading && activeMemberId ? members.find((m) => m.id === activeMemberId) : undefined;
 
   const today = useMemo(() => toLocal(now, place).date, [now, place]);
   const [picked, setPicked] = useState<CivilDate | null>(null);
@@ -49,6 +57,18 @@ export default function RasiPalanScreen() {
   const isToday = sameDate(date, today);
 
   const palan = useMemo(() => rasiPalanForDay(date, place), [date, place]);
+
+  const ending = toLocal(palan.chandrashtamaEnd, place).date;
+  const endLabel = t(palan.chandrashtamaEnd <= now ? 'ended' : 'endTime', {
+    date: `${ending.d} ${tr(GREGORIAN_MONTHS[ending.m - 1])}`,
+    time: formatClock(palan.chandrashtamaEnd, place),
+  });
+  const nextDay = useMemo(() => {
+    if (expandedRashi === null || palan.entries[expandedRashi]?.tone !== 'caution') return;
+    const person = { birthRashi: expandedRashi, birthNakshatra: expandedRashi === birthRashi ? birthNakshatra : null };
+    const match = nextGoodDay(date, place, person);
+    return match && { date: match, reading: person };
+  }, [expandedRashi, palan, date, place, birthRashi, birthNakshatra]);
 
   const TONE_COLOR: Record<PalanTone, string> = {
     excellent: colors.good,
@@ -74,6 +94,7 @@ export default function RasiPalanScreen() {
       `${t(`tone.${entry.tone}`)} · ${tr(entry.headline)}`,
       '',
       tr(entry.summary),
+      ...(entry.isChandrashtama ? [endLabel] : []),
       `💡 ${tr(entry.advice)}`,
       `🎨 ${t('luckyColor')}: ${tr(entry.luckyColor)} · 🔢 ${t('luckyNumber')}: ${entry.luckyNumber} · 🧭 ${t('luckyDirection')}: ${tr(entry.luckyDirection)}`,
     ];
@@ -90,12 +111,12 @@ export default function RasiPalanScreen() {
         <InfoNote topic="rasi" />
       </View>
 
-      <FamilySwitcher
+      {!reading && <FamilySwitcher
         onSelectMember={(m) => {
           if (m.birthRashi !== null) setExpandedRashi(m.birthRashi);
         }}
         onManage={() => navigation?.navigate('Profile')}
-      />
+      />}
 
       {activeMember ? (
         <AppText size={12} bold color={colors.primaryDark}>
@@ -133,14 +154,19 @@ export default function RasiPalanScreen() {
                 : t('moonTransit', { date: shortDate, rashi: tr(RASHIS[palan.moonRashi]), star: tr(NAKSHATRAS[palan.nakshatra]) })}
             </AppText>
           </View>
-          <View style={[styles.heroPill, { backgroundColor: colors.heroAlertBg }]}>
-            <MaterialCommunityIcons name="alert-circle-outline" size={14} color="#FFD8D8" />
-            <AppText size={12} bold color="#FFD8D8">
-              {isToday
-                ? t('chandrashtamaLineToday', { rashi: tr(RASHIS[palan.chandrashtamaFor]) })
-                : t('chandrashtamaLine', { date: shortDate, rashi: tr(RASHIS[palan.chandrashtamaFor]) })}
-            </AppText>
-          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('explainTransit', {
+            sign: tr(RASHIS[palan.chandrashtamaFor]), end: endLabel,
+          })} onPress={() => setExplain(true)}
+            style={[styles.heroPill, { backgroundColor: colors.heroAlertBg, minHeight: touchMin }]}>
+            <MaterialCommunityIcons name="information-outline" size={18} color="#FFD8D8" />
+            <View style={{ flexShrink: 1 }}>
+              <AppText size={12} bold color="#FFD8D8">
+                {t('atSunrise', { sign: tr(RASHIS[palan.chandrashtamaFor]) })}
+              </AppText>
+              <AppText size={12} color={colors.heroText}>{endLabel}</AppText>
+            </View>
+          </Pressable>
+          {explain && <GuideSheet topic="chandrashtama" onClose={() => setExplain(false)} />}
         </View>
       </Card>
 
@@ -181,7 +207,7 @@ export default function RasiPalanScreen() {
                       <View style={[styles.mineBadge, { backgroundColor: colors.primary }]}>
                         <MaterialCommunityIcons name="star" size={10} color="#fff" />
                         <AppText size={10} bold color="#fff">
-                          {activeMember ? activeMember.name : t('yourRashi')}
+                          {reading ? t('calculated') : activeMember ? activeMember.name : t('yourRashi')}
                         </AppText>
                       </View>
                     ) : null}
@@ -211,6 +237,38 @@ export default function RasiPalanScreen() {
                     {tr(entry.advice)}
                   </AppText>
                 </View>
+
+                {entry.isChandrashtama && navigation ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => {
+                      hapticTap();
+                      navigation.navigate('Padhigam', {
+                        screen: 'PadhigamReader',
+                        params: { padhigamId: 'kolaru-padhigam' },
+                      });
+                    }}
+                    style={({ pressed }) => [
+                      styles.adviceBox,
+                      { minHeight: touchMin, alignItems: 'center' },
+                      { backgroundColor: colors.primaryBg, borderColor: colors.primary + '44', borderWidth: 1 },
+                      pressed && { opacity: 0.78 },
+                    ]}
+                  >
+                    <MaterialCommunityIcons name="book-open-page-variant-outline" size={15} color={colors.primary} />
+                    <View style={styles.flex}>
+                      <AppText size={12} color={colors.text}>{t('traditionalPrayer')}</AppText>
+                      <AppText size={13} bold color={colors.primaryDark}>{t('readKolaru')}</AppText>
+                    </View>
+                    <MaterialCommunityIcons name="chevron-right" size={16} color={colors.primary} />
+                  </Pressable>
+                ) : null}
+
+                {nextDay && navigation && (
+                  <PillButton icon="calendar-star" label={t('nextGood', {
+                    date: `${nextDay.date.d} ${tr(GREGORIAN_MONTHS[nextDay.date.m - 1])}`,
+                  })} onPress={() => navigation.navigate('NallaNaal', { ...nextDay, initialFilter: 'good' })} />
+                )}
 
                 <View style={styles.luckyRow}>
                   <View style={[styles.luckyPill, { backgroundColor: colors.surface, borderColor: colors.border }]}>

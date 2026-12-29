@@ -71,6 +71,7 @@ const en: typeof ta = {
     ritu: '{{ayana}} · {{ritu}} ({{season}}) · Saka {{saka}}',
   },
   timeline: {
+    shortAvoid: 'Avoid',
     title: 'Daylight timeline (Sunrise – Sunset)',
     good: 'Good',
     avoid: 'Avoid',

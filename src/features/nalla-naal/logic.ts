@@ -8,7 +8,7 @@ import { NAKSHATRAS, RASHIS, TAMIL_MONTHS, WEEKDAYS, YOGAS, karanaName, tithiNam
 
 import { weddingDay, type WeddingDay } from '../porutham/muhurtham';
 import { eclipsePeaks } from '../porutham/planets';
-import type { Purpose } from './data/purposes';
+import { PURPOSE_BY_ID, type Purpose } from './data/purposes';
 
 
 export type ReasonCode =
@@ -204,4 +204,12 @@ export const judgeMonthDays = (days: MonthDay[], purpose: Purpose, profile: Prof
 
 export function judgeMonth(year: number, month: number, place: Place, purpose: Purpose, profile: Profile): DayVerdict[] {
   return judgeMonthDays(monthDays(year, month, place), purpose, profile);
+}
+
+export function nextGoodDay(after: CivilDate, place: Place, profile: Profile): CivilDate | undefined {
+  for (let offset = 1; offset <= 60; offset++) {
+    const date = addDays(after, offset);
+    const { grade } = judgeDay(daySummary(date, place), PURPOSE_BY_ID.general, profile);
+    if (grade === 'good' || grade === 'excellent') return date;
+  }
 }

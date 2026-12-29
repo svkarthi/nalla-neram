@@ -1,6 +1,9 @@
 import type ta from './ta';
 
 const en: typeof ta = {
+  palanFor: '{{sign}} · Rasi Palan',
+  daysFor: 'Good days for {{star}}',
+  nextBirthday: 'Next star birthday',
   title: 'Birth Star Finder',
   subtitle: 'Enter your birth date, time and city to find your Janma Nakshatra, Pada, Rashi and Lagna.',
   skipped: 'This time was skipped when local clocks changed. Check the recorded time.',

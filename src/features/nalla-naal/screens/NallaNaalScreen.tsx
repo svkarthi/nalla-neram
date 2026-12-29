@@ -42,7 +42,7 @@ import DayTimes from '../../nalla-neram/components/DayTimes';
 import { nallaNeramDay } from '../../nalla-neram/logic';
 import DayCardSkeleton from '../components/DayCardSkeleton';
 import { PURPOSES, PURPOSE_BY_ID, type PurposeId } from '../data/purposes';
-import { judgeMonthDays, monthDays, type DayVerdict, type Grade, type MonthDay } from '../logic';
+import { judgeMonthDays, monthDays, nextGoodDay, type DayVerdict, type Grade, type MonthDay } from '../logic';
 
 /** The Nalla Neram of one day, computed only when the day is opened. */
 function DayDetail({ verdict, place, purposeName }: { verdict: DayVerdict; place: Place; purposeName: string }) {
@@ -137,10 +137,10 @@ function DayDetail({ verdict, place, purposeName }: { verdict: DayVerdict; place
 type FilterMode = 'good' | 'all' | 'muhurtham' | 'viratham' | 'holidays';
 
 type Props = {
-  route?: { params?: { initialFilter?: FilterMode } };
+  route?: { params?: RootStackParamList['NallaNaal'] };
 };
 
-function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
+function NallaNaalContent({ initialFilter = 'all', reading, date }: NonNullable<RootStackParamList['NallaNaal']>) {
   const { t } = useTranslation('nallaNaal');
   const { tr, lang } = useLang();
   const { colors, isDark, touchMin } = useTheme();
@@ -158,7 +158,8 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
   const now = useNow(60_000);
   const bottomInset = useBottomInset();
   const navigation = useContext(NavigationContext) as NativeStackNavigationProp<RootStackParamList> | undefined;
-  const { birthNakshatra, birthRashi } = useAppSelector((s) => s.profile);
+  const profile = useAppSelector((s) => s.profile);
+  const { birthNakshatra, birthRashi } = reading ?? profile;
   const { reminders, reminderDays: storedReminderDays } = useAppSelector((s) => s.settings);
   const reminderDays = useMemo(() => storedReminderDays ?? [], [storedReminderDays]);
   const activeReminderSet = useMemo(() => new Set<SpecialId>(reminders ? reminderDays : []), [reminders, reminderDays]);
@@ -205,14 +206,20 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
   const todayLocal = useMemo(() => toLocal(now, place).date, [now, place]);
 
   const [purposeId, setPurposeId] = useState<PurposeId>('general');
-  const [cursor, setCursor] = useState<{ y: number; m: number } | null>(null);
+  const [cursor, setCursor] = useState<{ y: number; m: number } | null>(() => {
+    if (date) return date;
+    if (reading && initialFilter === 'good') {
+      return nextGoodDay(addDays(todayLocal, -1), place, reading) ?? null;
+    }
+    return null;
+  });
   const [filter, setFilter] = useState<FilterMode>(initialFilter);
   const viewMode = useAppSelector(s => s.settings.plannerView) ?? 'list';
-  const [showPast, setShowPast] = useState(false);
+  const [showPast, setShowPast] = useState(Boolean(date && date.y === todayLocal.y && date.m === todayLocal.m && date.d < todayLocal.d));
   const [purposeOpen, setPurposeOpen] = useState(false);
   const viratham = filter === 'viratham';
   const holidayMode = filter === 'holidays';
-  const [expanded, setExpanded] = useState<number | null>(null);
+  const [expanded, setExpanded] = useState<number | null>(date?.d ?? null);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const cardYRef = useRef<Record<number, number>>({});
 
@@ -221,17 +228,6 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
     hapticTap();
     setExpanded((prev) => (prev === dayNum ? null : dayNum));
   };
-
-  useEffect(() => {
-    if (expanded === null || viewMode !== 'list') return;
-    const timer = setTimeout(() => {
-      const y = cardYRef.current[expanded];
-      if (y !== undefined) {
-        scrollRef.current?.scrollTo({ y: Math.max(0, y - 12), animated: true });
-      }
-    }, 60);
-    return () => clearTimeout(timer);
-  }, [expanded, viewMode]);
 
   const month = cursor ?? { y: todayLocal.y, m: todayLocal.m };
   const shiftMonth = (delta: number) => {
@@ -277,6 +273,17 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
     ? judgeMonthDays(data.days, PURPOSE_BY_ID[viratham ? 'general' : weddingView ? 'marriage' : purposeId],
       { birthNakshatra, birthRashi }, weddings) : null,
   [data, weddings, monthKey, weddingView, viratham, purposeId, birthNakshatra, birthRashi]);
+
+  useEffect(() => {
+    if (expanded === null || viewMode !== 'list') return;
+    const timer = setTimeout(() => {
+      const y = cardYRef.current[expanded];
+      if (y !== undefined) {
+        scrollRef.current?.scrollTo({ y: Math.max(0, y - 12), animated: true });
+      }
+    }, 60);
+    return () => clearTimeout(timer);
+  }, [expanded, viewMode, verdicts]);
 
   const visible = useMemo(() => {
     if (verdicts === null) return [];
@@ -669,7 +676,7 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.utilityRow}>
             <PillButton compact icon="calendar-search" label={purposeName} accessibilityLabel={`${t('purpose')} ${purposeName}`}
               onPress={() => setPurposeOpen(true)} />
-            {!weddingView && <PillButton compact icon="star-four-points-outline" label={profileSummary || t('profile.show')}
+            {!weddingView && !reading && <PillButton compact icon="star-four-points-outline" label={profileSummary || t('profile.show')}
               onPress={() => navigation?.navigate('Profile')} />}
             {Platform.OS !== 'web' ? (
               <PillButton
@@ -693,7 +700,8 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
         </>
       )}
       {!viratham && !holidayMode && !weddingView && (
-        <FamilySwitcher onManage={() => navigation?.navigate('Profile')} />
+        reading ? <AppText bold size={13} color={colors.primaryDark}>{profileSummary}</AppText>
+          : <FamilySwitcher onManage={() => navigation?.navigate('Profile')} />
       )}
       <BottomSheet visible={purposeOpen} title={t('occasion')} titleAccessibilityLabel={t('purpose')} onClose={() => setPurposeOpen(false)}>
           <ScrollView showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
@@ -1059,8 +1067,8 @@ function NallaNaalContent({ initialFilter }: { initialFilter: FilterMode }) {
 
 /** Keyed by route param so changing the requested initial filter resets screen state. */
 export default function NallaNaalScreen({ route }: Props = {}) {
-  const initialFilter: FilterMode = route?.params?.initialFilter ?? 'all';
-  return <NallaNaalContent key={initialFilter} initialFilter={initialFilter} />;
+  const params = route?.params ?? {};
+  return <NallaNaalContent key={JSON.stringify(params)} {...params} />;
 }
 
 const styles = StyleSheet.create({

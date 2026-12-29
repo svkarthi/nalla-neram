@@ -4,6 +4,7 @@ type Translation = typeof ta;
 
 const en: Translation = {
   title: 'Tamil Date & Star Finder',
+  nextBirthday: '{{star}} · Next star birthday',
   subtitle: 'Find Tamil star birthdays, annual Thithi dates, or convert any date.',
   tabs: {
     starShort: 'Star',

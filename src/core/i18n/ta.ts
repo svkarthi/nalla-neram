@@ -51,7 +51,9 @@ const ta = {
   },
   home: {
     nextTime: 'அடுத்த நேரம் · {{duration}} மீதம்',
-    nextTomorrow: 'நாளை · {{time}}',
+    nextTomorrow: 'அடுத்த நல்ல நேரம் · நாளை {{time}}',
+    nextAt: 'அடுத்த நல்ல நேரம் · {{time}}',
+    openTimings: 'முழு நாள் நேரங்களைப் பார்க்கவும்',
     noMoreToday: 'இன்று இனி நல்ல நேரம் இல்லை',
     activeTime: 'இப்போது நல்ல நேரம் · {{time}} வரை',
     horaiActive: 'சுப ஹோரை: {{planet}} ({{time}} வரை)',

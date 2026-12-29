@@ -1,4 +1,12 @@
 const ta = {
+  atSunrise: 'சூரிய உதயத்தில் சந்திராஷ்டமம் · {{sign}}',
+  ended: '{{date}} · {{time}} மணிக்கு முடிந்தது',
+  endTime: '{{date}} · {{time}} வரை',
+  explainTransit: '{{sign}} சந்திராஷ்டமம் பற்றிய விளக்கம். {{end}}',
+  calculated: 'கணித்த இராசி',
+  traditionalPrayer: 'சந்திராஷ்டமத்திற்கான மரபுவழி வழிபாடு',
+  readKolaru: 'கோளறு திருப்பதிகம் படிக்க',
+  nextGood: 'அடுத்த நல்ல நாள் · {{date}}',
   title: 'இராசி பலன்',
   subtitle: 'சந்திர சஞ்சாரப் பலன்கள்',
   subtitleToday: 'இன்றைய சந்திர சஞ்சாரப் பலன்கள்',

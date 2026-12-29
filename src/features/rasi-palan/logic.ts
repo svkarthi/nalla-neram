@@ -1,9 +1,9 @@
 import type { IconName } from '@core/components/ui';
 import type { Bilingual } from '@core/i18n';
 import { chandrashtamaRashi, DIRECTION_NAMES } from '@core/astro/dayExtras';
-import { dayPanchang, moonRashiAt } from '@core/astro/panchang';
+import { dayPanchang, moonRashiSpans } from '@core/astro/panchang';
 import type { Place } from '@core/astro/sunrise';
-import { julianDay, weekdayOf, type CivilDate } from '@core/astro/time';
+import { weekdayOf, type CivilDate } from '@core/astro/time';
 
 export type PalanTone = 'excellent' | 'good' | 'fair' | 'caution';
 
@@ -27,6 +27,7 @@ export type DailyRasiPalan = {
   moonRashi: number;
   nakshatra: number;
   chandrashtamaFor: number;
+  chandrashtamaEnd: Date;
   entries: RasiPalanEntry[];
 };
 
@@ -154,8 +155,8 @@ const HOUSE_PALAN: Record<number, HouseTemplate> = {
     tone: 'caution',
     headline: { ta: 'சந்திராஷ்டமம் · கவனம் தேவை', en: 'Chandrashtamam · Go Gentle' },
     summary: {
-      ta: 'இன்று சந்திராஷ்டமம் என்பதால் முக்கிய புதிய முயற்சிகள், பெரிய முதலீடுகள் மற்றும் அவசரப் பயணங்களைத் தவிர்ப்பது நல்லது. வழக்கமான பணிகளில் மட்டும் கவனம் செலுத்துங்கள்.',
-      en: 'Chandrashtamam is active today. Postpone major new starts or large commitments and stick calmly to routine work.',
+      ta: 'சூரிய உதயத்தில் சந்திராஷ்டமம். புதிய முயற்சியைத் திட்டமிடும்போது அது முடியும் நேரத்தைப் பாருங்கள்.',
+      en: 'Chandrashtamam was present at sunrise. Check its end time when planning a new start.',
     },
     advice: {
       ta: 'கோளறு திருப்பதிகம் அல்லது இஷ்ட தெய்வ ஸ்லோகம் பாராயணம் செய்யுங்கள்.',
@@ -218,7 +219,7 @@ const DIRECTION_LIST = Object.values(DIRECTION_NAMES);
 export function rasiPalanForDay(date: CivilDate, place: Place): DailyRasiPalan {
   const p = dayPanchang(date, place);
   const wd = weekdayOf(date);
-  const moonRashi = moonRashiAt(julianDay(p.sunrise));
+  const { index: moonRashi, end: chandrashtamaEnd } = moonRashiSpans(p.sunrise, p.nextSunrise)[0];
   const nakshatra = p.nakshatra[0].index;
   const chandrashtamaFor = chandrashtamaRashi(moonRashi);
 
@@ -249,6 +250,7 @@ export function rasiPalanForDay(date: CivilDate, place: Place): DailyRasiPalan {
     moonRashi,
     nakshatra,
     chandrashtamaFor,
+    chandrashtamaEnd,
     entries,
   };
 }

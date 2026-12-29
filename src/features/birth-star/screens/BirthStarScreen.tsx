@@ -1,5 +1,6 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { GREGORIAN_MONTHS, NAKSHATRAS, RASHIS, tithiName } from '@core/astro/names';
+import { tamilDate } from '@core/astro/panchang';
 import { daysInMonth } from '@core/astro/time';
 import ExpandableSection from '@core/components/ExpandableSection';
 import { birthStarTradition } from '../tradition';
@@ -8,13 +9,16 @@ import InfoNote from '@core/components/InfoNote';
 import { placeById } from '@core/astro/places';
 import PlacePicker from '@core/components/PlacePicker';
 import SaveForSheet from '@core/components/SaveForSheet';
-import { AppText, Button, Card, IconBadge, useBottomInset } from '@core/components/ui';
+import { NavigationContext } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { RootStackParamList } from '@core/navigation/types';
+import { AppText, Button, Card, IconBadge, PillButton, useBottomInset } from '@core/components/ui';
 import { useLang } from '@core/hooks/useLang';
 import { usePlace } from '@core/hooks/usePlace';
 import { colors as defaultColors, spacing } from '@core/theme';
 import { useTheme } from '@core/themeContext';
 import { hapticTap } from '@core/utils/haptics';
-import { useMemo, useRef, useState, type ComponentRef } from 'react';
+import { useContext, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -29,6 +33,7 @@ export default function BirthStarScreen() {
   const { t } = useTranslation('birthStar');
   const { tr } = useLang();
   const { colors } = useTheme();
+  const navigation = useContext(NavigationContext) as NativeStackNavigationProp<RootStackParamList> | undefined;
   const current = usePlace();
   const [birthCity, setBirthCity] = useState(current.id);
   const place = placeById(birthCity);
@@ -250,6 +255,38 @@ export default function BirthStarScreen() {
           icon={savedNotice ? 'check-circle-outline' : 'account-arrow-right-outline'}
           onPress={openSaveFor}
         />
+        {navigation ? (
+          <View style={styles.nextRow}>
+            <PillButton compact icon="zodiac-leo"
+              label={t('palanFor', { sign: tr(RASHIS[result.rashi]) })}
+              onPress={() => {
+                hapticTap();
+                navigation.navigate('RasiPalan', {
+                  reading: { birthRashi: result.rashi, birthNakshatra: result.nakshatra },
+                });
+              }}
+            />
+            <PillButton compact icon="calendar-star"
+              label={t('daysFor', { star: tr(NAKSHATRAS[result.nakshatra]) })}
+              onPress={() => {
+                hapticTap();
+                navigation.navigate('NallaNaal', {
+                  initialFilter: 'good',
+                  reading: { birthRashi: result.rashi, birthNakshatra: result.nakshatra },
+                });
+              }}
+            />
+            <PillButton compact icon="cake-variant-outline" label={t('nextBirthday')}
+              onPress={() => {
+                hapticTap();
+                navigation.navigate('TamilDateFinder', {
+                  star: result.nakshatra,
+                  tamilMonth: tamilDate({ y: year, m: month, d: clampedDay }, place).month,
+                });
+              }}
+            />
+          </View>
+        ) : null}
         <SaveForSheet
           visible={saveSheetOpen}
           newNakshatra={result.nakshatra}
@@ -415,6 +452,7 @@ const styles = StyleSheet.create({
   dateSummaryCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   gap: { gap: spacing.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  nextRow: { gap: spacing.sm },
   flex: { flex: 1 },
   label: { width: 120 },
   sheetScroll: { flexShrink: 1 },

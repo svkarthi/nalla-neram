@@ -55,7 +55,9 @@ const en: Translation = {
   },
   home: {
     nextTime: 'Next good time in {{duration}}',
-    nextTomorrow: 'Tomorrow · {{time}}',
+    nextTomorrow: 'Next good time · Tomorrow {{time}}',
+    nextAt: 'Next good time · {{time}}',
+    openTimings: 'Open full day timings',
     noMoreToday: 'No remaining Nalla Neram today',
     activeTime: 'Good time now · until {{time}}',
     horaiActive: 'Favourable Horai: {{planet}} (until {{time}})',
