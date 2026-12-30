@@ -258,16 +258,17 @@
     </div>
 
     <div class="actions">
-      <a class="btn btn-primary" href="./">செயலியைத் திறக்கவும் →</a>
+      <a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=com.svkarthi.nallaneram" target="_blank" rel="noopener noreferrer">Google Play Store-ல் பதிவிறக்க ›</a>
       <div class="btn-row">
-        <a class="btn btn-gold" href="nalla-neram-promo-reel.mp4" download="nalla-neram-promo-reel.mp4">⬇ பதிவிறக்கு</a>
-        <button class="btn btn-outline" id="shareBtn" type="button">🔗 பகிரவும்</button>
+        <a class="btn btn-gold" href="nalla-neram-promo-reel.mp4" download="nalla-neram-promo-reel.mp4">⬇ காணொளி பதிவிறக்க</a>
+        <button class="btn btn-outline" id="shareBtn" type="button">🔗 பகிர்க</button>
       </div>
+      <a class="btn btn-outline" href="./">இணையச் செயலியைத் திறக்க ›</a>
     </div>
 
     <div class="trust-strip">
       <span>✓ இலவசம்</span>
-      <span>✓ விளம்பரமில்லை</span>
+      <span>✓ விளம்பரங்கள் இல்லை</span>
       <span>✓ லாகின் தேவையில்லை</span>
       <span>✓ இணையம் இல்லாமலும் இயங்கும்</span>
     </div>
@@ -346,7 +347,7 @@
         if (navigator.share) return await navigator.share(data);
         await navigator.clipboard.writeText(window.location.href);
         btn.textContent = '✓ இணைப்பு நகலெடுக்கப்பட்டது';
-        setTimeout(() => { btn.textContent = '🔗 பகிரவும்'; }, 2000);
+        setTimeout(() => { btn.textContent = '🔗 பகிர்க'; }, 2000);
       } catch {}
     });
   </script>

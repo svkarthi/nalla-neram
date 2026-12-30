@@ -98,10 +98,10 @@ def render_frames(export, work):
                                    locale="ta-IN", timezone_id="Asia/Kolkata")
             app.goto(f"http://127.0.0.1:{server.server_port}/")
             # Capture the returning-user Home layout and fail on a stale export.
-            app.get_by_text("தவிர்", exact=True).click()
+            app.get_by_text("தவிர்க்க", exact=True).click()
             app.get_by_text("மொழி & ஊர் தேர்வு", exact=True).wait_for(state="hidden")
-            app.get_by_text("தேடல்", exact=True).wait_for()
-            app.get_by_text("அனைத்துக் கருவிகள்", exact=True).wait_for()
+            app.get_by_text("இன்று", exact=True).first.wait_for()
+            app.get_by_text("கருவிகள்", exact=True).wait_for()
             app.evaluate("document.fonts.ready")
             home = work / "home.png"
             section = app.get_by_text("மேலும் கருவிகள்", exact=True).bounding_box()
@@ -138,7 +138,7 @@ def render_frames(export, work):
             """
 
             contents = [
-                "<header><h1>நல்ல நேரம்</h1><p>தினசரி நல்ல நேரம், நல்ல நாள், இராசி, வாஸ்து — ஒரே இடத்தில்</p></header>"
+                "<header><h1>நல்ல நேரம்</h1><p>உடனடி நேர நிலை, பகல் நேரக் காட்சி, நல்ல நாள், இராசி, வாஸ்து — ஒரே இடத்தில்</p></header>"
                 f'<img class="phone" src="{data_url(home, "image/png")}" alt="முகப்புத் திரை">'
             ]
             for kind, title, subtitle, payload in SCENES:
@@ -152,10 +152,11 @@ def render_frames(export, work):
 
             contents.append(
                 f'<div class="closing"><img src="{icon}" alt=""><h1>நல்ல நேரம்</h1>'
-                "<p>இலவசம் · விளம்பரமில்லை</p>"
+                "<p>இலவசம் · விளம்பரங்கள் இல்லை</p>"
                 '<p class="soft">லாகின் தேவையில்லை · இணையம் இல்லாமலும் இயங்கும்</p>'
                 '<p class="soft">பகல் · இரவு · சாதனம் · பெரிய எழுத்து முறை</p>'
-                '<p>இப்போதே பயன்படுத்துங்கள்</p><p class="url">svkarthi.github.io/nalla-neram</p></div>'
+                '<p>Google Play Store-ல் கிடைக்கிறது</p>'
+                '<p class="url">svkarthi.github.io/nalla-neram</p></div>'
             )
 
             paths = []
