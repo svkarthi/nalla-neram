@@ -38,12 +38,12 @@ type Props = {
 export default function DayTimes({ day, date, place, compact = false, nowMs = null }: Props) {
   const { t } = useTranslation('nallaNeram');
   const { tr } = useLang();
-  const { colors, isDark } = useTheme();
+  const { colors, isDark, fontScaleFactor } = useTheme();
   const badTintBorder = isDark ? '#5C2626' : '#F2C6C6';
   const birthRashi = useAppSelector((s) => s.profile.birthRashi);
   const [showAllLagna, setShowAllLagna] = useState(false);
   const { width, fontScale } = useContentDimensions();
-  const stackedText = width < 360 || fontScale > 1.15;
+  const stackedText = (width - (compact ? 32 : 0)) / (fontScale * fontScaleFactor) < 360;
   const spanRowStyle = [styles.spanRow, stackedText && styles.spanRowStacked];
   const spanLabelStyle = [styles.spanLabel, stackedText && styles.spanLabelStacked];
   const spanValueStyle = stackedText ? styles.spanValueStacked : styles.flex;
@@ -122,16 +122,18 @@ export default function DayTimes({ day, date, place, compact = false, nowMs = nu
       />
       <View style={styles.avoidStrip}>
         {(['rahu', 'yama', 'kuligai'] as const).map((k) => (
-          <View key={k} style={[styles.avoidPill, { backgroundColor: colors.badBg, borderColor: badTintBorder }]}>
+          <View key={k} style={[styles.avoidPill, stackedText && styles.avoidWide, { backgroundColor: colors.badBg, borderColor: badTintBorder }]}>
             <AppText size={12} bold color={colors.primaryDark} center>
               {t(`avoid.${k}`)}
             </AppText>
-            <AppText bold size={12} color={colors.bad} center>
-              {formatClock(day[k].start, place)}
-            </AppText>
-            <AppText size={12} color={colors.bad} center>
-              {formatClock(day[k].end, place)}
-            </AppText>
+            {stackedText ? (
+              <AppText size={12} color={colors.bad} center>{formatClockRange(day[k], place)}</AppText>
+            ) : (
+              <>
+                <AppText bold size={12} color={colors.bad} center>{formatClock(day[k].start, place)}</AppText>
+                <AppText size={12} color={colors.bad} center>{formatClock(day[k].end, place)}</AppText>
+              </>
+            )}
           </View>
         ))}
       </View>
@@ -392,6 +394,7 @@ const styles = StyleSheet.create({
   divider: { height: 1, marginVertical: 2 },
   noMargin: { marginRight: 0, marginBottom: 0 },
   avoidStrip: { flexWrap: 'wrap', flexDirection: 'row', gap: spacing.sm },
+  avoidWide: { flexBasis: '100%', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-evenly', gap: spacing.sm },
   avoidPill: {
     flexGrow: 1,
     flexBasis: 90,

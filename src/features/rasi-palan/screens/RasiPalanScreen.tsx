@@ -148,7 +148,7 @@ function RasiReading({ reading }: { reading?: ReadingProfile }) {
         <View style={styles.heroPills}>
           <View style={styles.heroPill}>
             <MaterialCommunityIcons name="moon-waning-crescent" size={14} color={colors.heroAccent} />
-            <AppText size={12} bold color={colors.heroText}>
+            <AppText size={12} bold color={colors.heroText} style={{ flexShrink: 1 }}>
               {isToday
                 ? t('moonTransitToday', { rashi: tr(RASHIS[palan.moonRashi]), star: tr(NAKSHATRAS[palan.nakshatra]) })
                 : t('moonTransit', { date: shortDate, rashi: tr(RASHIS[palan.moonRashi]), star: tr(NAKSHATRAS[palan.nakshatra]) })}
@@ -363,8 +363,9 @@ const styles = StyleSheet.create({
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   notice: { paddingVertical: 8, paddingHorizontal: 12 },
   heroCard: { gap: spacing.sm, alignItems: 'center' },
-  heroPills: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 },
+  heroPills: { alignSelf: 'stretch', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 },
   heroPill: {
+    maxWidth: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,

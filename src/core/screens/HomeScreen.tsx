@@ -376,7 +376,7 @@ export default function HomeScreen() {
                 </AppText>
                 {preview ? (
                   <View style={[styles.tileBadge, { backgroundColor: colors.surface }]}>
-                    <AppText size={11} bold color={colors.primaryDark} numberOfLines={seniorMode ? 2 : 1} ellipsizeMode="tail">
+                    <AppText size={11} bold color={colors.primaryDark}>
                       {preview}
                     </AppText>
                   </View>

@@ -38,10 +38,10 @@ export default function GuideScreen() {
         >
           <Card style={styles.toolCard}>
             <IconBadge icon="ruler" size={38} color={colors.primary} bg={colors.primaryBg} />
-            <AppText bold size={14} color={colors.primaryDark} numberOfLines={1}>
+            <AppText bold size={14} color={colors.primaryDark} center>
               {t('guide.manaiyadiShort')}
             </AppText>
-            <AppText size={12} color={colors.muted} numberOfLines={1}>
+            <AppText size={12} color={colors.muted} center>
               {t('guide.manaiyadiSub')}
             </AppText>
           </Card>
@@ -57,10 +57,10 @@ export default function GuideScreen() {
         >
           <Card style={styles.toolCard}>
             <IconBadge icon="calendar-outline" size={38} color={colors.good} bg={colors.goodBg} />
-            <AppText bold size={14} color={colors.primaryDark} numberOfLines={1}>
+            <AppText bold size={14} color={colors.primaryDark} center>
               {t('guide.vastuDaysShort')}
             </AppText>
-            <AppText size={12} color={colors.muted} numberOfLines={1}>
+            <AppText size={12} color={colors.muted} center>
               {t('guide.vastuDaysSub')}
             </AppText>
           </Card>
@@ -165,8 +165,8 @@ export default function GuideScreen() {
                     <AppText size={13} color={colors.muted}>
                       {preview}{extra}
                     </AppText>
+                    {room.weight === 2 ? <Chip label={t('guide.critical')} color={colors.primary} style={styles.noMargin} /> : null}
                   </View>
-                  {room.weight === 2 ? <Chip label={t('guide.critical')} color={colors.primary} style={styles.noMargin} /> : null}
                   <MaterialCommunityIcons name="chevron-right" size={20} color={colors.muted} />
                 </Card>
               </Pressable>
@@ -189,10 +189,10 @@ const styles = StyleSheet.create({
   container: { padding: spacing.md, gap: spacing.md },
   toolRow: { flexDirection: 'row', gap: spacing.sm },
   toolCell: { flex: 1 },
-  toolCard: { alignItems: 'center', gap: 4, paddingVertical: spacing.sm + 4, paddingHorizontal: spacing.sm },
+  toolCard: { flexGrow: 1, alignItems: 'center', gap: 4, paddingVertical: spacing.sm + 4, paddingHorizontal: spacing.sm },
   flex: { flex: 1 },
   pressed: { opacity: 0.85, transform: [{ scale: 0.985 }] },
   roomCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm + 2 },
   dirCard: { gap: spacing.xs, alignItems: 'flex-start' },
-  noMargin: { marginRight: 0, marginBottom: 0 },
+  noMargin: { alignSelf: 'flex-start', marginTop: 4, marginRight: 0, marginBottom: 0 },
 });

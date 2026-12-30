@@ -1,8 +1,26 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors } from '../theme';
+import { colors, fonts } from '../theme';
+import { useTheme } from '../themeContext';
+
+/** Allow longer route titles to wrap inside the native navigation bar. */
+export function WrappingHeaderTitle({ children }: { children: string }) {
+  const { colors } = useTheme();
+  return (
+    <Text
+      accessibilityRole="header"
+      numberOfLines={2}
+      adjustsFontSizeToFit
+      minimumFontScale={0.85}
+      maxFontSizeMultiplier={1.2}
+      style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.heroText }}
+    >
+      {children}
+    </Text>
+  );
+}
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 

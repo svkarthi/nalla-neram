@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 
+import { useContentDimensions } from '../hooks/useContentDimensions';
 import { spacing } from '../theme';
 import { useTheme } from '../themeContext';
 import { hapticTap } from '../utils/haptics';
@@ -52,7 +53,10 @@ export default function ExpandableSection({
   children,
 }: Props) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
+  const { colors, fontScaleFactor } = useTheme();
+  const { width, fontScale } = useContentDimensions();
+  const compact = width / (fontScale * fontScaleFactor) < (extra ? 435 : 360);
+  const hideBadge = !!extra && width / (fontScale * fontScaleFactor) < 345;
   const resolvedColor = color ?? colors.primaryDark;
   const resolvedBg = bg ?? colors.primaryBg;
   const resolvedSummaryColor = summaryColor ?? colors.text;
@@ -77,21 +81,21 @@ export default function ExpandableSection({
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ expanded: open }}
-          accessibilityLabel={accessibilityLabel}
+          accessibilityLabel={accessibilityLabel ?? title}
           onPress={toggle}
-          style={({ pressed }) => [styles.flex, pressed && { opacity: 0.8 }]}
+          style={({ pressed }) => [styles.toggle, pressed && { opacity: 0.8 }]}
         >
           <SectionHeader
-            icon={icon}
-            iconNode={iconNode}
+            icon={hideBadge ? undefined : icon}
+            iconNode={hideBadge ? undefined : iconNode}
             title={title}
             color={resolvedColor}
             bg={resolvedBg}
             right={
               <View style={[styles.togglePill, { backgroundColor: colors.primaryBg }]}>
-                <AppText size={12} bold color={colors.primary}>
+                {!compact && <AppText size={12} bold color={colors.primary}>
                   {open ? resolvedHide : resolvedShow}
-                </AppText>
+                </AppText>}
                 <MaterialCommunityIcons name={open ? 'chevron-up' : 'chevron-down'} size={16} color={colors.primary} />
               </View>
             }
@@ -123,6 +127,7 @@ export default function ExpandableSection({
 const styles = StyleSheet.create({
   stack: { gap: spacing.md },
   flex: { flex: 1 },
+  toggle: { flex: 1, minWidth: 0, minHeight: 44, justifyContent: 'center' },
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 0 },
   togglePill: {
     flexDirection: 'row',

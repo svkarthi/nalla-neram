@@ -120,7 +120,8 @@ export function CollapsibleHeader({ title, topInset, translateY, left, right }: 
           <View style={styles.side}>{left}</View>
           <Text
             accessibilityRole="header"
-            numberOfLines={1}
+            numberOfLines={2}
+            maxFontSizeMultiplier={1.2}
             adjustsFontSizeToFit
             minimumFontScale={0.82}
             style={[

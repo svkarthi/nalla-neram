@@ -162,7 +162,7 @@ export default function PlotGuideScreen() {
                 >
                   <Card style={[styles.shapeCell, active && { borderColor: fg, borderWidth: 2 }]}>
                     <ShapeGraphic shape={shape} size={56} />
-                    <AppText bold size={12} color={colors.primaryDark} center numberOfLines={2}>
+                    <AppText bold size={12} color={colors.primaryDark} center>
                       {tr(shape.name)}
                     </AppText>
                     <Chip label={t(`plot.verdict.${shape.verdict}`)} color={fg} style={styles.noMargin} />
@@ -389,7 +389,7 @@ const styles = StyleSheet.create({
   },
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -spacing.xs },
   cellWrap: { padding: spacing.xs },
-  shapeCell: { alignItems: 'center', gap: 6, minHeight: 146, justifyContent: 'space-between', padding: spacing.sm },
+  shapeCell: { flexGrow: 1, alignItems: 'center', gap: 6, minHeight: 146, justifyContent: 'space-between', padding: spacing.sm },
   diagramCard: { alignItems: 'center', gap: spacing.xs },
   compassRow: { alignItems: 'center' },
   diagramMid: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },

@@ -147,7 +147,7 @@ export default function PadhigamLibraryScreen() {
           </View>
 
           <View style={[styles.itemFooter, { borderTopColor: colors.border }]}>
-            <AppText size={11} color={colors.muted} style={styles.flex} numberOfLines={1}>
+            <AppText size={11} color={colors.muted} style={styles.flex}>
               {tr(p.author)} · {tr(p.source)}
             </AppText>
             <AppText size={11} bold color={colors.primaryDark}>

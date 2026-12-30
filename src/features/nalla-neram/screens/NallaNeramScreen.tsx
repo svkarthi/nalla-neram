@@ -459,7 +459,7 @@ export default function NallaNeramScreen({ route }: Props = {}) {
               <AppText bold size={14} color={colors.primaryDark}>
                 {tr(padhigamRec.padhigam.title)}
               </AppText>
-              <AppText size={12} color={colors.muted} numberOfLines={2}>
+              <AppText size={12} color={colors.muted}>
                 {tr(padhigamRec.reason)}
               </AppText>
             </View>

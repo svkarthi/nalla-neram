@@ -8,7 +8,7 @@ import ts from 'typescript';
 
 import '../src/core/i18n';
 import i18n from '../src/core/i18n';
-import { PillButton } from '../src/core/components/ui';
+import { Button, PillButton } from '../src/core/components/ui';
 import * as useNowMod from '../src/core/hooks/useNow';
 import profile from '../src/core/store/profileSlice';
 import settings, { setLanguage, setSeniorMode } from '../src/core/store/settingsSlice';
@@ -244,6 +244,20 @@ describe('layout overflow & wrapping guards', () => {
 
   afterAll(() => {
     jest.restoreAllMocks();
+  });
+
+  it.each(['ta', 'en'] as const)('keeps long action labels inside the icon button (%s)', async (lang) => {
+    const title = lang === 'ta' ? 'இந்த திசையில் அறையை அமைக்க' : 'Assign a room in this direction';
+    await render(
+      <Provider store={makeStore(lang, true)}>
+        <View style={{ width: 240 }}>
+          <Button title={title} icon="map-marker-plus-outline" onPress={jest.fn()} />
+        </View>
+      </Provider>,
+    );
+    const label = screen.getByText(title);
+    expect(flattenNodeStyle(label).flexShrink).toBe(1);
+    expect(getAncestors(label).some(node => flattenNodeStyle(node).maxWidth === '100%')).toBe(true);
   });
 
   describe('PillButton containment', () => {

@@ -22,7 +22,7 @@ import SearchScreen from '../screens/SearchScreen';
 import SettingsScreen from '../screens/SettingsScreen';
 import { fonts } from '../theme';
 import { useTheme } from '../themeContext';
-import { HeaderRightActions, navigateToMainHome } from './HeaderActions';
+import { HeaderRightActions, navigateToMainHome, WrappingHeaderTitle } from './HeaderActions';
 import { stackTransitionOptions } from './headerStyle';
 import type { RootStackParamList } from './types';
 
@@ -189,6 +189,7 @@ export default function RootNavigator() {
           name="NallaNaal"
           component={NallaNaalScreen}
           options={({ route }) => ({
+            headerTitle: route.params?.initialFilter === 'holidays' ? WrappingHeaderTitle : undefined,
             title:
               route.params?.initialFilter === 'viratham'
                 ? t('virathamTitle', { ns: 'nallaNaal' })

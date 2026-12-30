@@ -11,6 +11,7 @@ import InfoNote from '@core/components/InfoNote';
 import ScoreRing from '@core/components/ScoreRing';
 import ShareTextSheet from '@core/components/ShareTextSheet';
 import { AppText, Button, Card, Chip, EmptyState, IconBadge, Segmented, SectionHeader, useBottomInset, type IconName } from '@core/components/ui';
+import { useContentDimensions } from '@core/hooks/useContentDimensions';
 import { useLang } from '@core/hooks/useLang';
 import { useAppDispatch, useAppSelector } from '@core/store/hooks';
 import { spacing } from '@core/theme';
@@ -178,8 +179,9 @@ function PersonPicker({
 
 export default function PoruthamScreen({ route }: { route?: RouteProp<RootStackParamList, 'Porutham'> } = {}) {
   const { t } = useTranslation('porutham');
-  const { tr } = useLang();
-  const { colors, isDark } = useTheme();
+  const { tr, lang } = useLang();
+  const { colors, isDark, fontScaleFactor } = useTheme();
+  const { width, fontScale } = useContentDimensions();
   const STATUS_COLOR: Record<MatchStatus, string> = {
     good: colors.good,
     moderate: colors.ok,
@@ -294,7 +296,7 @@ export default function PoruthamScreen({ route }: { route?: RouteProp<RootStackP
   const members = useAppSelector((s) => s.profile.members) ?? [];
   const activeMemberId = useAppSelector((s) => s.profile.activeMemberId) ?? null;
   const activeMember = activeMemberId ? members.find((m) => m.id === activeMemberId) : undefined;
-  const { lang } = useLang();
+  const stackResults = width / (fontScaleFactor * Math.min(fontScale, 1.4)) < (lang === 'ta' ? 520 : 400);
   const profileBtnLabel = activeMember
     ? (lang === 'ta' ? `${activeMember.name} சுயவிவரத்தைப் பயன்படுத்து` : `Use ${activeMember.name}'s profile`)
     : t('useProfile');
@@ -440,20 +442,21 @@ export default function PoruthamScreen({ route }: { route?: RouteProp<RootStackP
             right={<InfoNote topic="compatibility" />}
           />
           <AppText size={12} color={colors.muted}>{t('breakdownHint')}</AppText>
-          <Card style={styles.gap}>
-            {result.items.map((item) => {
-              const color = STATUS_COLOR[item.status];
-              return (
-                <View key={item.id} style={styles.row}>
-                  <AppText bold style={styles.flex}>
-                    {tr(PORUTHAM_NAMES[item.id])}
-                    {item.critical ? ` ★` : ''}
+          <Card>
+            {result.items.map((item, index) => (
+              <View key={item.id} style={[
+                styles.row, styles.resultRow,
+                index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+              ]}>
+                <View style={[styles.flex, stackResults ? styles.stackedResult : styles.row]}>
+                  <AppText bold style={stackResults ? undefined : styles.flex}>
+                    {item.critical ? '★\u00a0' : ''}{tr(PORUTHAM_NAMES[item.id])}
                   </AppText>
-                  <Chip label={t(`status.${item.status}`)} color={color} style={styles.noMargin} />
-                  <InfoNote topic={item.id} />
+                  <Chip label={t(`status.${item.status}`)} color={STATUS_COLOR[item.status]} style={styles.resultChip} />
                 </View>
-              );
-            })}
+                <InfoNote topic={item.id} />
+              </View>
+            ))}
           </Card>
 
         </>
@@ -667,7 +670,9 @@ const styles = StyleSheet.create({
   },
   clearAction: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 44, alignSelf: 'center', paddingHorizontal: spacing.sm },
   chipOnText: { color: '#fff' },
-  noMargin: { marginRight: 0, marginBottom: 0 },
+  resultRow: { paddingVertical: spacing.sm },
+  stackedResult: { alignItems: 'flex-start', gap: spacing.xs },
+  resultChip: { marginRight: 0, marginBottom: 0, maxWidth: '100%' },
   matchRow: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: 6 },
   matchInfo: { flex: 1, gap: 2 },
   sheetGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingBottom: spacing.xs },

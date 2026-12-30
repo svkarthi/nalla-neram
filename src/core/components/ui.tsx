@@ -114,9 +114,11 @@ export function SectionHeader({
   const { colors } = useTheme();
   return (
     <View style={styles.sectionHeader}>
-      <View style={[styles.sectionIcon, { backgroundColor: bg ?? colors.primaryBg }]}>
-        {iconNode ?? (icon ? <MaterialCommunityIcons name={icon} size={17} color={color ?? colors.primaryDark} /> : null)}
-      </View>
+      {(iconNode || icon) ? (
+        <View style={[styles.sectionIcon, { backgroundColor: bg ?? colors.primaryBg }]}>
+          {iconNode ?? <MaterialCommunityIcons name={icon} size={17} color={color ?? colors.primaryDark} />}
+        </View>
+      ) : null}
       <AppText bold size={16} color={colors.primaryDark} style={styles.flex} accessibilityLabel={accessibilityLabel}>
         {title}
       </AppText>
@@ -169,7 +171,7 @@ export function Button({ title, onPress, variant = 'primary', icon, disabled, st
     >
       <View style={styles.buttonInner}>
         {icon ? <MaterialCommunityIcons name={icon} size={18} color={fg} /> : null}
-        <AppText bold size={14} color={fg} center>
+        <AppText bold size={14} color={fg} center style={styles.buttonLabel}>
           {title}
         </AppText>
       </View>
@@ -349,11 +351,13 @@ type SegmentedProps<T extends string> = {
 };
 
 export function Segmented<T extends string>({ options, value, onChange }: SegmentedProps<T>) {
-  const { colors, touchMin, seniorMode } = useTheme();
+  const { colors, touchMin, fontScaleFactor } = useTheme();
   const { width, fontScale } = useContentDimensions();
-  const effectiveScale = fontScale * (seniorMode ? 1.18 : 1);
+  const effectiveScale = fontScale * fontScaleFactor;
   const gridTwoByTwo = options.length >= 4 && width / effectiveScale < 435;
-  const stackVertical = options.length === 3 && width / effectiveScale < 250;
+  // Long choices need room for whole words at larger text sizes.
+  const stackVertical = (options.length === 3 && width / effectiveScale < 310)
+    || (options.length === 2 && width / effectiveScale < 345 && options.some(o => o.label.length > 10));
   const tightRow = options.length === 3 && !stackVertical && width / effectiveScale < 365;
   return (
     <View
@@ -487,7 +491,7 @@ export function Stepper({ label, onPrev, onNext, prevDisabled = false, nextDisab
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
+  flex: { flex: 1, minWidth: 0 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: 2 },
   sectionIcon: {
     width: 30,
@@ -513,7 +517,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  buttonInner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  buttonInner: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  buttonLabel: { flexShrink: 1, minWidth: 0 },
   card: {
     borderRadius: 16,
     padding: spacing.md,
@@ -529,6 +534,7 @@ const styles = StyleSheet.create({
     right: -24,
   },
   chip: {
+    maxWidth: '100%',
     borderWidth: 1,
     borderRadius: 999,
     paddingHorizontal: 10,

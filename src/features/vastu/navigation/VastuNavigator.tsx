@@ -1,6 +1,6 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import type { IconName } from '@core/components/ui';
-import { HeaderBackButton, HeaderRightActions, navigateToMainHome } from '@core/navigation/HeaderActions';
+import { HeaderBackButton, HeaderRightActions, navigateToMainHome, WrappingHeaderTitle } from '@core/navigation/HeaderActions';
 import { headerStyle, stackTransitionOptions } from '@core/navigation/headerStyle';
 import type { RootStackParamList } from '@core/navigation/types';
 import { useAndroidInsets } from '@core/hooks/useContentDimensions';
@@ -135,16 +135,16 @@ export default function VastuNavigator() {
         component={VastuDaysScreen}
         options={{
           title: t('traditional.vastuDays'),
-          headerTitleStyle: { fontFamily: fonts.bold, fontSize: 15, color: colors.heroText },
+          headerTitle: WrappingHeaderTitle,
         }}
       />
-      <Stack.Screen name="EntranceFinder" component={EntranceFinderScreen} options={{ title: t('entrance.title') }} />
+      <Stack.Screen name="EntranceFinder" component={EntranceFinderScreen} options={{ title: t('entrance.title'), headerTitle: WrappingHeaderTitle }} />
       <Stack.Screen
         name="PlotGuide"
         component={PlotGuideScreen}
         options={{
           title: t('plot.title'),
-          headerTitleStyle: { fontFamily: fonts.bold, fontSize: 15, color: colors.heroText },
+          headerTitle: WrappingHeaderTitle,
         }}
       />
       <Stack.Screen
@@ -152,7 +152,7 @@ export default function VastuNavigator() {
         component={HomeChecklistScreen}
         options={{
           title: t('guide.checklistShort'),
-          headerTitleStyle: { fontFamily: fonts.bold, fontSize: 15, color: colors.heroText },
+          headerTitle: WrappingHeaderTitle,
         }}
       />
       <Stack.Screen name="RoomDetail" component={RoomDetailScreen} />

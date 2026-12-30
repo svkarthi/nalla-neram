@@ -168,8 +168,8 @@ export default function EntranceFinderScreen({ route }: Props = {}) {
             <AppText bold size={17} color={colors.primaryDark}>
               {selected.code} · {tr(selected.name)}
             </AppText>
+            <Chip label={t(`entrance.verdict.${selected.verdict}`)} color={VERDICT_COLOR[selected.verdict]} style={styles.noMargin} />
           </View>
-          <Chip label={t(`entrance.verdict.${selected.verdict}`)} color={VERDICT_COLOR[selected.verdict]} style={styles.noMargin} />
         </View>
         <AppText size={14} color={colors.text}>
           {tr(selected.note)}
@@ -211,8 +211,8 @@ export default function EntranceFinderScreen({ route }: Props = {}) {
                 <AppText size={12} color={colors.muted}>
                   {tr(pada.note)}
                 </AppText>
+                <Chip label={t(`entrance.verdict.${pada.verdict}`)} color={fg} style={styles.noMargin} />
               </View>
-              <Chip label={t(`entrance.verdict.${pada.verdict}`)} color={fg} style={styles.noMargin} />
             </Pressable>
           );
         })}
@@ -283,5 +283,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   flex: { flex: 1 },
-  noMargin: { marginRight: 0, marginBottom: 0 },
+  noMargin: { alignSelf: 'flex-start', marginTop: 4, marginRight: 0, marginBottom: 0 },
 });

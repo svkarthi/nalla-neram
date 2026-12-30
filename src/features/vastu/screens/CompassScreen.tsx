@@ -32,11 +32,14 @@ function cardinalOf(deg: number): 'N' | 'E' | 'S' | 'W' {
 export default function CompassScreen() {
   const { t } = useTranslation('vastu');
   const { lang, tr } = useLang();
-  const { colors } = useTheme();
+  const { colors, fontScaleFactor } = useTheme();
   const navigation = useNavigation<{ navigate: (screen: string) => void }>();
   const dispatch = useAppDispatch();
   const focused = useIsFocused();
-  const { width, height } = useContentDimensions();
+  const { width, height, fontScale } = useContentDimensions();
+  const textScale = fontScaleFactor * Math.min(fontScale, 1.4);
+  const shortAction = { flexGrow: 1, flexShrink: 1, flexBasis: Math.ceil((lang === 'ta' ? 168 : 142) * textScale) };
+  const directionAction = { flexGrow: 1, flexShrink: 1, flexBasis: Math.ceil((lang === 'ta' ? 238 : 180) * textScale) };
   const bottomInset = useBottomInset();
   const voice = useAppSelector((s) => s.settings.voice);
   const { declination, history } = useAppSelector((s) => s.compass);
@@ -87,9 +90,9 @@ export default function CompassScreen() {
       {available === false ? (
         <Card style={styles.stack}>
           <AppText color={colors.bad}>{t('compass.unavailable')}</AppText>
-          <View style={styles.row}>
-            <Button title={t('tabs.guide')} icon="book-open-outline" variant="outline" onPress={() => navigation.navigate('Guide')} style={styles.flex} />
-            <Button title={t('tabs.plan')} icon="floor-plan" variant="outline" onPress={() => navigation.navigate('Plan')} style={styles.flex} />
+          <View style={styles.actionRow}>
+            <Button title={t('tabs.guide')} icon="book-open-outline" variant="outline" onPress={() => navigation.navigate('Guide')} style={shortAction} />
+            <Button title={t('tabs.plan')} icon="floor-plan" variant="outline" onPress={() => navigation.navigate('Plan')} style={shortAction} />
           </View>
           <Button title={t('compass.retryShort')} accessibilityLabel={t('compass.retry')} icon="refresh" variant="outline" onPress={retry} />
         </Card>
@@ -130,15 +133,15 @@ export default function CompassScreen() {
               <AppText size={13} color={colors.muted}>
                 {t('compass.calibrate')}
               </AppText>
-              <View style={styles.row}>
-                <Button title={t('compass.retryShort')} accessibilityLabel={t('compass.retry')} icon="refresh" variant="outline" onPress={retry} style={styles.flex} />
+              <View style={styles.actionRow}>
+                <Button title={t('compass.retryShort')} accessibilityLabel={t('compass.retry')} icon="refresh" variant="outline" onPress={retry} style={shortAction} />
                 <Button
                   title={t('settings.title')}
                   accessibilityLabel={t('compass.openSettings')}
                   icon="cog-outline"
                   variant="outline"
                   onPress={() => { void Linking.openSettings().catch(() => {}); }}
-                  style={styles.flex}
+                  style={shortAction}
                 />
               </View>
             </Card>
@@ -153,25 +156,25 @@ export default function CompassScreen() {
             </Card>
           ) : null}
 
-          <View style={styles.row}>
-            <Button title={t('compass.lock')} icon="lock-outline" onPress={() => lock(Date.now())} disabled={heading === null} style={styles.flex} />
+          <View style={styles.actionRow}>
+            <Button title={t('compass.lock')} icon="lock-outline" onPress={() => lock(Date.now())} disabled={heading === null} style={directionAction} />
             <Button
               title={t('compass.useAsPlanTop')}
               icon="compass-outline"
               onPress={applyPlanHeading}
               variant="outline"
               disabled={heading === null}
-              style={styles.flex}
+              style={directionAction}
+            />
+            <Button
+              title={t('compass.assignRoom')}
+              icon="map-marker-plus-outline"
+              variant="outline"
+              disabled={zone === null}
+              onPress={() => setAssignOpen(true)}
+              style={styles.fullAction}
             />
           </View>
-
-          <Button
-            title={t('compass.assignRoom')}
-            icon="map-marker-plus-outline"
-            variant="outline"
-            disabled={zone === null}
-            onPress={() => setAssignOpen(true)}
-          />
 
           {message ? (
             <AppText size={14} color={colors.good} accessibilityLiveRegion="polite">
@@ -279,6 +282,8 @@ const styles = StyleSheet.create({
   container: { padding: spacing.md, gap: spacing.md, backgroundColor: defaultColors.bg },
   center: { alignItems: 'center', gap: spacing.xs },
   stack: { gap: spacing.sm },
+  actionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  fullAction: { flexBasis: '100%' },
   row: { flexDirection: 'row', gap: spacing.sm },
   flex: { flex: 1 },
   declination: { gap: spacing.sm },
