@@ -134,7 +134,7 @@ def render_frames(export, work):
                 .closing h1 {{ font-size: 100px; }}
                 .closing p {{ margin-top: 38px; }}
                 .closing .soft {{ color: #ffe8b8; font-size: 32px; }}
-                .url {{ color: #ffd479; font: 36px system-ui; }}
+                .url {{ color: #ffd479; font: 28px system-ui; margin-top: 18px; word-break: break-all; }}
             """
 
             contents = [
@@ -155,8 +155,8 @@ def render_frames(export, work):
                 "<p>இலவசம் · விளம்பரங்கள் இல்லை</p>"
                 '<p class="soft">லாகின் தேவையில்லை · இணையம் இல்லாமலும் இயங்கும்</p>'
                 '<p class="soft">பகல் · இரவு · சாதனம் · பெரிய எழுத்து முறை</p>'
-                '<p>Google Play Store-ல் கிடைக்கிறது</p>'
-                '<p class="url">svkarthi.github.io/nalla-neram</p></div>'
+                '<p>Google Play Store-ல் பதிவிறக்க</p>'
+                '<p class="url">play.google.com/store/apps/details?id=com.svkarthi.nallaneram</p></div>'
             )
 
             paths = []
