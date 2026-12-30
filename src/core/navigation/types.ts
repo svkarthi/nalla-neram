@@ -21,5 +21,6 @@ export type RootStackParamList = {
   Porutham: { weddingDate: CivilDate; venueId: string } | undefined;
   BirthStar: undefined;
   TamilDateFinder: { star: number; tamilMonth: number } | undefined;
+  Numerology: undefined;
   Padhigam: NavigatorScreenParams<PadhigamStackParamList> | undefined;
 };

@@ -159,6 +159,15 @@ export const DESTINATIONS: Destination[] = [
     open: (nav) => (nav.navigate as (r: 'TamilDateFinder') => void)('TamilDateFinder'),
   },
   {
+    id: 'numerology',
+    title: { ta: 'எண் கணிதம்', en: 'Numerology' },
+    subtitle: { ta: 'பெயர் எண், வாகன எண், தொலைபேசி / வீட்டு எண்', en: 'Name, vehicle & phone / door number' },
+    icon: 'numeric-9-box-multiple-outline',
+    group: 'tools',
+    aliases: ['numerology', 'name number', 'vehicle number', 'car number', 'bike number', 'phone number', 'lucky number', 'chaldean', 'pythagorean', 'எண் கணிதம்', 'பெயர் எண்', 'வாகன எண்', 'அதிர்ஷ்ட எண்'],
+    open: (nav) => (nav.navigate as (r: 'Numerology') => void)('Numerology'),
+  },
+  {
     id: 'glossary',
     title: { ta: 'எளிய விளக்கம்', en: 'Know the terms' },
     subtitle: { ta: 'பொருள், பயன்பாடு, எடுத்துக்காட்டு', en: 'Simple meanings and everyday examples' },

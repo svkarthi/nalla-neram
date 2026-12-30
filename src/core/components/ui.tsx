@@ -242,24 +242,27 @@ export function Card({ children, variant = 'default', style }: CardProps) {
 type ChipProps = {
   label: string;
   color: string;
+  icon?: IconName;
   variant?: 'soft' | 'solid';
   style?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
 };
 
-export function Chip({ label, color, variant = 'soft', style, textStyle }: ChipProps) {
+export function Chip({ label, color, icon, variant = 'soft', style, textStyle }: ChipProps) {
   const { colors } = useTheme();
   const solid = variant === 'solid';
-  const solidFg = color === colors.primary ? colors.onPrimary : '#fff';
+  const fg = solid ? (color === colors.primary ? colors.onPrimary : '#fff') : color;
   return (
     <View
       style={[
         styles.chip,
+        icon && styles.chipWithIcon,
         solid ? { backgroundColor: color, borderColor: color } : { backgroundColor: color + '1A', borderColor: color + '66' },
         style,
       ]}
     >
-      <AppText size={12} bold color={solid ? solidFg : color} style={textStyle}>
+      {icon ? <MaterialCommunityIcons name={icon} size={14} color={fg} /> : null}
+      <AppText size={12} bold color={fg} style={textStyle}>
         {label}
       </AppText>
     </View>
@@ -541,6 +544,11 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     marginRight: 6,
     marginBottom: 6,
+  },
+  chipWithIcon: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   segmented: {
     flexDirection: 'row',

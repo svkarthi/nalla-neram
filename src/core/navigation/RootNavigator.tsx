@@ -9,6 +9,7 @@ import TamilDateFinderScreen from '../../features/anniversary/screens/TamilDateF
 import BirthStarScreen from '../../features/birth-star/screens/BirthStarScreen';
 import NallaNaalScreen from '../../features/nalla-naal/screens/NallaNaalScreen';
 import NallaNeramScreen from '../../features/nalla-neram/screens/NallaNeramScreen';
+import NumerologyScreen from '../../features/numerology/screens/NumerologyScreen';
 import PadhigamNavigator from '../../features/padhigam/navigation/PadhigamNavigator';
 import PoruthamScreen from '../../features/porutham/screens/PoruthamScreen';
 import RasiPalanScreen from '../../features/rasi-palan/screens/RasiPalanScreen';
@@ -202,6 +203,7 @@ export default function RootNavigator() {
         <Stack.Screen name="Porutham" component={PoruthamScreen} options={{ title: t('title', { ns: 'porutham' }) }} />
         <Stack.Screen name="BirthStar" component={BirthStarScreen} options={{ title: t('title', { ns: 'birthStar' }) }} />
         <Stack.Screen name="TamilDateFinder" component={TamilDateFinderScreen} options={{ title: t('title', { ns: 'anniversary' }) }} />
+        <Stack.Screen name="Numerology" component={NumerologyScreen} options={{ title: t('title', { ns: 'numerology' }) }} />
         <Stack.Screen name="Padhigam" component={PadhigamNavigator} options={{ headerShown: false }} />
       </Stack.Navigator>
     </NavigationContainer>

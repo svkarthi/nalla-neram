@@ -9,6 +9,8 @@ import nallaNaalEn from '../../features/nalla-naal/i18n/en';
 import nallaNaalTa from '../../features/nalla-naal/i18n/ta';
 import nallaNeramEn from '../../features/nalla-neram/i18n/en';
 import nallaNeramTa from '../../features/nalla-neram/i18n/ta';
+import numerologyEn from '../../features/numerology/i18n/en';
+import numerologyTa from '../../features/numerology/i18n/ta';
 import padhigamEn from '../../features/padhigam/i18n/en';
 import padhigamTa from '../../features/padhigam/i18n/ta';
 import poruthamEn from '../../features/porutham/i18n/en';
@@ -34,8 +36,8 @@ export type Bilingual = Record<Lang, string>;
  */
 void i18n.use(initReactI18next).init({
   resources: {
-    ta: { translation: ta, vastu: vastuTa, nallaNeram: nallaNeramTa, nallaNaal: nallaNaalTa, porutham: poruthamTa, birthStar: birthStarTa, padhigam: padhigamTa, rasiPalan: rasiPalanTa, anniversary: anniversaryTa },
-    en: { translation: en, vastu: vastuEn, nallaNeram: nallaNeramEn, nallaNaal: nallaNaalEn, porutham: poruthamEn, birthStar: birthStarEn, padhigam: padhigamEn, rasiPalan: rasiPalanEn, anniversary: anniversaryEn },
+    ta: { translation: ta, vastu: vastuTa, nallaNeram: nallaNeramTa, nallaNaal: nallaNaalTa, porutham: poruthamTa, birthStar: birthStarTa, padhigam: padhigamTa, rasiPalan: rasiPalanTa, anniversary: anniversaryTa, numerology: numerologyTa },
+    en: { translation: en, vastu: vastuEn, nallaNeram: nallaNeramEn, nallaNaal: nallaNaalEn, porutham: poruthamEn, birthStar: birthStarEn, padhigam: padhigamEn, rasiPalan: rasiPalanEn, anniversary: anniversaryEn, numerology: numerologyEn },
   },
   lng: DEFAULT_LANG,
   fallbackLng: 'en',

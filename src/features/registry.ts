@@ -99,6 +99,15 @@ export const FEATURES: FeatureTile[] = [
     group: 'tools',
   },
   {
+    id: 'numerology',
+    icon: 'numeric-9-box-multiple-outline',
+    tint: colors.indigo,
+    tintBg: '#F3E8FF',
+    title: { ta: 'எண் கணிதம்', en: 'Numerology' },
+    route: 'Numerology',
+    group: 'tools',
+  },
+  {
     id: 'padhigam',
     icon: 'book-open-page-variant-outline',
     tint: colors.saffron,

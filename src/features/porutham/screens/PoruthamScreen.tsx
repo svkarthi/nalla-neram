@@ -187,6 +187,11 @@ export default function PoruthamScreen({ route }: { route?: RouteProp<RootStackP
     moderate: colors.ok,
     bad: colors.bad,
   };
+  const STATUS_ICON: Record<MatchStatus, IconName> = {
+    good: 'check',
+    moderate: 'alert-circle-outline',
+    bad: 'close',
+  };
   const bottomInset = useBottomInset();
   const [brideNak, setBrideNak] = useState(-1);
   const [brideRashi, setBrideRashi] = useState(-1);
@@ -452,7 +457,7 @@ export default function PoruthamScreen({ route }: { route?: RouteProp<RootStackP
                   <AppText bold style={stackResults ? undefined : styles.flex}>
                     {item.critical ? '★\u00a0' : ''}{tr(PORUTHAM_NAMES[item.id])}
                   </AppText>
-                  <Chip label={t(`status.${item.status}`)} color={STATUS_COLOR[item.status]} style={styles.resultChip} />
+                  <Chip label={t(`status.${item.status}`)} icon={STATUS_ICON[item.status]} color={STATUS_COLOR[item.status]} style={styles.resultChip} />
                 </View>
                 <InfoNote topic={item.id} />
               </View>

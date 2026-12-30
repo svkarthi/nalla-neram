@@ -1,6 +1,6 @@
 {
   "name": "nalla-neram",
-  "version": "1.16.6",
+  "version": "1.17.0",
   "main": "index.ts",
   "dependencies": {
     "@expo-google-fonts/noto-sans-tamil": "^0.4.3",
@@ -27,6 +27,7 @@
     "expo-sharing": "~58.0.23",
     "expo-speech": "~58.0.4",
     "expo-status-bar": "~58.0.5",
+    "expo-store-review": "~58.0.3",
     "expo-system-ui": "~58.0.7",
     "html2canvas-pro": "2.5.0",
     "i18next": "^26.5.6",
@@ -56,8 +57,8 @@
   },
   "scripts": {
     "start": "expo start",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
     "web": "expo start --web",
     "build:web": "expo export --platform web",
     "test": "jest",
@@ -69,7 +70,9 @@
   "expo": {
     "autolinking": {
       "android": {
-        "exclude": ["expo-image-picker"]
+        "exclude": [
+          "expo-image-picker"
+        ]
       }
     }
   },

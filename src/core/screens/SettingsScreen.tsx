@@ -32,6 +32,7 @@ import {
 import { spacing, type ThemeMode } from '../theme';
 import { useTheme } from '../themeContext';
 import { hapticTap } from '../utils/haptics';
+import { openPlayStoreListing } from '../utils/storeReview';
 import { formatProfileSummary } from '../utils/profile';
 import { REMINDABLE_SPECIALS, allowReminders } from '../utils/reminders';
 
@@ -270,6 +271,12 @@ export default function SettingsScreen() {
       <Card style={styles.gap}>
         <SectionHeader icon="information-outline" title={t('settings.about')} />
         <AppText size={14}>{t('settings.aboutText')}</AppText>
+        <Button
+          title={t('settings.rateApp')}
+          icon="star-outline"
+          variant="outline"
+          onPress={() => void openPlayStoreListing()}
+        />
         <Button
           title={t('settings.privacyPolicy')}
           icon="shield-check-outline"

@@ -42,6 +42,12 @@ export type SettingsState = {
   onboardingDismissed: boolean;
   /** N2: Pinned favourite destination IDs (default empty, max 4). */
   favorites: string[];
+  /** Number of distinct local days the user has opened the app (used for gentle In-App Review timing). */
+  reviewVisitDays?: number;
+  /** Last local YYYY-MM-DD recorded toward `reviewVisitDays`. */
+  lastVisitDate?: string | null;
+  /** Epoch ms when the native In-App Review sheet was last requested. */
+  lastReviewPromptAt?: number | null;
 };
 
 const MAX_FAVORITES = 4;
@@ -60,6 +66,9 @@ const initialState: SettingsState = {
   seniorMode: false,
   onboardingDismissed: false,
   favorites: [],
+  reviewVisitDays: 0,
+  lastVisitDate: null,
+  lastReviewPromptAt: null,
 };
 
 const settingsSlice = createSlice({
@@ -128,6 +137,14 @@ const settingsSlice = createSlice({
       list.splice(target, 0, item);
       state.favorites = list;
     },
+    recordVisitDay(state, action: PayloadAction<string>) {
+      if (state.lastVisitDate === action.payload) return;
+      state.lastVisitDate = action.payload;
+      state.reviewVisitDays = (state.reviewVisitDays ?? 0) + 1;
+    },
+    markReviewPrompted(state, action: PayloadAction<number>) {
+      state.lastReviewPromptAt = action.payload;
+    },
   },
   extraReducers: (builder) => {
     builder.addCase(resetAll, () => initialState);
@@ -151,5 +168,7 @@ export const {
   toggleFavorite,
   setFavorites,
   moveFavorite,
+  recordVisitDay,
+  markReviewPrompted,
 } = settingsSlice.actions;
 export default settingsSlice.reducer;

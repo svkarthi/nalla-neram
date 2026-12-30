@@ -147,10 +147,9 @@ export default function DaylightTimeline({ day, place, nowMs }: Props) {
 
 /**
  * Slim sunrise-to-sunset bar designed for dark/colored hero cards (e.g. HomeScreen).
- * Shows good windows (bright green), avoid windows (coral-red), and a live "now" dot.
+ * Shows Nalla Neram good windows (bright green) and a live "now" dot during daytime.
  */
 export function MiniDaylightBar({ day, place, nowMs }: Props) {
-  const { t } = useTranslation('nallaNeram');
   const { colors } = useTheme();
   const start = day.panchang.sunrise.getTime();
   const end = day.panchang.sunset.getTime();
@@ -167,38 +166,16 @@ export function MiniDaylightBar({ day, place, nowMs }: Props) {
     })
     .filter((s): s is { leftPct: number; widthPct: number; key: string } => s !== null);
 
-  const avoidSegments = [
-    { key: 'rahu', interval: day.rahu },
-    { key: 'yama', interval: day.yama },
-    { key: 'kuligai', interval: day.kuligai },
-  ]
-    .map(({ key, interval }) => {
-      const c = clipToSpan(interval, start, end);
-      return c ? { ...c, key: `ma-${key}` } : null;
-    })
-    .filter((s): s is { leftPct: number; widthPct: number; key: string } => s !== null);
-
   const nowPct =
     nowMs !== null && nowMs >= start && nowMs <= end ? ((nowMs - start) / total) * 100 : null;
 
   return (
     <View style={miniStyles.wrap} accessible={false}>
-      <View style={miniStyles.legend}>
-        <AppText size={11} color={colors.heroText}><AppText size={11} color="#4ADE80">● </AppText>{t('timeline.good')}</AppText>
-        <AppText size={11} color={colors.heroText}><AppText size={11} color="#F87171">● </AppText>{t('timeline.shortAvoid')}</AppText>
-        {nowPct !== null && <AppText size={11} color={colors.heroText}><AppText size={11} color={colors.heroAccent}>● </AppText>{t('timeline.now')}</AppText>}
-      </View>
       <View style={miniStyles.track}>
         {goodSegments.map((seg) => (
           <View
             key={seg.key}
             style={[miniStyles.seg, { left: `${seg.leftPct}%`, width: `${seg.widthPct}%`, backgroundColor: '#4ADE80' }]}
-          />
-        ))}
-        {avoidSegments.map((seg) => (
-          <View
-            key={seg.key}
-            style={[miniStyles.seg, { left: `${seg.leftPct}%`, width: `${seg.widthPct}%`, backgroundColor: '#F87171' }]}
           />
         ))}
         {nowPct !== null ? (

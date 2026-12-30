@@ -1,8 +1,8 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useMemo, useRef } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { chandrashtamaRashi } from '../astro/dayExtras';
@@ -29,9 +29,10 @@ import type { Lang } from '../i18n';
 import { DESTINATION_BY_ID } from '../navigation/destinations';
 import type { RootStackParamList } from '../navigation/types';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
-import { setLanguage, setOnboardingDismissed } from '../store/settingsSlice';
+import { markReviewPrompted, recordVisitDay, setLanguage, setOnboardingDismissed } from '../store/settingsSlice';
 import { useTheme } from '../themeContext';
 import { spacing } from '../theme';
+import { localDateKey, requestNativeReview, shouldPromptForReview } from '../utils/storeReview';
 
 export default function HomeScreen() {
   const { t } = useTranslation();
@@ -56,6 +57,30 @@ export default function HomeScreen() {
   const language = useAppSelector((s) => s.settings.language);
   const onboardingDismissed = useAppSelector((s) => s.settings.onboardingDismissed) ?? false;
   const favorites = useAppSelector((s) => s.settings.favorites) ?? [];
+  const reviewVisitDays = useAppSelector((s) => s.settings.reviewVisitDays) ?? 0;
+  const lastVisitDate = useAppSelector((s) => s.settings.lastVisitDate) ?? null;
+  const lastReviewPromptAt = useAppSelector((s) => s.settings.lastReviewPromptAt) ?? null;
+  const reviewAttemptedRef = useRef(false);
+
+  // Quietly track distinct active days and trigger Google Play's native In-App Review after 5+ days.
+  useEffect(() => {
+    const key = localDateKey();
+    if (lastVisitDate !== key) {
+      dispatch(recordVisitDay(key));
+    }
+  }, [dispatch, lastVisitDate]);
+
+  useEffect(() => {
+    if (Platform.OS === 'web' || !onboardingDismissed || reviewAttemptedRef.current) return;
+    if (!shouldPromptForReview(reviewVisitDays, lastReviewPromptAt)) return;
+    reviewAttemptedRef.current = true;
+    const timer = setTimeout(() => {
+      void requestNativeReview().then((shown) => {
+        if (shown) dispatch(markReviewPrompted(Date.now()));
+      });
+    }, 2500);
+    return () => clearTimeout(timer);
+  }, [dispatch, lastReviewPromptAt, onboardingDismissed, reviewVisitDays]);
 
   const today = useMemo(() => toLocal(now, place).date, [now, place]);
   const { y, m, d } = today;
@@ -241,14 +266,9 @@ export default function HomeScreen() {
           style={styles.statusBlock}
         >
           {!statusAvoid && <View style={styles.statusLineRow}>
-            <View
-              style={[
-                styles.statusDot,
-                {
-                  backgroundColor: primaryStatus?.kind === 'good' ? '#4ADE80' : colors.heroAccent,
-                },
-              ]}
-            />
+            {primaryStatus?.kind === 'good' && (
+              <View style={[styles.statusDot, { backgroundColor: '#4ADE80' }]} />
+            )}
             <AppText size={13} bold color={colors.heroAccent} style={{ flexShrink: 1 }}>
               {primaryLine}
             </AppText>
