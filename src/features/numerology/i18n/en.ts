@@ -12,7 +12,7 @@ export default {
   infoPythagoreanTitle: 'Pythagorean system (1–9)',
   infoPythagoreanBody: 'The Western sequential system mapping A=1 through I=9 in repeating cycles of 1 to 9.',
   infoCompoundTitle: 'Compound & Single digit',
-  infoCompoundBody: 'Adding all letter or digit values gives the compound total; reducing its digits to 1–9 gives the single digit. Example: Karthi (Chaldean) → K(2)+A(1)+R(2)+T(4)+H(5)+I(1) = 15 → 1+5 = 6.',
+  infoCompoundBody: 'Adding all letter or digit values gives the compound total; reducing its digits to 1–9 gives the single digit. Example: SUN (Chaldean) → S(3)+U(6)+N(5) = 14 → 1+4 = 5.',
   infoBirthTitle: 'Birth Number & Life Path',
   infoBirthBody: 'Reducing your birth day alone gives the Birth Number; summing all digits of your full birth date gives the Life Path. Example: 14 Aug 1995 → Birth No. 1+4 = 5, Life Path 1+4+8+1+9+9+5 = 37 → 1.',
   infoDirectionTitle: 'Direction of comparison',
@@ -39,7 +39,7 @@ export default {
   day: 'Day',
 
   nameLabel: 'Name (in English letters)',
-  namePlaceholder: 'e.g. Karthik',
+  namePlaceholder: 'Enter name in English',
   nameEmptyHint: 'Enter a name to see its compound total, single digit, and ruling planet.',
   nameErrorDigits: 'Digits (0–9) are not allowed in Name Numerology. Please enter English letters (A–Z) only.',
   nameErrorNonLatin: 'Please enter the full name in English letters (A–Z). Partial results are withheld when other scripts are present.',
