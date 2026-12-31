@@ -20,8 +20,11 @@ export default {
   close: 'Close',
 
   systemLabel: 'Calculation system',
+  systemInfoLabel: 'About Chaldean and Pythagorean systems',
   chaldean: 'Chaldean',
   pythagorean: 'Pythagorean',
+  chaldeanHint: 'Traditional 1–8 system widely used in Tamil Nadu (recommended).',
+  pythagoreanHint: 'Western sequential 1–9 system (A=1 to I=9).',
   systemHint: 'Chaldean (1–8) is the standard system used across Tamil Nadu for English-spelled names.',
 
   birthDateTitle: 'Match with Birth Date (optional)',

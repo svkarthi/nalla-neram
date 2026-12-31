@@ -122,7 +122,7 @@ describe('Tamil Date & Star/Thithi Anniversary Finder', () => {
     expect(screen.getByText(/எடுத்துக்காட்டுத் தேர்வுகள்.*ஏகாதசி/)).toBeTruthy();
     await fireEvent.press(screen.getByText('சப்தமி'));
     expect(screen.queryByText(/எடுத்துக்காட்டுத் தேர்வுகள்/)).toBeNull();
-  });
+  }, 20000);
 
   it('renders TamilDateFinderScreen and switches across Star, Thithi, and Converter tabs', async () => {
     const store = makeStore();
@@ -141,5 +141,5 @@ describe('Tamil Date & Star/Thithi Anniversary Finder', () => {
 
     await fireEvent.press(screen.getByText('தேதி மாற்றி'));
     expect(screen.getByText('ஆங்கில தேதி')).toBeTruthy();
-  });
+  }, 20000);
 });

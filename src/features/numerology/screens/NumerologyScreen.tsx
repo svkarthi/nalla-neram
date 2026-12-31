@@ -465,22 +465,41 @@ export default function NumerologyScreen() {
         ) : null}
 
         {showMethodSelector ? (
-          <View style={styles.systemRow}>
-            <AppText size={12} color={colors.muted}>
-              {t('systemLabel')}:
-            </AppText>
-            <View style={styles.pillGroup}>
-              <PillButton
-                label={t('chaldean')}
-                active={system === 'chaldean'}
-                onPress={() => setSystem('chaldean')}
-              />
-              <PillButton
-                label={t('pythagorean')}
-                active={system === 'pythagorean'}
-                onPress={() => setSystem('pythagorean')}
-              />
+          <View style={styles.systemBlock}>
+            <View style={styles.systemRow}>
+              <View style={styles.systemLabelRow}>
+                <AppText size={12} color={colors.muted}>
+                  {t('systemLabel')}:
+                </AppText>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('systemInfoLabel')}
+                  onPress={() => {
+                    hapticTap();
+                    setInfoSheetOpen(true);
+                  }}
+                  hitSlop={10}
+                  style={styles.inlineInfoBtn}
+                >
+                  <MaterialCommunityIcons name="information-outline" size={16} color={colors.primary} />
+                </Pressable>
+              </View>
+              <View style={styles.pillGroup}>
+                <PillButton
+                  label={t('chaldean')}
+                  active={system === 'chaldean'}
+                  onPress={() => setSystem('chaldean')}
+                />
+                <PillButton
+                  label={t('pythagorean')}
+                  active={system === 'pythagorean'}
+                  onPress={() => setSystem('pythagorean')}
+                />
+              </View>
             </View>
+            <AppText size={12} color={colors.muted}>
+              {system === 'chaldean' ? t('chaldeanHint') : t('pythagoreanHint')}
+            </AppText>
           </View>
         ) : null}
       </Card>
@@ -502,11 +521,6 @@ export default function NumerologyScreen() {
                     ? t('vehicleEmptyHint')
                     : t('otherEmptyHint')}
               </AppText>
-              {tab === 'name' ? (
-                <AppText center size={12} color={colors.muted}>
-                  {t('systemHint')}
-                </AppText>
-              ) : null}
             </View>
           </Card>
         ) : null
@@ -1060,13 +1074,24 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     padding: 10,
   },
+  systemBlock: {
+    gap: 6,
+    marginTop: 2,
+  },
   systemRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     flexWrap: 'wrap',
     gap: 8,
-    marginTop: 2,
+  },
+  systemLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  inlineInfoBtn: {
+    padding: 2,
   },
   pillGroup: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   datePickerRow: {
