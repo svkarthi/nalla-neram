@@ -1,16 +1,13 @@
-"""Render the layman-friendly conversational Tamil promo reel featuring Amma & Son
-illustrated characters with:
-  - Multi-pose character swaps (asking <-> happy listening, listening <-> explaining)
-  - Continuous breathing/bobbing motion + active-speaker pop bounce
-  - Smooth slide-up + fade-in speech bubbles & typing indicator
-  - Fresh live v1.16.5 Home capture & Play Store screenshots from assets/store/
+"""Render the unified Promo + Live App Demo Tamil reel featuring:
+  - Animated Amma & Son conversational characters (multi-pose swaps, breathing bob,
+    speaker hop bounce, slide-up speech bubbles, and pulsing typing indicator)
+  - REAL live interactive app recordings for all 15 feature scenes inside a
+    golden-rimmed phone frame (with subtle golden tap ripples!)
+  - Fresh live Home screen poster and Google Play Store Android-only closing CTA
 
 Run with Python, Playwright, Chrome and imageio-ffmpeg:
     npm run build:web
     uv run --with playwright --with imageio-ffmpeg python scripts/render-promo.py dist
-
-Set PROMO_SOURCE to an earlier reel with audible audio to supply its soundtrack
-without Git history.
 """
 import base64
 from functools import partial
@@ -35,99 +32,91 @@ SOUNDTRACK_COMMIT = "d9be0eb372c15af1b705b851d4a7ddc9c168662a"
 FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
 FPS = 30
 BEAT_1_SECONDS = 2.6
-BEAT_2_SECONDS = 4.4
-HOME_SECONDS = 5.5
+BEAT_2_SECONDS = 4.6
+HOME_SECONDS = 5.0
 CLOSING_SECONDS = 6.0
 
-# Each scene is:
-#   (kind, title, son_question, amma_answer, payload)
-#   kind == "cards": payload is [(heading, detail), ...]
-#   kind == "phone": payload is Path to screenshot
+# Phone viewport for live interactive demo recordings (exact 1:1 match with record_video_size -> zero gray padding)
+DEMO_W, DEMO_H = 390, 694
+REC_W, REC_H = 390, 694
+# Composite box on the 1080x1920 canvas (centered right beneath dialogue strip)
+PHONE_W, PHONE_H = 576, 1024
+PHONE_X, PHONE_Y = (1080 - PHONE_W) // 2, 650
+
+TAP_HELPER_JS = """
+window.__tapRipple = (x, y) => {
+  const el = document.createElement('div');
+  el.style.cssText = [
+    'position:fixed',
+    `left:${x - 20}px`,
+    `top:${y - 20}px`,
+    'width:40px',
+    'height:40px',
+    'border-radius:50%',
+    'border:3px solid #CC4B0F',
+    'background:rgba(255, 212, 121, 0.45)',
+    'pointer-events:none',
+    'z-index:999999',
+    'transform:scale(0.55)',
+    'opacity:1',
+    'transition:transform 0.42s ease-out, opacity 0.42s ease-out',
+  ].join(';');
+  document.body.appendChild(el);
+  requestAnimationFrame(() => {
+    el.style.transform = 'scale(1.45)';
+    el.style.opacity = '0';
+  });
+  setTimeout(() => el.remove(), 460);
+};
+"""
+
+# 15 unified feature scenes: (id, title, son_question, amma_answer)
 SCENES = [
-    ("cards", "எப்படிப் பயன்படுத்துவது?",
+    ("howto", "எப்படிப் பயன்படுத்துவது?",
      "அம்மா, இந்தச் செயலியைப் பயன்படுத்துவது சுலபமா?",
-     "மிக எளிது! இந்த 3 படிகள் போதும்.", [
-        ("1. உங்கள் ஊரைத் தேர்வு செய்க", "தமிழ் அல்லது ஆங்கிலம் அமைத்து ஊரைத் தேர்ந்தால், அந்த ஊரின் சூரிய உதய நேரப்படி காட்டும்."),
-        ("2. தேவையானதைத் தொடுங்கள்", "நல்ல நேரம், நல்ல நாள், இராசி பலன், வாஸ்து, பதிகம் — எல்லாம் ஒரே முகப்பில்."),
-        ("3. குடும்ப விவரம் (விருப்பப்பட்டால்)", "குடும்பத்தாரின் நட்சத்திரம், இராசி சேர்த்தால் தனித்தனிப் பலன்களும் நினைவூட்டலும் வரும்."),
-    ]),
-    ("phone", "இன்றைய நல்ல நேரம்",
+     "மிக எளிது! ஊரைத் தேர்ந்தெடுத்து முகப்பிலேயே எல்லாம் பார்க்கலாம்."),
+    ("nalla-neram", "இன்றைய நல்ல நேரம்",
      "இன்று வெளியே கிளம்ப நல்ல நேரம் எப்போது?",
-     "இதில பார் — உடனடி நிலையும் பகல் நேரக் காட்சியும் உடனே தெரியும்!",
-     STORE / "screenshot-2-nalla-neram.png"),
-    ("cards", "திருவிழா பூஜை நேரங்கள்",
+     "இதில பார் — நல்ல நேரம், ராகு காலம், பகல் நேரக் காட்சி உடனே தெரியும்!"),
+    ("festivals", "திருவிழா பூஜை நேரங்கள்",
      "பொங்கல், தீபாவளி பூஜை நேரமும் இதில வருமா?",
-     "ஆமாம்! ஒரு தட்டில் நாட்காட்டியில சேர்க்கவும் பகிரவும் செய்யலாம்.", [
-        ("பண்டிகை பூஜை நேரங்கள்", "பொங்கல், தீபாவளி, ஆயுத பூஜை, கார்த்திகை தீபம், விநாயகர் சதுர்த்தி நேரங்கள் உடனே வரும்."),
-        ("நாட்காட்டியில் சேர்க்க", "ஒரு தட்டில் உங்கள் கைபேசி நாட்காட்டியில் நினைவூட்டலாகச் சேர்த்துக்கொள்ளலாம்."),
-        ("குடும்பத்தாருடன் பகிர்க", "நாள் மற்றும் நேரத்தை WhatsApp மூலம் உடனே பகிரலாம்."),
-    ]),
-    ("phone", "நல்ல நாள் & காலண்டர்",
+     "ஆமாம்! ஒரு தட்டில் நாட்காட்டியில சேர்க்கவும் பகிரவும் செய்யலாம்."),
+    ("nalla-naal", "நல்ல நாள் & காலண்டர்",
      "புது வேலை, பயணம் தொடங்க ஏற்ற நாள் எது?",
-     "நல்ல நாளில பட்டியலும் காலண்டரும் இருக்கு — ஒரே பார்வையில் புரியும்!",
-     STORE / "screenshot-3-nalla-naal.png"),
-    ("cards", "விரதம் & நினைவூட்டல்",
+     "நல்ல நாளில பட்டியலும் காலண்டரும் இருக்கு — ஒரே பார்வையில் புரியும்!"),
+    ("viratham", "விரதம் & விடுமுறைகள்",
      "ஏகாதசி, பிரதோஷம் மறக்காம இருக்க வழி இருக்கா?",
-     "அடுத்த 60 நாட்களுக்கு இணையம் இல்லாமலும் காலை நினைவூட்டல் வரும்!", [
-        ("விரத நாட்கள்", "பிரதோஷம், பௌர்ணமி, ஏகாதசி, அமாவாசை, சதுர்த்தி, சஷ்டி தனியாகப் பார்க்கலாம்."),
-        ("அரசு & வங்கி விடுமுறைகள்", "தமிழ்நாடு அரசு மற்றும் வங்கி விடுமுறை நாட்களைக் காலண்டரிலேயே காணலாம்."),
-        ("காலை நேர நினைவூட்டல்", "உங்களுக்கு வசதியான நேரத்தில் இணையமின்றி தானாக அறிவிப்பு வரும்."),
-    ]),
-    ("phone", "இன்றைய இராசி பலன்",
+     "விரத நாட்களும் அரசு விடுமுறைகளும் தனியாகப் பார்த்து நினைவூட்டல் வைக்கலாம்!"),
+    ("rasi-palan", "இன்றைய இராசி பலன்",
      "இன்னைக்கு என் இராசி பலன் என்ன?",
-     "12 இராசிக்கும் பலன், சந்திராஷ்டமம் மற்றும் கோளறு திருப்பதிகம் இணைப்பும் இருக்கு!",
-     STORE / "screenshot-4-rasi-palan.png"),
-    ("cards", "குடும்பத்தினர் சுயவிவரம்",
+     "12 இராசிக்கும் பலன், சந்திராஷ்டமம் மற்றும் கோளறு திருப்பதிகமும் இருக்கு!"),
+    ("family", "குடும்பத்தினர் சுயவிவரம்",
      "அப்பா, அம்மா எல்லோருக்கும் தனித்தனியா பார்க்கலாமா?",
-     "நிச்சயமா! குடும்பத்தில் உள்ள அனைவரையும் சேமித்து ஒரே தட்டில் மாற்றலாம்.", [
-        ("தனித்தனிப் பலன்கள்", "அம்மா, அப்பா, துணைவர், குழந்தை என ஒவ்வொருவரின் நட்சத்திரத்தையும் சேமிக்கலாம்."),
-        ("ஒரே தட்டில் மாற்றம்", "இராசி பலன் மற்றும் நல்ல நாள் திரையில் உடனே மாற்றிப் பார்க்கலாம்."),
-        ("சந்திராஷ்டமம் எச்சரிக்கை", "உங்கள் இராசிக்குச் சந்திராஷ்டமம் உள்ள நாட்களை முகப்பிலேயே தெளிவாகக் காட்டும்."),
-    ]),
-    ("phone", "திருமணப் பொருத்தம்",
+     "நிச்சயமா! குடும்பத்தாரைச் சேமித்து ஒரே தட்டில் மாற்றிப் பார்க்கலாம்."),
+    ("porutham", "திருமணப் பொருத்தம்",
      "திருமணப் பொருத்தமும் முகூர்த்தமும் பார்க்கணுமே?",
-     "10 பொருத்தம், பொருந்தும் நட்சத்திரம், முகூர்த்தம் — எல்லாம் உடனே வரும்!",
-     STORE / "screenshot-5-porutham.png"),
-    ("phone", "வீட்டு வாஸ்து வழிகாட்டி",
+     "நட்சத்திரம் தேர்ந்தெடுத்தா 10 பொருத்தமும் மதிப்பெண்ணும் உடனே வரும்!"),
+    ("vastu", "வீட்டு வாஸ்து வழிகாட்டி",
      "புது வீட்டில் சமையலறை எந்தத் திசை நல்லது?",
-     "வாஸ்து வழிகாட்டியும் நேரடி திசைகாட்டியும் இதுலயே இருக்கு!",
-     STORE / "screenshot-6-vastu-guide.png"),
-    ("phone", "தலைவாசல் உச்சம் / நீச்சம்",
+     "வாஸ்து வழிகாட்டியும் திசைகாட்டியும் வரைபடமும் இதுலயே இருக்கு!"),
+    ("entrance", "தலைவாசல் உச்சம் / நீச்சம்",
      "வீடு பார்க்கும் திசைக்கு ஏற்ற வாசல் எது?",
-     "32 பாத வாஸ்து வழிகாட்டியில் தொட்டால் உடனே பதில் வரும்!",
-     STORE / "screenshot-7-entrance.png"),
-    ("cards", "மனையடி & வீடு சரிபார்ப்பு",
-     "வீடு வாங்கும் முன் வேற எதைச் சரிபார்க்கணும்?",
-     "மனையடி அளவு, மனை வடிவம், 6-அம்ச சரிபார்ப்புப் பட்டியலும் இருக்கு!", [
-        ("மனையடி சாஸ்திரம்", "அறையின் நீளம், அகலம், உயரம் சரியான அளவா என்று உடனே சரிபார்க்கலாம்."),
-        ("மனை வடிவம் & தெருக்குத்து", "சதுரம், செவ்வகம், மூலை வளர்ச்சி மற்றும் சாலைத் தாக்கத்தை அறியலாம்."),
-        ("வீடு சரிபார்ப்புப் பட்டியல்", "வாங்க அல்லது வாடகைக்குப் பார்க்கும்போது 6 முக்கிய அம்சங்களைச் சரிபார்க்கலாம்."),
-    ]),
-    ("cards", "வாஸ்து நாள் & பூமி பூஜை",
+     "32 பாத வாஸ்து வழிகாட்டியில் திசையைத் தொட்டால் உடனே பதில் வரும்!"),
+    ("manaiyadi", "மனையடி சாஸ்திரம்",
+     "வீடு கட்ட அறை அளவு சரியா இருக்கான்னு பார்க்கலாமா?",
+     "மனையடி சாஸ்திரத்தில அடி அளவைத் தொட்டால் உடனே பலன் காட்டும்!"),
+    ("vastu-days", "வாஸ்து நாள் & மனை வழிகாட்டி",
      "கட்டுமானம் தொடங்க நல்ல வாஸ்து நாள் எப்போது?",
-     "உள்ளூர் சூரிய உதய நேரப்படி ஆண்டு முழுதும் பார்க்கலாம், நினைவூட்டலும் வைக்கலாம்.", [
-        ("ஆண்டு முழுதும் பார்க்கலாம்", "வரவிருக்கும் வாஸ்து நாட்களையும் முழு ஆண்டின் நாட்களையும் பட்டியலிடலாம்."),
-        ("உங்கள் ஊர் நேரப்படி", "உள்ளூர் சூரிய உதய நேரப்படியோ அல்லது பாரம்பரிய அட்டவணைப்படியோ காணலாம்."),
-        ("நினைவூட்டல் வசதி", "ஒரு நாள் முன்பு, ஒரு மணி நேரம் முன்பு அல்லது இரண்டிலும் அமைக்கலாம்."),
-    ]),
-    ("cards", "ஜன்ம நட்சத்திரம் & தமிழ் தேதி",
-     "குழந்தைக்குப் பெயர் வைக்க நட்சத்திர எழுத்து அறியணுமா?",
-     "பிறந்த தேதி, நேரம், ஊர் போட்டா நட்சத்திரம், பாதம், ராசி உடனே வரும்!", [
-        ("ஜன்ம நட்சத்திரம்", "நட்சத்திரம், பாதம், இராசி, லக்னம், திதி மற்றும் பெயரின் முதல் எழுத்து உடனே வரும்."),
-        ("தமிழ் பிறந்தநாள் & திதி", "தமிழ் மாதம் + நட்சத்திரம் அல்லது திதி மூலம் இந்த ஆண்டு தேதியைக் கண்டறியலாம்."),
-        ("தமிழ் தேதி மாற்றி", "எந்த ஆங்கிலத் தேதியையும் தமிழ் வருடம், மாதம், தேதியாக மாற்றிப் பகிரலாம்."),
-    ]),
-    ("cards", "எண் கணிதம் & வாகன எண்",
+     "உள்ளூர் சூரிய உதய நேரப்படி ஆண்டு முழுதும் பார்த்து நினைவூட்டல் வைக்கலாம்."),
+    ("birth-star", "ஜன்ம நட்சத்திரம் & தமிழ் தேதி",
+     "குழந்தைக்குப் பெயர் வைக்க நட்சத்திரமும் தமிழ் தேதியும் பார்க்கணுமா?",
+     "நட்சத்திரம், திதி நாள் மற்றும் தமிழ் தேதி மாற்றி — எல்லாம் இங்கேயே இருக்கு!"),
+    ("numerology", "எண் கணிதம் & வாகன எண்",
      "புது வண்டி எண், பெயர் எண் பொருத்தமும் இதில பார்க்கலாமா?",
-     "ஆமாம்! பெயர், வாகன எண், வீட்டு எண் — கால்டியன் முறையில உடனே காட்டும்!", [
-        ("பெயர் எண் கணிதம்", "ஆங்கிலப் பெயரின் கூட்டு எண், ஒற்றை எண், ஆட்சி கிரகம் — கால்டியன் & பைதாகரஸ் முறையில்."),
-        ("வாகன எண் பொருத்தம்", "TN 09 AB 1234 போன்ற எண்ணில் கடைசி இலக்கம், அனைத்து இலக்கங்கள் மற்றும் முழு எண் ஒரே பார்வையில்."),
-        ("பிறந்த தேதியுடன் ஒப்பீடு", "பிறவி எண் & விதி எண்ணுடன் நட்பு / நடுநிலை / கவனம் எனத் தெளிவாகக் காட்டும் — இணையமின்றி."),
-    ]),
-    ("phone", "தினசரிப் பதிகங்கள்",
+     "ஆமாம்! பெயர், வாகன எண், வீட்டு எண் — கால்டியன் முறையில உடனே காட்டும்!"),
+    ("padhigam", "தினசரிப் பதிகங்கள்",
      "தேவாரம், திருவாசகம் இதிலயே படிக்கலாமா?",
-     "ஆமாம்! பொருளுடனும் இரவு வாசிப்பு முறையுடனும் படித்துக் கேட்கலாம்.",
-     STORE / "screenshot-8-padhigam.png"),
+     "ஆமாம்! பொருளுடனும் இரவு வாசிப்பு முறையுடனும் படித்துக் கேட்கலாம்."),
 ]
 
 
@@ -141,19 +130,267 @@ def ffmpeg(*args):
 
 
 def make_rect(box):
-    """Round Playwright bounding_box floats into pixel-aligned (x, y, w, h)."""
     return (round(box["x"]), round(box["y"]), round(box["width"]), round(box["height"]))
 
 
-def render_layers(export, work):
+def smooth_scroll(page, delta_y, steps=18, pause_ms=42):
+    per_step = delta_y / steps
+    for _ in range(steps):
+        page.mouse.wheel(0, per_step)
+        page.wait_for_timeout(pause_ms)
+
+
+def tap_locator(page, locator, wait_ms=650):
+    locator.scroll_into_view_if_needed(timeout=2500)
+    box = locator.bounding_box(timeout=2500)
+    if box:
+        cx, cy = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+        page.evaluate(f"window.__tapRipple && window.__tapRipple({cx:.1f}, {cy:.1f})")
+        page.wait_for_timeout(160)
+    locator.click(timeout=3000)
+    page.wait_for_timeout(wait_ms)
+
+
+def try_tap_text(page, text, exact=False, wait_ms=650, index=0):
+    try:
+        loc = page.get_by_text(text, exact=exact).nth(index)
+        loc.wait_for(state="visible", timeout=2500)
+        tap_locator(page, loc, wait_ms=wait_ms)
+        return True
+    except Exception:
+        return False
+
+
+def open_all_tools_and_tap(page, label):
+    """Navigate cleanly from Home -> All Tools -> target destination.
+    Uses `.last` so React Navigation's stacked AllToolsScreen row is clicked rather than Home's hidden copy.
+    """
+    try_tap_text(page, "கருவிகள்", exact=True, wait_ms=600)
+    for _ in range(5):
+        try:
+            loc = page.get_by_text(label, exact=False).last
+            loc.scroll_into_view_if_needed(timeout=1200)
+            loc.click(timeout=2000)
+            page.wait_for_timeout(650)
+            return True
+        except Exception:
+            smooth_scroll(page, 380, steps=8, pause_ms=25)
+    return False
+
+
+def prepare_scene_screen(page, scene_id):
+    """Navigate cleanly to the target feature BEFORE marking the video trim start `t0`."""
+    if scene_id == "howto":
+        return
+    elif scene_id == "nalla-neram":
+        try_tap_text(page, "விவரம்", exact=False, wait_ms=550)
+    elif scene_id == "festivals":
+        try_tap_text(page, "விவரம்", exact=False, wait_ms=450)
+        try_tap_text(page, "திருவிழா நேரம்", exact=False, wait_ms=650)
+    elif scene_id == "nalla-naal":
+        try_tap_text(page, "நல்ல நாள்", exact=True, wait_ms=650)
+    elif scene_id == "viratham":
+        try_tap_text(page, "விரத நாட்கள்", exact=True, wait_ms=650)
+    elif scene_id == "rasi-palan":
+        try_tap_text(page, "இராசி பலன்", exact=True, wait_ms=600)
+    elif scene_id == "family":
+        try:
+            page.get_by_label("அமைப்புகள்").first.click(timeout=2500)
+            page.wait_for_timeout(500)
+        except Exception:
+            pass
+        if not try_tap_text(page, "குடும்பத்தினர்", exact=False, wait_ms=650):
+            try_tap_text(page, "சுயவிவரம்", exact=False, wait_ms=650)
+    elif scene_id == "porutham":
+        open_all_tools_and_tap(page, "திருமணப் பொருத்தம்")
+    elif scene_id == "vastu":
+        open_all_tools_and_tap(page, "வாஸ்து")
+    elif scene_id == "entrance":
+        open_all_tools_and_tap(page, "உச்ச வாசல்")
+    elif scene_id == "manaiyadi":
+        open_all_tools_and_tap(page, "மனையடி சாஸ்திரம்")
+    elif scene_id == "vastu-days":
+        open_all_tools_and_tap(page, "மனை வடிவம்")
+    elif scene_id == "birth-star":
+        open_all_tools_and_tap(page, "நட்சத்திர / திதி நாள்")
+    elif scene_id == "numerology":
+        open_all_tools_and_tap(page, "எண் கணிதம்")
+    elif scene_id == "padhigam":
+        try_tap_text(page, "பதிகங்கள்", exact=True, wait_ms=650)
+
+
+def run_scene_choreography(page, scene_id):
+    """Drive the live app for a single feature scene (~7.2s of natural motion)."""
+    page.evaluate(TAP_HELPER_JS)
+    page.wait_for_timeout(300)
+
+    if scene_id == "howto":
+        try_tap_text(page, "சென்னை", exact=False, wait_ms=700)
+        try_tap_text(page, "கோயம்புத்தூர்", exact=False, wait_ms=700)
+        smooth_scroll(page, 420, steps=22, pause_ms=55)
+        page.wait_for_timeout(900)
+        smooth_scroll(page, -320, steps=18, pause_ms=45)
+        page.wait_for_timeout(600)
+
+    elif scene_id == "nalla-neram":
+        page.wait_for_timeout(400)
+        smooth_scroll(page, 520, steps=24, pause_ms=55)
+        page.wait_for_timeout(800)
+        smooth_scroll(page, 460, steps=22, pause_ms=55)
+        page.wait_for_timeout(700)
+
+    elif scene_id == "festivals":
+        page.wait_for_timeout(400)
+        smooth_scroll(page, 360, steps=20, pause_ms=60)
+        page.wait_for_timeout(1200)
+        smooth_scroll(page, 360, steps=20, pause_ms=60)
+        page.wait_for_timeout(900)
+
+    elif scene_id == "nalla-naal":
+        smooth_scroll(page, 380, steps=18, pause_ms=50)
+        page.wait_for_timeout(600)
+        smooth_scroll(page, -380, steps=14, pause_ms=35)
+        try_tap_text(page, "நாட்காட்டி", exact=False, wait_ms=900)
+        smooth_scroll(page, 240, steps=16, pause_ms=55)
+        page.wait_for_timeout(800)
+
+    elif scene_id == "viratham":
+        smooth_scroll(page, 420, steps=22, pause_ms=55)
+        page.wait_for_timeout(800)
+        smooth_scroll(page, -420, steps=14, pause_ms=35)
+        try_tap_text(page, "விடுமுறை", exact=False, wait_ms=900)
+        page.wait_for_timeout(900)
+
+    elif scene_id == "rasi-palan":
+        try_tap_text(page, "ரிஷபம்", exact=False, wait_ms=750)
+        smooth_scroll(page, 380, steps=22, pause_ms=55)
+        page.wait_for_timeout(900)
+        smooth_scroll(page, 280, steps=18, pause_ms=55)
+        page.wait_for_timeout(700)
+
+    elif scene_id == "family":
+        smooth_scroll(page, 320, steps=20, pause_ms=55)
+        page.wait_for_timeout(1200)
+        smooth_scroll(page, -220, steps=16, pause_ms=50)
+        page.wait_for_timeout(800)
+
+    elif scene_id == "porutham":
+        try_tap_text(page, "மணமகள்", exact=False, wait_ms=500)
+        try_tap_text(page, "ரோகிணி", exact=False, wait_ms=550)
+        try_tap_text(page, "மணமகன்", exact=False, wait_ms=500)
+        try_tap_text(page, "ஹஸ்தம்", exact=False, wait_ms=550)
+        try_tap_text(page, "சரிபார்க்க", exact=False, wait_ms=800)
+        smooth_scroll(page, 420, steps=22, pause_ms=55)
+        page.wait_for_timeout(900)
+
+    elif scene_id == "vastu":
+        page.wait_for_timeout(400)
+        smooth_scroll(page, 440, steps=24, pause_ms=55)
+        page.wait_for_timeout(900)
+        smooth_scroll(page, 440, steps=22, pause_ms=55)
+        page.wait_for_timeout(800)
+
+    elif scene_id == "entrance":
+        page.wait_for_timeout(400)
+        try_tap_text(page, "வடக்கு", exact=False, wait_ms=700)
+        smooth_scroll(page, 340, steps=20, pause_ms=55)
+        page.wait_for_timeout(900)
+        try_tap_text(page, "கிழக்கு", exact=False, wait_ms=700)
+        page.wait_for_timeout(700)
+
+    elif scene_id == "manaiyadi":
+        page.wait_for_timeout(400)
+        smooth_scroll(page, 420, steps=22, pause_ms=55)
+        page.wait_for_timeout(900)
+        smooth_scroll(page, 420, steps=22, pause_ms=55)
+        page.wait_for_timeout(800)
+
+    elif scene_id == "vastu-days":
+        page.wait_for_timeout(400)
+        smooth_scroll(page, 420, steps=22, pause_ms=55)
+        page.wait_for_timeout(900)
+        smooth_scroll(page, 420, steps=22, pause_ms=55)
+        page.wait_for_timeout(800)
+
+    elif scene_id == "birth-star":
+        page.wait_for_timeout(400)
+        try_tap_text(page, "திதி", exact=True, wait_ms=800)
+        smooth_scroll(page, 260, steps=16, pause_ms=50)
+        page.wait_for_timeout(700)
+        smooth_scroll(page, -260, steps=12, pause_ms=35)
+        try_tap_text(page, "தேதி மாற்றி", exact=False, wait_ms=800)
+        page.wait_for_timeout(900)
+
+    elif scene_id == "numerology":
+        try:
+            inp = page.locator("input").first
+            tap_locator(page, inp, wait_ms=250)
+            inp.type("SUN", delay=110)
+            page.wait_for_timeout(1000)
+        except Exception:
+            pass
+        try_tap_text(page, "வாகன எண்", exact=True, wait_ms=500)
+        try:
+            inp = page.locator("input").first
+            tap_locator(page, inp, wait_ms=250)
+            inp.type("TN 09 AB 1234", delay=75)
+            page.wait_for_timeout(900)
+        except Exception:
+            pass
+        smooth_scroll(page, 300, steps=18, pause_ms=50)
+        page.wait_for_timeout(900)
+
+    elif scene_id == "padhigam":
+        if not try_tap_text(page, "விநாயகர் அகவல்", exact=False, wait_ms=800):
+            try_tap_text(page, "கந்த சஷ்டி", exact=False, wait_ms=800)
+        smooth_scroll(page, 460, steps=24, pause_ms=55)
+        page.wait_for_timeout(900)
+        smooth_scroll(page, 460, steps=22, pause_ms=55)
+        page.wait_for_timeout(700)
+
+
+def record_demo_clip(browser, url, scene_id, work):
+    """Record a crisp live interactive WebM clip of the given feature scene."""
+    vid_dir = work / f"rec-{scene_id}"
+    vid_dir.mkdir(parents=True, exist_ok=True)
+    context = browser.new_context(
+        viewport={"width": DEMO_W, "height": DEMO_H},
+        device_scale_factor=1,
+        locale="ta-IN",
+        timezone_id="Asia/Kolkata",
+        record_video_dir=str(vid_dir),
+        record_video_size={"width": REC_W, "height": REC_H},
+    )
+    page = context.new_page()
+    try:
+        page.goto(url)
+        page.get_by_text("தவிர்க்க", exact=True).click()
+        page.get_by_text("மொழி & ஊர் தேர்வு", exact=True).wait_for(state="hidden")
+        page.get_by_text("இன்று", exact=True).first.wait_for()
+        page.evaluate("document.fonts.ready")
+        prepare_scene_screen(page, scene_id)
+        t0 = page.evaluate("performance.now()") / 1000.0
+        run_scene_choreography(page, scene_id)
+        t1 = page.evaluate("performance.now()") / 1000.0
+    finally:
+        video = page.video
+        context.close()
+    raw_webm = Path(video.path())
+    return raw_webm, max(0.0, t0 + 0.15), max(4.0, t1 - t0)
+
+
+def render_layers_and_demos(export, work):
     server = ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=export))
     Thread(target=server.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{server.server_port}/"
     try:
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch(channel="chrome")
+
+            # 1. Capture crisp Home poster screenshot
             app = browser.new_page(viewport={"width": 390, "height": 1250}, device_scale_factor=2,
                                    locale="ta-IN", timezone_id="Asia/Kolkata")
-            app.goto(f"http://127.0.0.1:{server.server_port}/")
+            app.goto(url)
             app.get_by_text("தவிர்க்க", exact=True).click()
             app.get_by_text("மொழி & ஊர் தேர்வு", exact=True).wait_for(state="hidden")
             app.get_by_text("இன்று", exact=True).first.wait_for()
@@ -165,7 +402,16 @@ def render_layers(export, work):
             app.screenshot(path=home, animations="disabled",
                            clip={"x": 0, "y": 0, "width": 390, "height": height})
             home_width = min(670, round(1390 * 390 / height) + 26)
+            app.close()
 
+            # 2. Record all 15 live interactive demo clips
+            demos = {}
+            for scene_id, title, _, _ in SCENES:
+                webm, trim_start, rec_dur = record_demo_clip(browser, url, scene_id, work)
+                demos[scene_id] = (webm, trim_start, rec_dur)
+                print(f"  Recorded live demo [{scene_id}]: trim={trim_start:.2f}s, active={rec_dur:.2f}s", flush=True)
+
+            # 3. Export high-res PNG layers (intro, closing, avatars, bubbles, phone bezel, backgrounds)
             frame = browser.new_page(viewport={"width": 1080, "height": 1920})
             font = data_url(next(export.rglob("NotoSansTamil_700Bold*.ttf")), "font/ttf")
             icon = data_url(PUBLIC / "promo-icon.png", "image/png")
@@ -186,20 +432,19 @@ def render_layers(export, work):
                 body {{ margin: 0; height: 1920px; color: #fffdf7; font-family: Tamil, sans-serif;
                     background: radial-gradient(ellipse at 48% 40%, #c23b22, #7c1919 78%); }}
                 body.transparent {{ background: transparent !important; }}
-                main {{ margin: 54px 62px; height: 1812px; border-block: 2px solid #d49a6a; padding-top: 44px;
+                main {{ margin: 54px 62px; height: 1812px; border-block: 2px solid #d49a6a; padding-top: 40px;
                     display: flex; flex-direction: column; }}
-                header {{ text-align: center; margin-inline: -8px; margin-bottom: 18px; }}
-                h1 {{ font-size: 56px; margin: 0; line-height: 1.28; }}
+                header {{ text-align: center; margin-inline: -8px; margin-bottom: 14px; }}
+                h1 {{ font-size: 54px; margin: 0; line-height: 1.25; }}
                 p {{ font-size: 32px; line-height: 1.45; margin: 0; }}
                 header p {{ color: #ffd479; margin: 14px 0 8px; font-size: 31px; }}
 
-                /* Conversational character strip */
-                .chat {{ display: flex; flex-direction: column; gap: 18px; margin: 8px 0 24px; }}
-                .chat-row {{ display: flex; align-items: center; gap: 18px; min-height: 122px; }}
+                .chat {{ display: flex; flex-direction: column; gap: 16px; margin: 4px 0 18px; }}
+                .chat-row {{ display: flex; align-items: center; gap: 18px; min-height: 120px; }}
                 .chat-row.right {{ justify-content: flex-end; }}
-                .avatar-slot {{ flex-shrink: 0; width: 122px; height: 122px; }}
+                .avatar-slot {{ flex-shrink: 0; width: 120px; height: 120px; }}
                 .avatar-wrap {{ display: inline-flex; padding: 18px; }}
-                .avatar {{ width: 122px; height: 122px; border-radius: 50%; overflow: hidden;
+                .avatar {{ width: 120px; height: 120px; border-radius: 50%; overflow: hidden;
                     background: #fff5e6; border: 4px solid rgba(255, 212, 121, 0.48);
                     box-shadow: 0 8px 20px rgba(40, 8, 8, 0.35); }}
                 .avatar.active {{ border-color: #ffd479;
@@ -207,8 +452,8 @@ def render_layers(export, work):
                 .avatar.idle {{ opacity: 0.9; filter: saturate(0.92); }}
                 .avatar img {{ width: 100%; height: 100%; object-fit: cover; object-position: top center; }}
                 .bubble-pad {{ display: inline-flex; padding: 14px 16px 20px; }}
-                .bubble {{ position: relative; max-width: 790px; padding: 18px 26px; border-radius: 26px;
-                    font-size: 29px; line-height: 1.38; box-shadow: 0 10px 22px rgba(40, 8, 8, 0.28); }}
+                .bubble {{ position: relative; max-width: 790px; padding: 16px 24px; border-radius: 26px;
+                    font-size: 28px; line-height: 1.36; box-shadow: 0 10px 22px rgba(40, 8, 8, 0.28); }}
                 .bubble.son {{ background: #fffdf7; color: #2b1b10; border-bottom-left-radius: 8px; }}
                 .bubble.amma {{ background: #ffe7a8; color: #4a1212; border-bottom-right-radius: 8px; border: 2px solid #ffd479; }}
                 .bubble.placeholder {{ background: rgba(255, 231, 168, 0.16); color: rgba(255, 231, 168, 0.85);
@@ -217,11 +462,32 @@ def render_layers(export, work):
 
                 .phone {{ display: block; width: {home_width}px; margin: 20px auto 0; border: 13px solid #2b1b10;
                     border-radius: 46px; outline: 3px solid #ffd479; box-shadow: 0 20px 45px #3a0c0ca0; }}
-                .phone.shot {{ width: auto; max-width: 590px; max-height: 1140px; margin: 12px auto 0; }}
-                .cards {{ display: flex; flex-direction: column; justify-content: center; gap: 30px; flex: 1; padding-bottom: 24px; }}
-                article {{ border: 2px solid #e0a67c; background: #fffdf718; border-radius: 30px; padding: 34px 44px; }}
-                h2 {{ margin: 0 0 12px; font-size: 40px; color: #ffd479; line-height: 1.3; }}
-                article p {{ font-size: 31px; line-height: 1.48; }}
+
+                /* Golden phone bezel overlay around live video */
+                .bezel-wrap {{
+                    position: fixed;
+                    left: {PHONE_X - 16}px;
+                    top: {PHONE_Y - 16}px;
+                    width: {PHONE_W + 32}px;
+                    height: {PHONE_H + 32}px;
+                    border-radius: 42px;
+                    border: 16px solid #2b1b10;
+                    outline: 3px solid #ffd479;
+                    box-shadow: 0 22px 48px rgba(40, 8, 8, 0.55);
+                    background: transparent;
+                }}
+                .live-badge {{
+                    position: fixed;
+                    left: {PHONE_X + PHONE_W - 156}px;
+                    top: {PHONE_Y + 14}px;
+                    background: rgba(124, 25, 25, 0.86);
+                    color: #ffd479;
+                    border: 1.5px solid #ffd479;
+                    border-radius: 999px;
+                    padding: 4px 14px;
+                    font-size: 18px;
+                    letter-spacing: 0.5px;
+                }}
 
                 .closing {{ text-align: center; padding-top: 160px; }}
                 .duo {{ display: flex; justify-content: center; gap: 36px; margin-bottom: 42px; }}
@@ -249,10 +515,18 @@ def render_layers(export, work):
                 path = work / f"{name}.png"
                 loc = frame.locator("#sprite")
                 loc.screenshot(path=path, omit_background=True)
-                box = make_rect(loc.bounding_box())
-                return path, box
+                return path
 
-            # Export the 4 reusable circular character pose sprites (with generous glow padding)
+            # Reusable phone bezel overlay PNG (full 1080x1920 transparent with razor-sharp frame)
+            bezel_path = work / "phone-bezel.png"
+            frame.set_content(
+                f'<!doctype html><html lang="ta"><meta charset="utf-8"><style>{css}</style>'
+                f'<body class="transparent"><div class="bezel-wrap"></div></body></html>'
+            )
+            frame.evaluate("document.fonts.ready")
+            frame.screenshot(path=bezel_path, omit_background=True)
+
+            # 4 character pose sprites + typing indicator
             avatars = {}
             for key, img_src, state in [
                 ("son_active", son_ask_img, "active"),
@@ -260,40 +534,29 @@ def render_layers(export, work):
                 ("amma_idle", amma_listen_img, "idle"),
                 ("amma_active", amma_explain_img, "active"),
             ]:
-                p, _ = shoot_sprite(
+                avatars[key] = shoot_sprite(
                     f"avatar-{key}",
                     f'<div id="sprite" class="avatar-wrap"><div class="avatar {state}">'
                     f'<img src="{img_src}" alt=""></div></div>',
                 )
-                avatars[key] = p
 
-            typing_path, _ = shoot_sprite(
+            typing_path = shoot_sprite(
                 "typing-dots",
                 '<div id="sprite" class="bubble-pad"><div class="bubble amma placeholder">•••</div></div>',
             )
 
             segments = []
 
-            # Opening poster scene (razor-sharp v1.16.5 Home screen)
+            # Opening poster scene (razor-sharp live Home screen)
             intro_path = shoot(
                 "intro",
-                "<header><h1>நல்ல நேரம்</h1><p>உடனடி நேர நிலை, பகல் நேரக் காட்சி, நல்ல நாள், இராசி, வாஸ்து — ஒரே இடத்தில்</p></header>"
+                "<header><h1>நல்ல நேரம்</h1><p>உடனடி நேர நிலை, பகல் நேரக் காட்சி, நல்ல நாள், இராசி, வாஸ்து, எண் கணிதம் — ஒரே இடத்தில்</p></header>"
                 f'<img class="phone" src="{data_url(home, "image/png")}" alt="முகப்புத் திரை">',
             )
             segments.append(("single", intro_path, HOME_SECONDS))
 
-            # Animated conversational two-beat scenes
-            for idx, (kind, title, son_line, amma_line, payload) in enumerate(SCENES):
-                if kind == "phone":
-                    body = f'<img class="phone shot" src="{data_url(payload, "image/png")}" alt="{escape(title)}">'
-                else:
-                    cards_html = "".join(
-                        f"<article><h2>{escape(h)}</h2><p>{escape(d)}</p></article>"
-                        for h, d in payload
-                    )
-                    body = f'<div class="cards">{cards_html}</div>'
-
-                # Layout pass (invisible chat elements reserve exact space for this scene's bubbles)
+            # 15 Unified Live-Demo + Dialogue scenes
+            for idx, (scene_id, title, son_line, amma_line) in enumerate(SCENES):
                 bg_html = f"""
                     <header><h1>{escape(title)}</h1></header>
                     <div class="chat">
@@ -306,7 +569,6 @@ def render_layers(export, work):
                         <div class="avatar-slot" id="amma-slot"></div>
                       </div>
                     </div>
-                    {body}
                 """
                 bg_path = shoot(f"s{idx}-bg", bg_html)
 
@@ -315,7 +577,6 @@ def render_layers(export, work):
                 son_b_box = make_rect(frame.locator("#son-bubble").bounding_box())
                 amma_b_box = make_rect(frame.locator("#amma-bubble").bounding_box())
 
-                # Render exact transparent bubble sprites matching those bounding boxes
                 son_b_path = work / f"s{idx}-son-b.png"
                 amma_b_path = work / f"s{idx}-amma-b.png"
                 frame.set_content(
@@ -329,9 +590,14 @@ def render_layers(export, work):
                 frame.locator("#sb").screenshot(path=son_b_path, omit_background=True)
                 frame.locator("#ab").screenshot(path=amma_b_path, omit_background=True)
 
-                # Pad offsets used in .bubble-pad (14px top, 16px left) and .avatar-wrap (18px)
+                webm, trim_start, rec_dur = demos[scene_id]
+                scene_dur = max(BEAT_1_SECONDS + BEAT_2_SECONDS, min(8.2, rec_dur))
+
                 meta = {
+                    "scene_id": scene_id,
                     "bg": bg_path,
+                    "demo_webm": webm,
+                    "demo_trim": trim_start,
                     "son_b": son_b_path,
                     "amma_b": amma_b_path,
                     "son_av_xy": (son_slot[0] - 18, son_slot[1] - 18),
@@ -340,9 +606,9 @@ def render_layers(export, work):
                     "amma_b_xy": (amma_b_box[0] - 16, amma_b_box[1] - 14),
                     "typing_xy": (amma_slot[0] - 18 - 118, amma_slot[1] + 10),
                 }
-                segments.append(("animated", meta, (BEAT_1_SECONDS, BEAT_2_SECONDS)))
+                segments.append(("unified", meta, (BEAT_1_SECONDS, scene_dur - BEAT_1_SECONDS)))
 
-            # Closing duo scene with Google Play Store CTA
+            # Closing duo scene with Google Play Store Android-only CTA
             closing_path = shoot(
                 "closing",
                 f'<div class="closing">'
@@ -358,20 +624,13 @@ def render_layers(export, work):
             segments.append(("single", closing_path, CLOSING_SECONDS))
 
             browser.close()
-            has_son_happy = son_happy_path.exists()
-            return intro_path, avatars, typing_path, segments, has_son_happy
+            return intro_path, avatars, typing_path, bezel_path, segments
     finally:
         server.shutdown()
 
 
-def render_animated_scene(meta, avatars, typing_path, d1, d2, out_path):
-    """Composite a 30fps animated dialogue scene with:
-      - Multi-pose swap + gold active-ring crossfade at t = d1
-      - Subtle breathing vertical bob (phase-shifted between Son and Amma)
-      - Gentle hop/pop bounce when each character starts speaking
-      - Slide-up + fade-in speech bubbles (Son at t=0.05, Amma at t=d1)
-      - Pulsing typing indicator on Amma's side while Son is asking
-    """
+def render_unified_scene(meta, avatars, typing_path, bezel_path, d1, d2, out_path):
+    """Composite live app demo video + golden phone bezel + animated Amma & Son dialogue."""
     dur = d1 + d2
     sx, sy = meta["son_av_xy"]
     ax, ay = meta["amma_av_xy"]
@@ -379,7 +638,6 @@ def render_animated_scene(meta, avatars, typing_path, d1, d2, out_path):
     abx, aby = meta["amma_b_xy"]
     tx, ty = meta["typing_xy"]
 
-    # Breathing bob (±4px) + gentle speaker hop bounce (-11px settling over 0.34s)
     son_y_expr = (
         f"{sy}+4*sin(2*PI*t/2.4)"
         f"-if(lt(t,0.34),11*sin(PI*t/0.34),0)"
@@ -388,25 +646,27 @@ def render_animated_scene(meta, avatars, typing_path, d1, d2, out_path):
         f"{ay}+4*sin(2*PI*t/2.4+1.3)"
         f"-if(between(t,{d1:.2f},{d1+0.34:.2f}),11*sin(PI*(t-{d1:.2f})/0.34),0)"
     )
-
-    # Slide-up ease-out (26px over 0.36s)
     son_b_y_expr = f"{sby}+if(lt(t,0.36),26*pow(1-t/0.36,2),0)"
     amma_b_y_expr = (
         f"{aby}+if(lt(t,{d1:.2f}),26,"
         f"if(lt(t,{d1+0.36:.2f}),26*pow(1-(t-{d1:.2f})/0.36,2),0))"
     )
 
+    # Inputs:
+    # 0: bg, 1: demo_webm, 2: bezel, 3: son_act, 4: son_idl, 5: amma_idl, 6: amma_act, 7: son_b, 8: amma_b, 9: typing
     filter_complex = (
-        # Convert overlays to RGBA so alpha fades work cleanly
-        f"[1:v]format=rgba,fade=t=out:st={d1:.2f}:d=0.18:alpha=1[son_act];"
-        f"[2:v]format=rgba,fade=t=in:st={d1:.2f}:d=0.18:alpha=1[son_idl];"
-        f"[3:v]format=rgba,fade=t=out:st={d1:.2f}:d=0.18:alpha=1[amma_idl];"
-        f"[4:v]format=rgba,fade=t=in:st={d1:.2f}:d=0.18:alpha=1[amma_act];"
-        f"[5:v]format=rgba,fade=t=in:st=0.05:d=0.28:alpha=1[son_b];"
-        f"[6:v]format=rgba,fade=t=in:st={d1:.2f}:d=0.28:alpha=1[amma_b];"
-        f"[7:v]format=rgba,fade=t=in:st=0.30:d=0.20:alpha=1,fade=t=out:st={d1-0.22:.2f}:d=0.18:alpha=1[typing];"
-        # Composite onto background
-        f"[0:v][son_idl]overlay=x={sx}:y='{son_y_expr}':format=auto[v1];"
+        f"[1:v]fps={FPS},scale={PHONE_W}:{PHONE_H}:force_original_aspect_ratio=increase,"
+        f"crop={PHONE_W}:{PHONE_H},tpad=stop_mode=clone:stop_duration=4[demo];"
+        f"[0:v][demo]overlay=x={PHONE_X}:y={PHONE_Y}:shortest=0[v_demo];"
+        f"[v_demo][2:v]overlay=0:0:format=auto[v_phone];"
+        f"[3:v]format=rgba,fade=t=out:st={d1:.2f}:d=0.18:alpha=1[son_act];"
+        f"[4:v]format=rgba,fade=t=in:st={d1:.2f}:d=0.18:alpha=1[son_idl];"
+        f"[5:v]format=rgba,fade=t=out:st={d1:.2f}:d=0.18:alpha=1[amma_idl];"
+        f"[6:v]format=rgba,fade=t=in:st={d1:.2f}:d=0.18:alpha=1[amma_act];"
+        f"[7:v]format=rgba,fade=t=in:st=0.05:d=0.28:alpha=1[son_b];"
+        f"[8:v]format=rgba,fade=t=in:st={d1:.2f}:d=0.28:alpha=1[amma_b];"
+        f"[9:v]format=rgba,fade=t=in:st=0.30:d=0.20:alpha=1,fade=t=out:st={d1-0.22:.2f}:d=0.18:alpha=1[typing];"
+        f"[v_phone][son_idl]overlay=x={sx}:y='{son_y_expr}':format=auto[v1];"
         f"[v1][son_act]overlay=x={sx}:y='{son_y_expr}':format=auto[v2];"
         f"[v2][amma_idl]overlay=x={ax}:y='{amma_y_expr}':format=auto[v3];"
         f"[v3][amma_act]overlay=x={ax}:y='{amma_y_expr}':format=auto[v4];"
@@ -418,6 +678,8 @@ def render_animated_scene(meta, avatars, typing_path, d1, d2, out_path):
 
     ffmpeg(
         "-loop", 1, "-framerate", FPS, "-t", f"{dur:.2f}", "-i", meta["bg"],
+        "-ss", f"{meta['demo_trim']:.2f}", "-i", meta["demo_webm"],
+        "-loop", 1, "-framerate", FPS, "-t", f"{dur:.2f}", "-i", bezel_path,
         "-loop", 1, "-framerate", FPS, "-t", f"{dur:.2f}", "-i", avatars["son_active"],
         "-loop", 1, "-framerate", FPS, "-t", f"{dur:.2f}", "-i", avatars["son_idle"],
         "-loop", 1, "-framerate", FPS, "-t", f"{dur:.2f}", "-i", avatars["amma_idle"],
@@ -426,8 +688,8 @@ def render_animated_scene(meta, avatars, typing_path, d1, d2, out_path):
         "-loop", 1, "-framerate", FPS, "-t", f"{dur:.2f}", "-i", meta["amma_b"],
         "-loop", 1, "-framerate", FPS, "-t", f"{dur:.2f}", "-i", typing_path,
         "-filter_complex", filter_complex,
-        "-map", "[vout]", "-an", "-c:v", "libx264", "-preset", "fast",
-        "-crf", 22, "-pix_fmt", "yuv420p", out_path,
+        "-map", "[vout]", "-t", f"{dur:.2f}", "-an",
+        "-c:v", "libx264", "-preset", "medium", "-crf", 24, "-pix_fmt", "yuv420p", out_path,
     )
 
 
@@ -440,7 +702,7 @@ def main(export):
                 subprocess.run(["git", "show", f"{SOUNDTRACK_COMMIT}:public/{OUTPUT.name}"],
                                cwd=ROOT, stdout=video, check=True)
 
-        intro_path, avatars, typing_path, segments, has_son_happy = render_layers(export, work)
+        intro_path, avatars, typing_path, bezel_path, segments = render_layers_and_demos(export, work)
         clips = []
         total_duration = 0.0
         for idx, (kind, payload, dur) in enumerate(segments):
@@ -448,18 +710,18 @@ def main(export):
             if kind == "single":
                 ffmpeg("-loop", 1, "-framerate", FPS, "-i", payload,
                        "-vf", f"fade=t=in:d=0.18,fade=t=out:st={dur - 0.18:.2f}:d=0.18",
-                       "-t", f"{dur:.2f}", "-an", "-c:v", "libx264", "-preset", "fast",
-                       "-crf", 22, "-pix_fmt", "yuv420p", clip)
+                       "-t", f"{dur:.2f}", "-an", "-c:v", "libx264", "-preset", "medium",
+                       "-crf", 24, "-pix_fmt", "yuv420p", clip)
                 total_duration += dur
             else:
                 d1, d2 = dur
-                render_animated_scene(payload, avatars, typing_path, d1, d2, clip)
+                render_unified_scene(payload, avatars, typing_path, bezel_path, d1, d2, clip)
                 total_duration += d1 + d2
             clips.append(clip)
 
-        # Save mid-dialogue sample frame (Beat 2 fully settled) for visual check
+        # Save sample frame from Numerology live demo (scene 14 = index 14 in clips, Beat 2)
         preview = work / "dialogue_sample.jpg"
-        ffmpeg("-ss", "3.6", "-i", clips[2], "-frames:v", 1, "-q:v", 2, preview)
+        ffmpeg("-ss", "5.2", "-i", clips[14], "-frames:v", 1, "-q:v", 2, preview)
         (PROMO_ASSETS / "sample-dialogue-frame.jpg").write_bytes(preview.read_bytes())
 
         playlist = work / "clips.txt"
@@ -474,7 +736,7 @@ def main(export):
         OUTPUT.write_bytes(data)
         (STORE / OUTPUT.name).write_bytes(data)
         print(
-            f"Rendered {len(segments)} animated scenes (son_happy={has_son_happy}), "
+            f"Rendered {len(segments)} unified promo+demo scenes, "
             f"total duration {total_duration:.1f}s, size {len(data) / 1024 / 1024:.2f} MB"
         )
 

@@ -16,31 +16,21 @@ npm test
 npm run typecheck
 ```
 
+## Download
+**நல்ல நேரம் (Nalla Neram)** is available exclusively on [Google Play Store](https://play.google.com/store/apps/details?id=com.svkarthi.nallaneram).
+
 ## Building & Releasing
 
-### Local Android APK via Docker (Rancher Desktop)
-Build a release APK locally without installing the Android SDK on macOS (`Dockerfile.android` + `docker-compose.yml`). Gradle and Android SDK caches are kept in named Docker volumes so repeat builds are fast.
-
-1. Start **Rancher Desktop** (recommended: 4–6 GB RAM in Preferences → Virtual Machine).
-2. Run:
-   ```bash
-   npm run build:android:docker
-   ```
-3. The signed APK is written to `dist/nalla-neram-v<version>.apk`, ready to install on Android or attach to a [GitHub Release](https://github.com/svkarthi/nalla-neram/releases).
-
-### GitHub Actions (automated APK release + Play Store AAB)
-`.github/workflows/android-build.yml` runs typecheck + tests once, then builds the signed release APK and Play Store AAB in a shared Gradle invocation. Both are uploaded as workflow artifacts; pushing a `v*` tag also publishes the APK to GitHub Releases. Manual runs are available from the Actions tab. Android signing secrets must be configured in the repository.
+### GitHub Actions (Play Store AAB)
+`.github/workflows/android-build.yml` runs typecheck + tests once, then builds the signed Play Store AAB (`bundleRelease`) and uploads it as a workflow artifact for Play Console submission. No public APK or GitHub Release download is published. Manual runs are available from the Actions tab. Android signing secrets must be configured in the repository.
 ```bash
-git tag v1.0.x
-git push origin v1.0.x
+git tag v1.x.x
+git push origin v1.x.x
 ```
 
 ### EAS Cloud Builds
 ```bash
-npx eas-cli@latest build --platform android --profile preview      # internal APK
 npx eas-cli@latest build --platform android --profile production   # Play Store AAB
-npx eas-cli@latest build --platform ios --profile simulator        # iOS Simulator
-npx eas-cli@latest build --platform ios --profile preview          # physical iPhone (Apple Developer account)
 ```
 
 ## Structure
