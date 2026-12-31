@@ -62,7 +62,7 @@ export default function HomeScreen() {
   const lastReviewPromptAt = useAppSelector((s) => s.settings.lastReviewPromptAt) ?? null;
   const reviewAttemptedRef = useRef(false);
 
-  // Quietly track distinct active days and trigger Google Play's native In-App Review after 5+ days.
+  // Quietly track distinct active days and trigger Google Play's native In-App Review after 2+ days.
   useEffect(() => {
     const key = localDateKey();
     if (lastVisitDate !== key) {

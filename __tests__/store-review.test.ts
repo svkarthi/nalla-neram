@@ -14,7 +14,7 @@ describe('store review eligibility and visit tracking', () => {
     expect(localDateKey(new Date(2026, 11, 30))).toBe('2026-12-30');
   });
 
-  it('requires at least 5 distinct visit days before prompting', () => {
+  it('requires at least 2 distinct visit days before prompting', () => {
     expect(shouldPromptForReview(0, null)).toBe(false);
     expect(shouldPromptForReview(REVIEW_MIN_VISIT_DAYS - 1, null)).toBe(false);
     expect(shouldPromptForReview(REVIEW_MIN_VISIT_DAYS, null)).toBe(true);

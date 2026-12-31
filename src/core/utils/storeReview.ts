@@ -6,7 +6,7 @@ export const PLAY_STORE_URL = `https://play.google.com/store/apps/details?id=${P
 export const PLAY_STORE_MARKET_URI = `market://details?id=${PLAY_STORE_PACKAGE}`;
 
 /** Minimum distinct active days before quietly invoking the native Google Play In-App Review sheet. */
-export const REVIEW_MIN_VISIT_DAYS = 5;
+export const REVIEW_MIN_VISIT_DAYS = 2;
 /** Minimum cooldown (90 days) between automatic In-App Review prompts. */
 export const REVIEW_COOLDOWN_MS = 90 * 24 * 60 * 60 * 1000;
 
